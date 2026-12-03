@@ -176,6 +176,11 @@
   .ad-slot[data-state="live"]{background:transparent;border-color:transparent;padding:0;min-height:0;overflow:hidden}
   .ad-slot[data-state="off"],.ad-wrap[hidden]{display:none!important}
   .ad-slot.bottom{min-height:58px}
+  /* ── 쿠팡 파트너스 다이나믹 배너 ─────────── */
+  .ad-slot[data-state="live"] .cp-ad{width:100%;max-width:680px;margin:0 auto}
+  .ad-slot .cp-ad ins{display:block;margin:0 auto;max-width:100%;overflow:hidden}
+  .ad-slot .cp-ad iframe{max-width:100%}
+  .ad-slot .cp-note{margin:6px 0 0;font-size:10.5px;line-height:1.55;color:inherit;opacity:.85;text-align:center;word-break:keep-all}
 
   /* ── 탭 (네이비 세그먼트 · 골드 선택) ────── */
   .tabs-wrap{
@@ -1487,29 +1492,85 @@
 </script>
 
 <script>
-/* ===================== 광고 슬롯 (심사 전 off) ===================== */
+/* ══════════ 광고 설정 ══════════
+   1순위: 쿠팡 파트너스 다이나믹 배너(AF2392399) — 심사 없이 바로 노출
+   2순위: 카카오 애드핏(승인되면 slots 에 광고단위 ID 입력 + mode "live")
+   둘 다 없으면 광고 자리는 화면에서 완전히 숨겨집니다. */
 window.NORI_ADS = {
   mode: "off",                // "preview"(안내 문구) | "live"(배너) | "off"(자리 숨김)
   slots: {
-    top: "",                  // 예: "DAN-xxxxxxxx"
+    top: "",                  // 카카오 애드핏 광고단위 (예: "DAN-xxxxxxxx")
     bottom: ""
+  },
+  coupang: {
+    enabled: true,
+    id: "",                   // 쿠팡 파트너스 다이나믹 배너 ID (파트너스에서 생성)
+    template: "carousel",
+    trackingCode: "AF2392399",
+    width: 680,
+    height: 140,
+    notice: "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
   }
 };
 (function () {
   "use strict";
+  var CP_SRC = "https://ads-partners.coupang.com/g.js";
+  var cpScript = null;
+  function loadCoupang() {
+    if (window.PartnersCoupang) return Promise.resolve();
+    if (cpScript) return cpScript;
+    cpScript = new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = CP_SRC;
+      s.async = true;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error("coupang-partners script failed")); };
+      document.head.appendChild(s);
+    });
+    return cpScript;
+  }
+  function hideWrap(el) {
+    el.setAttribute("data-state", "off");
+    var wrap = el.closest(".ad-wrap");
+    if (wrap) wrap.hidden = true;
+  }
+  function mountCoupang(el, cp) {
+    var box = document.createElement("div");
+    box.className = "cp-ad";
+    var host = document.createElement("div");
+    box.appendChild(host);
+    var note = document.createElement("p");
+    note.className = "cp-note";
+    note.textContent = cp.notice;
+    box.appendChild(note);
+    el.innerHTML = "";
+    el.setAttribute("data-state", "live");
+    el.appendChild(box);
+    loadCoupang().then(function () {
+      var wide = Math.max(280, Math.min(cp.width || 680, el.clientWidth || cp.width || 680));
+      new window.PartnersCoupang.G({
+        id: cp.id,
+        template: cp.template || "carousel",
+        trackingCode: cp.trackingCode || "AF2392399",
+        width: String(wide),
+        height: String(cp.height || 140),
+        container: host
+      });
+    }).catch(function () {
+      hideWrap(el);
+    });
+  }
   function mountAds() {
     var cfg = window.NORI_ADS || {};
     var live = cfg.mode === "live";
+    var cp = cfg.coupang || {};
+    var useCp = !!(cp.enabled && cp.id);
     var slots = document.querySelectorAll("[data-ad-slot]");
     var injected = 0;
     Array.prototype.forEach.call(slots, function (el) {
+      if (useCp) { mountCoupang(el, cp); return; }
       var unit = (cfg.slots && cfg.slots[el.getAttribute("data-ad-slot")]) || "";
-      if (cfg.mode === "off") {
-        el.setAttribute("data-state", "off");
-        var wrap = el.closest(".ad-wrap");
-        if (wrap) wrap.hidden = true;
-        return;
-      }
+      if (cfg.mode === "off") { hideWrap(el); return; }
       if (!live || !unit) { el.setAttribute("data-state", "preview"); return; }
       el.setAttribute("data-state", "live");
       el.innerHTML = '<ins class="kakao_ad_area" style="display:none" data-ad-unit="' + unit + '" data-ad-width="320" data-ad-height="100"></ins>';
