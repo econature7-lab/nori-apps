@@ -177,10 +177,15 @@
   .ad-slot[data-state="off"],.ad-wrap[hidden]{display:none!important}
   .ad-slot.bottom{min-height:58px}
   /* ── 쿠팡 파트너스 다이나믹 배너 ─────────── */
+  .ad-slot[data-state="loading"]{background:transparent;border-color:transparent;padding:0;min-height:0;overflow:hidden}
+  .ad-slot[data-state="loading"] .cp-ad,
   .ad-slot[data-state="live"] .cp-ad{width:100%;max-width:680px;margin:0 auto}
   .ad-slot .cp-ad ins{display:block;margin:0 auto;max-width:100%;overflow:hidden}
-  .ad-slot .cp-ad iframe{max-width:100%}
+  .ad-slot .cp-ad iframe{max-width:100%;border:0}
   .ad-slot .cp-note{margin:6px 0 0;font-size:10.5px;line-height:1.55;color:inherit;opacity:.85;text-align:center;word-break:keep-all}
+  .ad-slot[data-state="fallback"]{background:transparent;border-color:transparent;padding:0;min-height:0}
+  .cp-fallback{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;max-width:680px;margin:0 auto;padding:9px 12px;font-size:12px;font-weight:600;color:inherit;opacity:.9;text-align:center}
+  .cp-fallback-link{font-weight:800;color:inherit;text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:1px}
 
   /* ── 탭 (네이비 세그먼트 · 골드 선택) ────── */
   .tabs-wrap{
@@ -1507,58 +1512,136 @@ window.NORI_ADS = {
     id: "1061761",              // 쿠팡 파트너스 다이나믹 배너 ID (파트너스에서 생성)
     template: "carousel",
     trackingCode: "AF2392399",
-    width: 680,
-    height: 140,
+    width: "680",               // 파트너스 콘솔에서 발급받은 값 그대로 (좁은 화면은 코드가 줄여서 요청)
+    height: "140",
     notice: "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+  },
+  fallback: {
+    label: "다른 무료 앱 둘러보기",
+    href: "../"
   }
 };
 (function () {
   "use strict";
   var CP_SRC = "https://ads-partners.coupang.com/g.js";
-  var cpScript = null;
-  function loadCoupang() {
-    if (window.PartnersCoupang) return Promise.resolve();
-    if (cpScript) return cpScript;
-    cpScript = new Promise(function (resolve, reject) {
+  var cpPromise = null;
+
+  /* g.js 는 광고차단·에러 페이지(Access Denied) 응답에서도 onload 가 뜹니다.
+     그래서 "로드됨"이 아니라 "PartnersCoupang.G 가 실제로 생겼는지"로 성공을 판정합니다. */
+  function loadCoupangScript() {
+    return new Promise(function (resolve, reject) {
       var s = document.createElement("script");
       s.src = CP_SRC;
       s.async = true;
-      s.onload = function () { resolve(); };
-      s.onerror = function () { reject(new Error("coupang-partners script failed")); };
+      s.onload = function () {
+        if (window.PartnersCoupang && window.PartnersCoupang.G) resolve();
+        else reject(new Error("PartnersCoupang missing"));
+      };
+      s.onerror = function () { reject(new Error("coupang g.js network error")); };
       document.head.appendChild(s);
     });
-    return cpScript;
+  }
+  function ensureCoupang() {
+    if (window.PartnersCoupang && window.PartnersCoupang.G) return Promise.resolve();
+    if (cpPromise) return cpPromise;
+    cpPromise = loadCoupangScript().catch(function () {
+      return new Promise(function (r) { setTimeout(r, 900); }).then(loadCoupangScript);
+    }).catch(function (e) { cpPromise = null; throw e; });
+    return cpPromise;
+  }
+
+  function isVisible(el) {
+    return !!(el.getClientRects().length && el.offsetParent !== null);
   }
   function hideWrap(el) {
     el.setAttribute("data-state", "off");
     var wrap = el.closest(".ad-wrap");
     if (wrap) wrap.hidden = true;
   }
+  function showFallback(el) {
+    var fb = (window.NORI_ADS && window.NORI_ADS.fallback) || {};
+    el.innerHTML = "";
+    el.setAttribute("data-state", "fallback");
+    var box = document.createElement("div");
+    box.className = "cp-fallback";
+    var txt = document.createElement("span");
+    txt.className = "cp-fallback-txt";
+    txt.textContent = "🍀 이 앱 말고 다른 무료 앱도 있어요";
+    box.appendChild(txt);
+    if (fb.href && fb.label) {
+      var a = document.createElement("a");
+      a.className = "cp-fallback-link";
+      a.href = fb.href;
+      a.textContent = fb.label + " →";
+      box.appendChild(a);
+    }
+    el.appendChild(box);
+  }
   function mountCoupang(el, cp) {
+    if (el.getAttribute("data-mounted") === "1") return;
+    el.setAttribute("data-mounted", "1");
+    el.setAttribute("data-state", "loading");
+
     var box = document.createElement("div");
     box.className = "cp-ad";
     var host = document.createElement("div");
+    host.className = "cp-host";
     box.appendChild(host);
     var note = document.createElement("p");
     note.className = "cp-note";
     note.textContent = cp.notice;
     box.appendChild(note);
     el.innerHTML = "";
-    el.setAttribute("data-state", "live");
     el.appendChild(box);
-    loadCoupang().then(function () {
-      var wide = Math.max(280, Math.min(cp.width || 680, el.clientWidth || cp.width || 680));
-      new window.PartnersCoupang.G({
-        id: cp.id,
-        template: cp.template || "carousel",
-        trackingCode: cp.trackingCode || "AF2392399",
-        width: String(wide),
-        height: String(cp.height || 140),
-        container: host
-      });
-    }).catch(function () {
-      hideWrap(el);
+
+    ensureCoupang().then(function () {
+      /* 폭은 지금 실제로 보이는 자리 폭에 맞춰 요청합니다. (hidden 안에서 0 이면 콘솔 값 사용) */
+      var base = parseInt(cp.width, 10) || 680;
+      var wide = Math.max(280, Math.min(base, el.clientWidth || base));
+      try {
+        new window.PartnersCoupang.G({
+          id: cp.id,
+          template: cp.template || "carousel",
+          trackingCode: cp.trackingCode || "AF2392399",
+          width: String(wide),
+          height: String(parseInt(cp.height, 10) || 140),
+          container: host,
+          onLoaded: function (hasAd) { if (hasAd === false) showFallback(el); }
+        });
+      } catch (e) {
+        showFallback(el);
+        return;
+      }
+      watchRender(el, host);
+    }).catch(function () { showFallback(el); });
+  }
+  /* 위젯은 iframe 이 자기 크기를 알려오면 ins 를 inline 으로 바꿉니다.
+     8초 안에 그 신호가 없으면(차단·미게재) 빈 자리를 남기지 않고 대체 카드로 바꿉니다. */
+  function watchRender(el, host) {
+    var t0 = Date.now();
+    (function tick() {
+      var ins = host.querySelector("ins");
+      var ifr = host.querySelector("iframe");
+      var sized = !!(ifr && (parseInt(ifr.getAttribute("width"), 10) > 0 || ifr.clientWidth > 0));
+      var shown = !!(ins && ins.style && ins.style.display && ins.style.display !== "none");
+      if (sized || shown) { el.setAttribute("data-state", "live"); return; }
+      if (Date.now() - t0 > 8000) { showFallback(el); return; }
+      setTimeout(tick, 250);
+    })();
+  }
+  /* 결과 화면처럼 처음엔 hidden 인 자리는 보이게 된 뒤에 붙입니다. */
+  function mountWhenVisible(el, cp) {
+    if (isVisible(el)) { mountCoupang(el, cp); return; }
+    if (!("IntersectionObserver" in window)) {
+      setTimeout(function () { mountWhenVisible(el, cp); }, 1000);
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting) { io.disconnect(); mountCoupang(el, cp); return; }
+      }
     });
+    io.observe(el);
   }
   function mountAds() {
     var cfg = window.NORI_ADS || {};
@@ -1568,7 +1651,7 @@ window.NORI_ADS = {
     var slots = document.querySelectorAll("[data-ad-slot]");
     var injected = 0;
     Array.prototype.forEach.call(slots, function (el) {
-      if (useCp) { mountCoupang(el, cp); return; }
+      if (useCp) { mountWhenVisible(el, cp); return; }
       var unit = (cfg.slots && cfg.slots[el.getAttribute("data-ad-slot")]) || "";
       if (cfg.mode === "off") { hideWrap(el); return; }
       if (!live || !unit) { el.setAttribute("data-state", "preview"); return; }
