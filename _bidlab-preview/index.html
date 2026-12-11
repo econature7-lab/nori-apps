@@ -579,6 +579,9 @@ function schedState(g){
     if(new Date(g.from) <= NOW) return {t:'진행중', cls:'live'};
     return ddayOf(g.from);
   }
+  if(g.to && !g.from){                       // 마감만 있는 일정(자동 수집 공고)
+    return new Date(g.to) < NOW ? {t:'지남', cls:'past'} : ddayOf(g.to);
+  }
   if(g.at && g.k === 'desc'){
     return new Date(g.at) < NOW ? {t:'지남', cls:'past'} : ddayOf(g.at);
   }
@@ -624,7 +627,7 @@ function schedSection(b, j){
   const rows = (b.sched || []).map(g=>{
     const st = schedState(g);
     const when = (g.from && g.to) ? fmtDeadline(g.from)+' ~ '+fmtDeadline(g.to)
-               : (g.at ? fmtDeadline(g.at) : '공고서 참조');
+               : (g.to ? '~ '+fmtDeadline(g.to) : (g.at ? fmtDeadline(g.at) : '공고서 참조'));
     const key = ['participate','pq','reg','jv'].indexOf(g.k) >= 0;
     const mine = g.k==='jv' && !gi.jvNeeded;
     return `<tr class="${st.cls}${key?' key':''}">
