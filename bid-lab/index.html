@@ -596,17 +596,15 @@ function gateInfo(b, kind){
 function gateChips(b, j){
   const gi = (j && j.gate) || gateInfo(b, j && j.kind);
   const out = [];
-  gi.closed.forEach(g=>out.push(`<span class="gchip bad">⛔ ${gateShort(g)} 마감 ${fmtDeadline(g.at)}</span>`));
-  if(gi.closed.length){
-    // 선행 마감이 지난 공고는 '다음에 할 일'처럼 보이는 칩을 붙이지 않는다
-  } else if(gi.next){
+  if(gi.closed.length) return '';  // 마감 종료는 카드 배지와 경고 상자에서 보여 준다
+  if(gi.next){
     const dd = ddayOf(gi.next.at);
     out.push(`<span class="gchip ${dd.cls==='red'||dd.cls==='amber'?'warn':''}">다음 ${gateShort(gi.next)} ${fmtDeadline(gi.next.at)} · ${dd.t}</span>`);
   } else {
     out.push(`<span class="gchip">별도 선행 마감 없음</span>`);
   }
-  if(!gi.closed.length && gi.jvPastButSolo) out.push(`<span class="gchip mute">협정서 마감 지남 · 단독 참여는 가능</span>`);
-  if(!gi.closed.length && gi.jvNoDate) out.push(`<span class="gchip mute">협정서 제출기한 공고서 참조</span>`);
+  if(gi.jvPastButSolo) out.push(`<span class="gchip mute">협정서 마감 지남 · 단독 참여는 가능</span>`);
+  if(gi.jvNoDate) out.push(`<span class="gchip mute">협정서 제출기한 공고서 참조</span>`);
   return out.join('');
 }
 function schedSection(b, j){
@@ -915,7 +913,7 @@ function cardCodes(bid){
 }
 function verdictLine(bid, j){
   if(j.gate && j.gate.closed.length){
-    return {ico:'⛔', txt:`선행 마감 종료 — ${j.gate.closed.map(g=>gateShort(g)+' '+fmtDeadline(g.at)).join(' · ')}에 마감. 투찰 마감이 남아도 참여할 수 없습니다`};
+    return {ico:'⛔', txt:'선행 마감이 지나 이 공고에는 참여할 수 없습니다 — 공고 원문으로 확인'};
   }
   if(j.kind === 'solo'){
     const free = j.plan && j.plan.group && !j.plan.group.codes.length;
@@ -974,8 +972,8 @@ function renderBids(){
         <span class="dday ${dd.cls}">${dd.t}</span>
       </div>
       <h3>${esc(b.title)}</h3>
-      ${gClosed ? `<div class="recbox none"><div class="rk">⛔ 선행 마감 종료</div><div class="rv">${j.gate.closed.map(g=>gateShort(g)+' '+fmtDeadline(g.at)).join(' · ')} 마감</div><div class="rs">투찰 마감이 남아 있어도 참가 접수가 끝나 투찰할 수 없습니다. 카드 아래 일정 칩에서 확인하세요.</div></div>` : recCard(b)}
-      <div class="gates">${gateChips(b,j)}</div>
+      ${gClosed ? `<div class="recbox none"><div class="rk">⛔ 선행 마감 종료</div><div class="rv">${j.gate.closed.map(g=>gateShort(g)+' '+fmtDeadline(g.at)).join(' · ')} 마감</div><div class="rs">투찰 마감이 남아 있어도 참가 접수가 끝나 투찰할 수 없습니다. 카드를 열면 전체 일정이 나옵니다.</div></div>` : recCard(b)}
+      ${gClosed ? '' : `<div class="gates">${gateChips(b,j)}</div>`}
       <div class="org"><span>${esc(b.org)}</span><span class="dot"></span>${bidNoLink(b)}</div>
       <div class="facts">
         <span class="fact">${b.rate==null?'예산':'기초'} <b>${shortWon(b.base)}</b>${b.baseDerived?'*':''}</span>
