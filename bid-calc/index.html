@@ -134,6 +134,40 @@ main{position:relative;z-index:2;margin-top:-46px;padding-bottom:10px}
 .custom-row .u{font-size:13px;font-weight:700;color:var(--muted)}
 .custom-row .cap{font-size:11.5px;color:var(--muted);white-space:nowrap}
 
+/* floor auto status */
+.floor-status{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 9px}
+.fs-badge{font-size:11.5px;font-weight:800;color:var(--green);background:var(--green-soft);border:1px solid #cfeade;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.floor-status.manual .fs-badge{color:var(--amber);background:var(--amber-soft);border-color:#f3e2c0}
+.fs-note{font-size:11.5px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.fs-btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800;color:var(--blue);cursor:pointer;white-space:nowrap}
+.fs-btn:hover{border-color:#cfe0f2;background:var(--blue-soft)}
+
+/* tail jitter (동일 투찰 방지) */
+.tail-box{margin-top:13px;border:1px solid #d8ebe1;background:#f6fbf8;border-radius:14px;padding:11px 12px}
+.tail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tail-title{font-size:12.5px;font-weight:700;color:#0d5a3d;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tail-title b{font-weight:800;color:#075c3e}
+.tail-now{font-size:11.5px;font-weight:800;color:#0d7a52;background:#fff;border:1px solid #cde7da;border-radius:999px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.tail-now b{font-variant-numeric:tabular-nums}
+.reroll{border:1px solid #cde7da;background:#fff;color:#0d7a52;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.reroll:hover:not(:disabled){background:#eefaf4;border-color:#b6dfcd}
+.reroll:disabled{opacity:.45;cursor:not-allowed}
+.seg.sm{padding:2px;gap:2px}
+.seg.sm button{padding:6px 11px;font-size:12.5px;border-radius:8px}
+.tal-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rsub .off{color:#a6b4c4;font-weight:600}
+
+/* 추첨번호 2개 */
+.pick-box{margin-top:12px;border:1px solid var(--line);background:#fbfcfe;border-radius:14px;padding:11px 12px}
+.pick-head{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-bottom:9px}
+.pick-title{font-size:12.5px;font-weight:800;color:var(--navy)}
+.pick-tip{font-size:11px;color:var(--muted);line-height:1.45}
+.pick-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pickbadge{display:inline-flex;align-items:baseline;gap:0;background:linear-gradient(180deg,#123c66,#0b2a4a);color:#fff;border-radius:11px;padding:6px 12px 7px;font-size:11.5px;font-weight:700;box-shadow:0 6px 14px -12px rgba(11,42,74,.9)}
+.pickbadge b{display:inline-block;min-width:1.05em;text-align:center;font-size:21px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1;margin-right:1px}
+.pick-plus{color:#93a3b6;font-weight:800;font-size:12px}
+@media(max-width:420px){.seg.sm button{padding:6px 9px;font-size:12px}}
+
 /* srate */
 .srate-row{display:grid;grid-template-columns:1fr 104px;gap:12px;align-items:center}
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
@@ -437,6 +471,11 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
         <span class="label">낙찰하한율</span>
         <span class="hint">공고문에 적힌 값을 그대로 쓰는 것이 가장 정확합니다</span>
       </div>
+      <div class="floor-status" id="floorStatus">
+        <span class="fs-badge" id="fsBadge">기초금액 기준 자동 선택 · 직접 변경 가능</span>
+        <span class="fs-note" id="fsNote"></span>
+        <button type="button" class="fs-btn hidden" id="fsReset"></button>
+      </div>
       <div class="fchips" id="floorChips" role="group" aria-label="낙찰하한율 빠른 선택">
         <button type="button" class="fchip" data-floor="89.745"><b>89.745%</b><span>공사 10억 미만 · 기술용역 고시금액 미만</span></button>
         <button type="button" class="fchip" data-floor="88.745"><b>88.745%</b><span>공사 10~50억 · 기술용역 고시~5억</span></button>
@@ -466,9 +505,39 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
             <button type="button" data-margin="10000">+1만</button>
             <button type="button" data-margin="100000">+10만</button>
           </div>
+          <div class="tail-box">
+            <div class="tail-head">
+              <span class="tail-title">
+                <span>동일 투찰 방지 · 끝자리 미세 분산</span>
+                <span class="tail-now">이번 <b id="tailVal">—</b></span>
+              </span>
+              <button type="button" class="reroll" id="tailReroll">🎲 다시 뽑기</button>
+            </div>
+            <div class="tal-row">
+              <div class="seg sm" id="tailSeg" role="group" aria-label="끝자리 분산 범위">
+                <button type="button" data-tail="0">끔 (고정)</button>
+                <button type="button" data-tail="1" class="on">+1~999원</button>
+                <button type="button" data-tail="2">+1,000~9,999원</button>
+              </div>
+            </div>
+            <p class="hint" id="tailHint" style="margin-top:7px">같은 기초금액으로 계산한 사람과 똑같은 금액이 되지 않도록 끝자리에 1~999원을 더합니다. 더하는 값이라 낙찰하한가 아래로 내려가지 않습니다.</p>
+          </div>
           <div class="copyrow">
             <button type="button" class="btn primary" id="copyBtn">금액 복사</button>
             <span class="hint" id="copyMsg" role="status" aria-live="polite"></span>
+          </div>
+          <div class="pick-box">
+            <div class="pick-head">
+              <span class="pick-title">나라장터 추첨번호 2개</span>
+              <span class="pick-tip">투찰 시 1~15번 중 2개 선택용 · 누를 때마다 새 조합 (참고용)</span>
+            </div>
+            <div class="pick-row" aria-live="polite">
+              <span class="pickbadge"><b id="pickA">—</b>번</span>
+              <span class="pick-plus">·</span>
+              <span class="pickbadge"><b id="pickB">—</b>번</span>
+              <button type="button" class="reroll" id="pickBtn">🎲 번호 다시 뽑기</button>
+              <button type="button" class="btn sm" id="pickCopy">번호 복사</button>
+            </div>
           </div>
         </div>
         <div class="rmini">
@@ -564,7 +633,7 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
           <h3>낙찰하한가 → 내 투찰가</h3>
           <p>낙찰하한가 이상이면서 가장 낮은 금액이 1순위가 됩니다. 그래서 실무에서는 하한가에 아주 작은 여유(1천~1만 원)만 얹어 쓰는 경우가 많습니다.</p>
           <code class="formula">추천 투찰가 = 낙찰하한가 + <em>여유금액</em></code>
-        </div>
+          <p style="margin-top:9px">같은 기초금액을 넣은 사람이 많으면 모두 같은 금액을 쓰게 됩니다. 이 계산기는 여기에 <b>끝자리 미세 분산(1~999원)</b>을 더해 같은 금액이 나오는 것을 피합니다. 더하는 값이므로 낙찰하한가 아래로 내려가지 않습니다.</p>        </div>
       </div>
     </div>
 
@@ -700,7 +769,19 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
   var clamp = function(v,a,b){ return Math.min(b, Math.max(a, v)); };
   var r3 = function(n){ return Math.round(n*1000)/1000; };
 
-  var state = { base:100000000, range:2, floor:89.745, srate:100.25, margin:1000 };
+  var state = { base:100000000, range:2, floor:89.745, srate:100.25, margin:1000, floorAuto:true, tailMode:1, tailVal:0, pickA:0, pickB:0 };
+
+  /* 2026 낙찰하한율 구간 (기초금액 기준 자동 선택) */
+  var FLOOR_BRACKETS = [
+    { upTo:1000000000, rate:89.745, note:'10억원 미만' },
+    { upTo:5000000000, rate:88.745, note:'10억~50억원' },
+    { upTo:Infinity,   rate:87.495, note:'50억원 이상' }
+  ];
+  function bracketFor(base){
+    if(!base || base < 1) return null;
+    for(var i=0;i<FLOOR_BRACKETS.length;i++){ if(base < FLOOR_BRACKETS[i].upTo) return FLOOR_BRACKETS[i]; }
+    return FLOOR_BRACKETS[FLOOR_BRACKETS.length-1];
+  }
   var lastDraw = null;   // {base, range, arr:[15], idx:[4], est}
   var mcStore = null;    // {base, range, ests:[Number]}
   var KEY = 'bidpick.v1';
@@ -715,13 +796,14 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
     var f = BigInt(Math.round(floorRate*1000));      // 89.745 -> 89745
     return Number(BigInt(price) * f / 100000n);       // 1원 미만 버림
   }
-  function calc(base, srate, floorRate, margin){
+  function calc(base, srate, floorRate, margin, tail){
     if(!base || base < 1) return { est:0, floorPrice:0, bid:0, ratio:0 };
     var est = priceFromBase(base, srate);
     var fp = floorFromPrice(est, floorRate);
-    var bid = fp + (margin||0);
+    var bid = fp + (margin||0) + (tail||0);
     return { est:est, floorPrice:fp, bid:bid, ratio: bid/base*100 };
   }
+  function curTail(){ return state.tailMode === 0 ? 0 : state.tailVal; }
 
   /* ---------- inputs ---------- */
   var elBase = $('#base'), elSrateRange = $('#srateRange'), elSrate = $('#srate'), elFloor = $('#floor');
@@ -729,6 +811,7 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
   function setBase(n, keepCaret){
     state.base = clamp(Math.round(n||0), 0, 999999999999);
     elBase.value = state.base ? fmt(state.base) : '';
+    applyAutoFloor();
     render();
     save();
     if(keepCaret === false) return;
@@ -744,6 +827,7 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
     var p=0, c=0;
     while(p < elBase.value.length && c < digitsBefore){ if(/\d/.test(elBase.value.charAt(p))) c++; p++; }
     try{ elBase.setSelectionRange(p,p); }catch(e){}
+    applyAutoFloor();
     render(); save();
   });
   elBase.addEventListener('blur', function(){
@@ -777,25 +861,123 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
   });
 
   /* floor rate */
-  function setFloor(v, fromInput){
-    v = Number(v);
-    if(!isFinite(v)) v = 89.745;
-    state.floor = clamp(r3(v), 50, 100);
-    if(!fromInput) elFloor.value = state.floor;
+  function applyAutoFloor(){
+    if(!state.floorAuto) return;
+    var b = bracketFor(state.base);
+    if(b && Math.abs(b.rate - state.floor) > 1e-9) state.floor = b.rate;
+  }
+  function syncFloorUI(){
+    if(document.activeElement !== elFloor) elFloor.value = state.floor;
     document.querySelectorAll('#floorChips .fchip').forEach(function(b){
       b.classList.toggle('on', Math.abs(parseFloat(b.getAttribute('data-floor')) - state.floor) < 0.0005);
     });
+    var b = bracketFor(state.base);
+    var box = $('#floorStatus'), badge = $('#fsBadge'), note = $('#fsNote'), btn = $('#fsReset');
+    if(!state.base){
+      box.classList.add('manual');
+      badge.textContent = '기초금액을 입력하면 자동으로 맞춰집니다';
+      note.textContent = '';
+      btn.classList.add('hidden'); btn.textContent = '';
+      return;
+    }
+    if(state.floorAuto && b){
+      box.classList.remove('manual');
+      badge.textContent = '기초금액 기준 자동 선택 · 직접 변경 가능';
+      note.textContent = b.note + ' → ' + b.rate + '%';
+      btn.classList.add('hidden'); btn.textContent = '';
+    } else {
+      box.classList.add('manual');
+      badge.textContent = '직접 선택 · ' + state.floor + '%';
+      note.textContent = b ? b.note + ' 기준 ' + b.rate + '%' : '';
+      btn.classList.remove('hidden');
+      btn.textContent = (b && Math.abs(b.rate - state.floor) > 0.0005)
+        ? '기초금액 기준 ' + b.rate + '% 적용'
+        : '자동 선택으로 되돌리기';
+    }
+  }
+  function setFloor(v, fromInput, manual){
+    v = Number(v);
+    if(!isFinite(v)) v = 89.745;
+    state.floor = clamp(r3(v), 50, 100);
+    if(manual){
+      var b = bracketFor(state.base);
+      state.floorAuto = !!(b && Math.abs(b.rate - state.floor) < 0.0005);
+    }
+    if(!fromInput) elFloor.value = state.floor;
+    syncFloorUI();
     render(); save();
   }
   document.querySelectorAll('#floorChips .fchip').forEach(function(b){
-    b.addEventListener('click', function(){ setFloor(b.getAttribute('data-floor')); });
+    b.addEventListener('click', function(){ setFloor(b.getAttribute('data-floor'), false, true); });
   });
   elFloor.addEventListener('input', function(){
     if(elFloor.value === '') { return; }
-    setFloor(elFloor.value, true);
+    setFloor(elFloor.value, true, true);
   });
   elFloor.addEventListener('blur', function(){
     elFloor.value = state.floor;
+    syncFloorUI();
+  });
+  $('#fsReset').addEventListener('click', function(){
+    state.floorAuto = true;
+    applyAutoFloor();
+    syncFloorUI();
+    render(); save();
+  });
+
+  /* ---------- 동일 투찰 방지 (끝자리 미세 분산) ---------- */
+  function rerollTail(){
+    if(state.tailMode === 0){ state.tailVal = 0; return; }
+    state.tailVal = state.tailMode === 1
+      ? 1 + Math.floor(Math.random()*999)
+      : 1000 + Math.floor(Math.random()*9000);
+  }
+  function setTailMode(m){
+    state.tailMode = (m === 0 || m === 2) ? m : 1;
+    rerollTail();
+    syncTailUI();
+    render(); save();
+  }
+  function syncTailUI(){
+    document.querySelectorAll('#tailSeg button').forEach(function(b){
+      b.classList.toggle('on', parseInt(b.getAttribute('data-tail'),10) === state.tailMode);
+    });
+    $('#tailReroll').disabled = (state.tailMode === 0);
+    $('#tailVal').textContent = state.tailMode === 0 ? '분산 꺼짐' : '+' + fmt(state.tailVal) + '원';
+    $('#tailHint').textContent = state.tailMode === 0
+      ? '끝자리 분산을 껐습니다. 낙찰하한가에 여유만 더한 금액을 그대로 복사합니다. 같은 기초금액을 쓰는 사람이 많다면 같은 금액이 나올 수 있습니다.'
+      : '같은 기초금액으로 계산한 사람과 똑같은 금액이 되지 않도록 끝자리에 ' + (state.tailMode === 1 ? '1~999원' : '1,000~9,999원') + '을 더합니다. 더하는 값이라 낙찰하한가 아래로 내려가지 않습니다. 마음에 안 들면 다시 뽑으세요.';
+  }
+  document.querySelectorAll('#tailSeg button').forEach(function(b){
+    b.addEventListener('click', function(){ setTailMode(parseInt(b.getAttribute('data-tail'),10)); });
+  });
+  $('#tailReroll').addEventListener('click', function(){
+    if(state.tailMode === 0) return;
+    rerollTail();
+    syncTailUI();
+    render(); save();
+  });
+
+  /* ---------- 나라장터 추첨번호 2개 (1~15) ---------- */
+  function rerollPick(){
+    var a = 1 + Math.floor(Math.random()*15);      /* 1~15 */
+    var b = 1 + Math.floor(Math.random()*14);      /* 1~15에서 a를 뺀 나머지 */
+    if(b >= a) b++;
+    state.pickA = Math.min(a,b);
+    state.pickB = Math.max(a,b);
+    syncPickUI();
+  }
+  function syncPickUI(){
+    if(!state.pickA) return;
+    $('#pickA').textContent = state.pickA;
+    $('#pickB').textContent = state.pickB;
+  }
+  $('#pickBtn').addEventListener('click', function(){ rerollPick(); });
+  $('#pickCopy').addEventListener('click', function(){
+    if(!state.pickA) { rerollPick(); }
+    copyText(state.pickA + ', ' + state.pickB).then(function(ok){
+      flash(ok ? (state.pickA + '번 · ' + state.pickB + '번 복사되었습니다 ✓') : '복사가 안 되면 길게 눌러 선택하세요');
+    });
   });
 
   /* srate */
@@ -841,10 +1023,12 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
       mcStore = null;
       $('#mcResult').classList.add('hidden');
     }
-    var c = calc(state.base, state.srate, state.floor, state.margin);
+    var t = curTail();
+    var c = calc(state.base, state.srate, state.floor, state.margin, t);
     if(state.base > 0){
       $('#bidOut').textContent = fmt(c.bid);
-      $('#bidSub').innerHTML = '낙찰하한가 <b>' + fmt(c.floorPrice) + '원</b> + 여유 <b>' + fmt(state.margin) + '원</b>';
+      $('#bidSub').innerHTML = '낙찰하한가 <b>' + fmt(c.floorPrice) + '원</b> + 여유 <b>' + fmt(state.margin) + '원</b>' +
+        (t > 0 ? ' + 미세 분산 <b>+' + fmt(t) + '원</b>' : ' <span class="off">· 끝자리 분산 큼</span>');
       $('#estOut').textContent = fmt(c.est) + '원';
       $('#floorOut').textContent = fmt(c.floorPrice) + '원';
       $('#ratioOut').textContent = c.ratio.toFixed(3) + '%';
@@ -863,13 +1047,15 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
     }
     $('#simBase').textContent = state.base ? fmt(state.base) + '원' : '기초금액 미입력';
 
-    renderTiers(c);
+    renderTiers(c, t);
     renderDrawSummary();
     renderMc();
+    syncFloorUI();
+    syncTailUI();
     if(typeof syncBar === 'function') syncBar();
   }
 
-  function renderTiers(c){
+  function renderTiers(c, t){
     var rows = [
       { name:'공격형', d:-0.30, pill:'<span class="pill red">탈락 위험↑</span>', cls:'' },
       { name:'표준형', d:0,     pill:'<span class="pill green">입력값</span>', cls:'std' },
@@ -881,7 +1067,7 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
     } else {
       rows.forEach(function(r){
         var sr = clamp(state.srate + r.d, 1, 200);
-        var cc = calc(state.base, sr, state.floor, state.margin);
+        var cc = calc(state.base, sr, state.floor, state.margin, t);
         html += '<tr class="'+r.cls+'">' +
           '<td>'+r.name+' '+r.pill+'<span class="sub">'+(r.d>0?'+':'')+r.d.toFixed(2)+'%p</span></td>' +
           '<td>'+sr.toFixed(2)+'%</td>' +
@@ -915,9 +1101,9 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
     flash.t = setTimeout(function(){ m.textContent=''; }, 2200);
   }
   function doCopy(){
-    var c = calc(state.base, state.srate, state.floor, state.margin);
+    var c = calc(state.base, state.srate, state.floor, state.margin, curTail());
     if(!state.base){ flash('기초금액을 먼저 입력하세요'); return; }
-    copyText(String(c.bid)).then(function(ok){ flash(ok ? '복사되었습니다 ✓' : '복사가 안 되면 길게 눌러 선택하세요'); });
+    copyText(String(c.bid)).then(function(ok){ flash(ok ? '복사되었습니다 ✓ ' + fmt(c.bid) + '원' : '복사가 안 되면 길게 눌러 선택하세요'); });
   }
   $('#copyBtn').addEventListener('click', doCopy);
   $('#mbarCopy').addEventListener('click', doCopy);
@@ -952,7 +1138,7 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
     var est = lastDraw.est;
     var fp = floorFromPrice(est, state.floor);
     // 내 투찰가는 계산기의 표준 추천가(가정 사정률 기준) — 이번 추첨의 하한가와 비교한다
-    var bid = floorFromPrice(priceFromBase(state.base, state.srate), state.floor) + state.margin;
+    var bid = floorFromPrice(priceFromBase(state.base, state.srate), state.floor) + state.margin + curTail();
     var rate = est/state.base*100;
     $('#dsEst').textContent = fmt(est) + '원';
     $('#dsRate').textContent = rate.toFixed(3) + '%';
@@ -1025,9 +1211,10 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
     var med = quantile(sorted, 0.5);
 
     var fpOf = function(e){ return floorFromPrice(e, state.floor); };
-    var bid = fpOf(priceFromBase(state.base, state.srate)) + state.margin;
+    var tl = curTail();
+    var bid = fpOf(priceFromBase(state.base, state.srate)) + state.margin + tl;
     var below = 0;
-    var bidsArr = mcStore.ests.map(function(e){ var f=fpOf(e); if(f > bid) below++; return f + state.margin; });
+    var bidsArr = mcStore.ests.map(function(e){ var f=fpOf(e); if(f > bid) below++; return f + state.margin + tl; });
     var bs = bidsArr.slice().sort(function(a,b){ return a-b; });
 
     $('#mcMin').textContent = min.toFixed(2)+'%';
@@ -1096,7 +1283,8 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
   function save(){
     try{
       localStorage.setItem(KEY, JSON.stringify({
-        base:state.base, range:state.range, floor:state.floor, srate:state.srate, margin:state.margin
+        base:state.base, range:state.range, floor:state.floor, srate:state.srate, margin:state.margin,
+        floorAuto:state.floorAuto, tailMode:state.tailMode
       }));
     }catch(e){}
   }
@@ -1110,12 +1298,23 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
       if(typeof o.floor === 'number') state.floor = clamp(r3(o.floor),50,100);
       if(typeof o.srate === 'number') state.srate = clamp(Math.round(o.srate*100)/100,90,110);
       if(typeof o.margin === 'number') state.margin = o.margin;
+      if(o.tailMode === 0 || o.tailMode === 1 || o.tailMode === 2) state.tailMode = o.tailMode;
+      if(typeof o.floorAuto === 'boolean'){
+        state.floorAuto = o.floorAuto;
+      } else {
+        /* 저장된 예전 값: 하한율이 기초금액 구간값과 다르면 직접 고른 것으로 본다 */
+        var b = bracketFor(state.base);
+        state.floorAuto = !!(b && Math.abs(b.rate - state.floor) < 0.0005);
+      }
     }catch(e){}
   }
 
   /* ---------- init ---------- */
   function init(){
     load();
+    if(state.floorAuto) applyAutoFloor();
+    rerollTail();
+    rerollPick();
     elBase.value = state.base ? fmt(state.base) : '';
     elSrate.value = state.srate.toFixed(2);
     if(state.srate>=97 && state.srate<=103) elSrateRange.value = state.srate;
