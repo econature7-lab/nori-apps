@@ -1008,7 +1008,7 @@ function bindSheetCalc(b){
     const base = +$('#scBase').value || 0, floor = (+$('#scFloor').value||0)/100, rate = (+$('#scRate').value||0)/100, A = +$('#scA').value||0;
     const ep = base * rate;
     const low = (ep - A) * floor + A;
-    const rec = Math.round((ep - A) * (floor + REC_SAFE) + A);
+    const rec = Math.round((ep - A) * floor + A + base * REC_SAFE);
     $('#scOut').innerHTML = `
       <div class="c"><div class="k">예정가격</div><div class="v">${shortWon(ep)}</div></div>
       <div class="c"><div class="k">낙찰하한금액</div><div class="v">${shortWon(low)}</div></div>
@@ -1073,8 +1073,8 @@ function calcMain(){
   const floor = (+$('#cFloor').value||0)/100, rmin = (+$('#cRateMin').value||100)/100, rmax = (+$('#cRateMax').value||100)/100;
   const epMin = base*rmin, epMax = base*rmax;
   const lowMin = (epMin-A)*floor+A, lowMax = (epMax-A)*floor+A;
-  const recMin = Math.round((epMin-A)*(floor+REC_SAFE)+A);
-  const recMax = Math.round((epMax-A)*(floor+REC_SAFE)+A);
+  const recMin = Math.round((epMin-A)*floor+A + base*REC_SAFE);
+  const recMax = Math.round((epMax-A)*floor+A + base*REC_SAFE);
   $('#calcOut').innerHTML = `
     <div class="out"><div class="k">낙찰하한금액 (${(rmin*100).toFixed(2)}%)</div><div class="v">${won(lowMin)}</div></div>
     <div class="out"><div class="k">낙찰하한금액 (${(rmax*100).toFixed(2)}%)</div><div class="v">${won(lowMax)}</div></div>
@@ -1082,7 +1082,7 @@ function calcMain(){
     <div class="out hl"><div class="k">권고 투찰가 (상한)</div><div class="v">${won(recMax)}</div></div>`;
   const rows = [];
   for(let r=99.5; r<=101.01; r+=0.1){
-    const ep = base*r/100, low = (ep-A)*floor+A, rec = Math.round(((ep-A)*(floor+REC_SAFE)+A));
+    const ep = base*r/100, low = (ep-A)*floor+A, rec = Math.round((ep-A)*floor+A + base*REC_SAFE);
     rows.push({r:+r.toFixed(2), ep, low, rec});
   }
   const best = rows.reduce((a,b)=> Math.abs(b.r-Math.round((rmin+rmax)/2*100)/100) < Math.abs(a.r-Math.round((rmin+rmax)/2*100)/100) ? b : a, rows[0]);
