@@ -51,12 +51,13 @@ b,strong{font-weight:700}
 /* ---------- header ---------- */
 .site{position:sticky;top:0;z-index:40;background:rgba(11,42,74,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.10)}
 .site .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:54px}
-.site .brand{display:flex;align-items:center;gap:9px;color:#fff;font-weight:800;letter-spacing:-.01em}
+.site .brand{display:flex;align-items:center;gap:9px;color:#fff;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
 .site .brand .markB{width:26px;height:26px;border-radius:8px;background:#fff;color:var(--navy);display:grid;place-items:center;font-size:14px;font-weight:900}
 .site nav{display:flex;gap:2px}
 .site nav a{color:#cfdcec;font-size:13.5px;font-weight:600;padding:7px 10px;border-radius:9px}
 .site nav a:hover{background:rgba(255,255,255,.10);color:#fff;text-decoration:none}
 @media(max-width:600px){.site nav a{padding:7px 7px;font-size:12.5px}.site nav a.opt{display:none}}
+@media(max-width:560px){.site nav{display:none}.site .wrap{justify-content:flex-start}}
 
 /* ---------- hero ---------- */
 .hero{background:linear-gradient(155deg,#08203a 0%,#0d3257 52%,#124b7d 100%);color:#fff;position:relative;overflow:hidden;padding:26px 0 66px}
@@ -200,7 +201,12 @@ td .sub{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-t
 .pill.green{background:var(--green-soft);color:var(--green)}
 .pill.amber{background:var(--amber-soft);color:var(--amber)}
 
-/* simulator */
+@media(max-width:640px){
+  table{min-width:0;font-size:12.5px}
+  thead th,tbody td{padding:9px 9px}
+  #tierTable th:nth-child(3),#tierTable td:nth-child(3){display:none}
+  .tbl-wrap{overflow-x:visible}
+}
 .sim .lead b{font-variant-numeric:tabular-nums}
 .sim-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
 .grid15{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:14px}
@@ -211,6 +217,7 @@ td .sub{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-t
 .cell.sel{border-color:var(--green-mid);background:var(--green-soft);box-shadow:0 0 0 3px rgba(18,160,107,.10)}
 .cell.sel .n{color:var(--green)}
 .cell.sel .v{color:#075c3e}
+@media(min-width:700px){.cell .v{font-size:12.5px}}
 @media(max-width:640px){
   .grid15{grid-template-columns:repeat(3,1fr);gap:6px}
   .cell .v{font-size:11px}
@@ -298,7 +305,9 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
   .rmini b{font-size:13px}
   .rmini span{font-size:10.5px}
   .srate-ticks{padding-right:0}
-  .srate-row{grid-template-columns:1fr 92px;gap:8px}
+  .srate-row{grid-template-columns:1fr 108px;gap:8px}
+  .srate-val{padding:6px 9px;min-width:0}
+  .srate-val input{font-size:16px;min-width:0}
   .card{padding:16px;border-radius:16px}
   .amount{font-size:25px}
   .fchips{grid-template-columns:repeat(2,1fr)}
@@ -857,6 +866,7 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
     renderTiers(c);
     renderDrawSummary();
     renderMc();
+    if(typeof syncBar === 'function') syncBar();
   }
 
   function renderTiers(c){
@@ -1063,17 +1073,20 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
   /* ---------- mobile bar ---------- */
   var mbar = $('#mbar');
   var mq = window.matchMedia('(max-width: 760px)');
-  if('IntersectionObserver' in window){
-    var io = new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        var show = mq.matches && !en.isIntersecting && state.base > 0;
-        mbar.classList.toggle('on', show);
-        mbar.setAttribute('aria-hidden', show ? 'false' : 'true');
-      });
-    }, { threshold: 0.25 });
-    io.observe($('#bidOut'));
-    mq.addEventListener ? mq.addEventListener('change', function(){ io.unobserve($('#bidOut')); io.observe($('#bidOut')); }) : null;
+  var resultVisible = true;
+  function syncBar(){
+    var show = mq.matches && !resultVisible && window.scrollY > 220 && state.base > 0;
+    mbar.classList.toggle('on', !!show);
+    mbar.setAttribute('aria-hidden', show ? 'false' : 'true');
   }
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(function(entries){
+      resultVisible = entries[0].isIntersecting;
+      syncBar();
+    }, { threshold: 0.15 }).observe($('#bidOut'));
+  }
+  window.addEventListener('scroll', syncBar, { passive:true });
+  window.addEventListener('resize', syncBar);
 
   /* ---------- persistence ---------- */
   function save(){
