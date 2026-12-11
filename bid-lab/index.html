@@ -597,15 +597,16 @@ function gateChips(b, j){
   const gi = (j && j.gate) || gateInfo(b, j && j.kind);
   const out = [];
   gi.closed.forEach(g=>out.push(`<span class="gchip bad">⛔ ${gateShort(g)} 마감 ${fmtDeadline(g.at)}</span>`));
-  if(gi.next){
+  if(gi.closed.length){
+    // 선행 마감이 지난 공고는 '다음에 할 일'처럼 보이는 칩을 붙이지 않는다
+  } else if(gi.next){
     const dd = ddayOf(gi.next.at);
     out.push(`<span class="gchip ${dd.cls==='red'||dd.cls==='amber'?'warn':''}">다음 ${gateShort(gi.next)} ${fmtDeadline(gi.next.at)} · ${dd.t}</span>`);
-  } else if(!gi.closed.length){
-    const sub = (b.sched||[]).find(g=>g.k==='submit');
-    if(sub) out.push(`<span class="gchip">별도 선행 마감 없음</span>`);
+  } else {
+    out.push(`<span class="gchip">별도 선행 마감 없음</span>`);
   }
-  if(gi.jvPastButSolo) out.push(`<span class="gchip mute">협정서 마감 지남 · 단독 참여는 가능</span>`);
-  if(gi.jvNoDate) out.push(`<span class="gchip mute">협정서 제출기한 공고서 참조</span>`);
+  if(!gi.closed.length && gi.jvPastButSolo) out.push(`<span class="gchip mute">협정서 마감 지남 · 단독 참여는 가능</span>`);
+  if(!gi.closed.length && gi.jvNoDate) out.push(`<span class="gchip mute">협정서 제출기한 공고서 참조</span>`);
   return out.join('');
 }
 function schedSection(b, j){
@@ -1150,7 +1151,9 @@ function sheetBody(b, j){
       <li><span class="sn">3</span><span><b>구성사 승인</b> 전원 확인 (가장 자주 지연)</span></li>
       <li><span class="sn">4</span><span><b>최종제출 → 입찰서 제출</b>, 진행상태 ‘최종제출’ 확인</span></li>
     </ul>
-    <div class="note" style="margin-top:8px">목표: <b>${b.deadline?fmtDeadline(b.deadline):''} 입찰 마감</b> 전, 협정은 <b>${jvGate && jvGate.at ? fmtDeadline(jvGate.at) : '공고서의 협정 제출기한'}</b>까지.${jvGate && jvGate.at ? ' (나라장터 공고상 공동수급협정서 제출 마감)' : ' 나라장터에 기한이 없거나 수기 제출 — 공고문을 먼저 확인하세요.'}</div>
+    <div class="note" style="margin-top:8px">${needsAccord(b, j.kind)
+      ? `목표: <b>${b.deadline?fmtDeadline(b.deadline):''} 입찰 마감</b> 전, 협정은 <b>${jvGate && jvGate.at ? fmtDeadline(jvGate.at) : '공고서의 협정 제출기한'}</b>까지.${jvGate && jvGate.at ? ' (나라장터 공고상 공동수급협정서 제출 마감)' : ' 나라장터에 기한이 없거나 수기 제출 — 공고문을 먼저 확인하세요.'}`
+      : `이 공고는 하우재 업종으로 <b>단독 참여</b>가 가능해 공동수급협정서 제출이 필요하지 않습니다. 입찰참가자격 등록과 투찰 마감만 지키면 됩니다.`}</div>
   </div>
 
   <div class="sec">
