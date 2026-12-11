@@ -304,7 +304,7 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
   .rmini>div{flex-direction:column;align-items:flex-start;gap:1px;padding:8px 10px}
   .rmini b{font-size:13px}
   .rmini span{font-size:10.5px}
-  .srate-ticks{padding-right:0}
+  .srate-ticks{padding-right:116px}
   .srate-row{grid-template-columns:1fr 108px;gap:8px}
   .srate-val{padding:6px 9px;min-width:0}
   .srate-val input{font-size:16px;min-width:0}
@@ -514,7 +514,7 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
         <div class="ds"><span>4개 평균 = 예정가격</span><b id="dsEst">—</b></div>
         <div class="ds"><span>사정률</span><b id="dsRate">—</b></div>
         <div class="ds"><span>낙찰하한가</span><b id="dsFloor">—</b></div>
-        <div class="ds"><span>내 투찰가</span><b id="dsBid">—</b></div>
+        <div class="ds"><span>내 투찰가(표준 추천)</span><b id="dsBid">—</b></div>
       </div>
       <div class="verdict" id="dsVerdict"></div>
     </div>
@@ -884,7 +884,7 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
         var cc = calc(state.base, sr, state.floor, state.margin);
         html += '<tr class="'+r.cls+'">' +
           '<td>'+r.name+' '+r.pill+'<span class="sub">사정률 '+(r.d>0?'+':'')+r.d.toFixed(2)+'%p</span></td>' +
-          '<td>'+sr.toFixed(2)+'%<span class="sub">예정가격 가정</span></td>' +
+          '<td>'+sr.toFixed(2)+'%</td>' +
           '<td>'+fmt(cc.est)+'</td>' +
           '<td style="color:#0b2a4a">'+fmt(cc.bid)+'</td>' +
           '<td>'+cc.ratio.toFixed(3)+'%</td></tr>';
@@ -951,7 +951,8 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
     box.classList.remove('hidden');
     var est = lastDraw.est;
     var fp = floorFromPrice(est, state.floor);
-    var bid = fp + state.margin;
+    // 내 투찰가는 계산기의 표준 추천가(가정 사정률 기준) — 이번 추첨의 하한가와 비교한다
+    var bid = floorFromPrice(priceFromBase(state.base, state.srate), state.floor) + state.margin;
     var rate = est/state.base*100;
     $('#dsEst').textContent = fmt(est) + '원';
     $('#dsRate').textContent = rate.toFixed(3) + '%';
@@ -960,12 +961,15 @@ footer .fmeta{font-size:11.5px;color:#93a3b6;margin-top:14px;padding-top:12px;bo
 
     var v = $('#dsVerdict');
     var diff = bid - fp;
-    if(bid < fp){
+    if(diff < 0){
       v.className = 'verdict no';
-      v.innerHTML = '탈락 — 내 투찰가가 이번 추첨의 낙찰하한가보다 <b>'+fmt(fp-bid)+'원</b> 낮습니다. (하한 미달은 무효)';
+      v.innerHTML = '탈락 — 이번 추첨에서는 낙찰하한가가 내 투찰가보다 <b>'+fmt(-diff)+'원</b> 높습니다. 하한 미달은 무효이므로 사정률을 올려 다시 계산해 보세요.';
+    } else if(diff < 5000){
+      v.className = 'verdict warn';
+      v.innerHTML = '하한 거의 일치 — 낙찰하한가보다 <b>'+fmt(diff)+'원</b> 높을 뿐입니다. 실제 사정률이 조금만 높아도 탈락할 수 있습니다.';
     } else {
       v.className = 'verdict ok';
-      v.innerHTML = '하한 통과 — 낙찰하한가보다 <b>'+fmt(diff)+'원</b> 높습니다. 이 추첨에서는 유효한 최저가 후보입니다.';
+      v.innerHTML = '하한 통과 — 이번 추첨의 낙찰하한가보다 <b>'+fmt(diff)+'원</b> 높습니다. 이 추첨에서는 유효한 최저가 후보입니다.';
     }
   }
 
