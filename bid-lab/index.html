@@ -728,7 +728,7 @@ $('#prof').innerHTML = [
 
 const FILTERS = [
   {k:'all', t:'전체'}, {k:'rec', t:'추천만'}, {k:'solo', t:'단독'}, {k:'accord', t:'협정 필요'},
-  {k:'region', t:'참여 가능'}, {k:'small', t:'5천만 이하'}, {k:'mid', t:'5천만~2억'}, {k:'big', t:'2억 이상'}
+  {k:'region', t:'참여 가능'}, {k:'price', t:'추천가 있는 공고'}, {k:'small', t:'5천만 이하'}, {k:'mid', t:'5천만~2억'}, {k:'big', t:'2억 이상'}
 ];
 $('#filters').innerHTML = FILTERS.map(f=>`<button class="fchip${f.k==='all'?' on':''}" data-f="${f.k}">${f.t}</button>`).join('');
 
@@ -747,6 +747,7 @@ function inFilter(b, j){
     case 'solo': return j.badge === 'g';
     case 'accord': return ['y','o'].includes(j.badge);
     case 'region': return j.reg.ok;
+    case 'price': return !!recOf(b);
     case 'small': return base <= 50000000;
     case 'mid': return base > 50000000 && base <= 200000000;
     case 'big': return base > 200000000;
@@ -781,7 +782,8 @@ function renderBids(){
   rows.sort((x,y)=>{
     if(state.sort === 'deadline') return (x.b.deadline||'').localeCompare(y.b.deadline||'');
     if(state.sort === 'amount') return (y.b.base||0) - (x.b.base||0);
-    return y.j.score - x.j.score || (x.b.deadline||'').localeCompare(y.b.deadline||'');
+    const sx = x.j.score + (recOf(x.b)?6:0), sy = y.j.score + (recOf(y.b)?6:0);
+    return sy - sx || (x.b.deadline||'').localeCompare(y.b.deadline||'');
   });
   const all = DATA.bids.map(b=>({b,j:judge(b)}));
   const cnt = {g:0,y:0,o:0,r:0};
