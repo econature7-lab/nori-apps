@@ -984,7 +984,7 @@ function sheetBody(b, j){
         <div class="fld"><label>하한율(%)</label><input id="scFloor" type="number" value="${b.rate!=null?b.rate:87.745}" step="0.001"></div>
       </div>
       <div class="inrow" style="margin-top:8px">
-        <div class="fld"><label>사정률(%)</label><input id="scRate" type="number" value="100.2" step="0.01"></div>
+        <div class="fld"><label>사정률(%)</label><input id="scRate" type="number" value="100.25" step="0.01"></div>
         <div class="fld"><label>A값</label><input id="scA" type="number" value="0" step="1000"></div>
       </div>
       <div class="calcres" id="scOut"></div>
@@ -1006,11 +1006,11 @@ function bindSheetCalc(b){
     const base = +$('#scBase').value || 0, floor = (+$('#scFloor').value||0)/100, rate = (+$('#scRate').value||0)/100, A = +$('#scA').value||0;
     const ep = base * rate;
     const low = (ep - A) * floor + A;
-    const rec = Math.floor(((ep - A) * (floor + 0.0003) + A)/1000)*1000;
+    const rec = Math.round((ep - A) * (floor + REC_SAFE) + A);
     $('#scOut').innerHTML = `
       <div class="c"><div class="k">예정가격</div><div class="v">${shortWon(ep)}</div></div>
       <div class="c"><div class="k">낙찰하한금액</div><div class="v">${shortWon(low)}</div></div>
-      <div class="c"><div class="k">권고 투찰가</div><div class="v" style="color:#1d3b7a">${shortWon(rec)}</div></div>
+      <div class="c"><div class="k">권고 투찰가</div><div class="v" style="color:#1d3b7a">${won(rec)}</div></div>
       <div class="c"><div class="k">하한 여유</div><div class="v" style="font-size:12px">+${won(rec-low)}</div></div>`;
   };
   ['#scBase','#scFloor','#scRate','#scA'].forEach(id=>{ const el=$(id); if(el) el.addEventListener('input', calc); });
