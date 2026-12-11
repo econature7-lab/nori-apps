@@ -1,14 +1,14 @@
 {
  "meta": {
   "asOf": "2026-12-11",
-  "collectedAt": "2026-12-11 23:36 KST",
+  "collectedAt": "2026-12-11 23:38 KST",
   "source": "나라장터 공개 공고·입찰진행정보 — 공공일감(work.00data.kr) 공개 목록/상세에서 자동 수집(유료 API·인증키 미사용) · 진행 일정(PQ심사·공동수급협정서·자격등록·설명회·입찰서·개찰) 포함 · 협정사: 하우재_건축협정사_정리 시트(2026-11-20)",
   "count": 28,
-  "updatedAt": "2026-12-11 23:36 KST",
+  "updatedAt": "2026-12-11 23:38 KST",
   "updater": "bid-lab/update_bids.py (GitHub Actions, 매일 07:00 KST)",
   "auto": {
    "newThisRun": 6,
-   "updatedThisRun": 7,
+   "updatedThisRun": 0,
    "prunedThisRun": 0,
    "autoBids": 6,
    "scanned": 298,
@@ -2067,13 +2067,13 @@
     }
    ],
    "source": "auto",
-   "autoAddedAt": "2026-12-11 23:36 KST"
+   "autoAddedAt": "2026-12-11 23:38 KST"
   },
   {
    "no": "R26BK01759409",
    "title": "야음중학교 다목적강당 증축공사 설계용역 일반 설계공모",
    "org": "울산광역시교육청 울산광역시강남교육지원청",
-   "category": "건축설계(설계공모)",
+   "category": "건축설계(설계공모) · 원거리",
    "base": 271453000,
    "est": 246775455,
    "rate": null,
@@ -2106,6 +2106,12 @@
    "forceLabel": null,
    "sched": [
     {
+     "k": "participate",
+     "label": "설계공모 참가신청",
+     "at": null,
+     "note": "나라장터 진행정보에 없음 — 공고문 확인"
+    },
+    {
      "k": "desc",
      "label": "현장설명회",
      "at": "2026-10-23T15:30"
@@ -2117,13 +2123,13 @@
     }
    ],
    "source": "auto",
-   "autoAddedAt": "2026-12-11 23:36 KST"
+   "autoAddedAt": "2026-12-11 23:38 KST"
   },
   {
    "no": "R26BK01726202",
    "title": "(가칭)광양시 보훈회관 건립사업 건축설계 용역(공모)",
    "org": "전남광주통합특별시 광양시",
-   "category": "건축설계(설계공모)",
+   "category": "건축설계(설계공모) · 원거리",
    "base": 242330000,
    "est": 220300000,
    "rate": null,
@@ -2154,13 +2160,19 @@
    "forceLabel": null,
    "sched": [
     {
+     "k": "participate",
+     "label": "설계공모 참가신청",
+     "at": null,
+     "note": "나라장터 진행정보에 없음 — 공고문 확인"
+    },
+    {
      "k": "submit",
      "label": "입찰서 제출",
      "to": "2026-12-14T18:00"
     }
    ],
    "source": "auto",
-   "autoAddedAt": "2026-12-11 23:36 KST"
+   "autoAddedAt": "2026-12-11 23:38 KST"
   },
   {
    "no": "R26BK01898139",
@@ -2222,13 +2234,13 @@
     }
    ],
    "source": "auto",
-   "autoAddedAt": "2026-12-11 23:36 KST"
+   "autoAddedAt": "2026-12-11 23:38 KST"
   },
   {
    "no": "R26BK01899114",
    "title": "2027년 한옥지원센터 기술지원 용역",
    "org": "서울특별시",
-   "category": "기타기술용역",
+   "category": "건축 기술용역",
    "base": 441595000,
    "est": 401450000,
    "rate": null,
@@ -2275,7 +2287,7 @@
     }
    ],
    "source": "auto",
-   "autoAddedAt": "2026-12-11 23:36 KST"
+   "autoAddedAt": "2026-12-11 23:38 KST"
   },
   {
    "no": "R26BK01888925",
@@ -2312,13 +2324,19 @@
    "forceLabel": null,
    "sched": [
     {
+     "k": "participate",
+     "label": "설계공모 참가신청",
+     "at": null,
+     "note": "나라장터 진행정보에 없음 — 공고문 확인"
+    },
+    {
      "k": "submit",
      "label": "입찰서 제출",
      "to": "2027-01-08T17:00"
     }
    ],
    "source": "auto",
-   "autoAddedAt": "2026-12-11 23:36 KST"
+   "autoAddedAt": "2026-12-11 23:38 KST"
   }
  ]
 }

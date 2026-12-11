@@ -598,9 +598,11 @@ function gateInfo(b, kind){
   closed.sort((a,b)=>new Date(a.at)-new Date(b.at));
   upcoming.sort((a,b)=>new Date(a.at)-new Date(b.at));
   const jv = list.find(g=>g.k==='jv');
+  const part = list.find(g=>g.k==='participate');
   return {closed, next: upcoming[0] || null, jvNeeded,
     jvPastButSolo: !!(jv && jv.at && new Date(jv.at) < NOW && !jvNeeded),
-    jvNoDate: !!(jv && !jv.at)};
+    jvNoDate: !!(jv && !jv.at),
+    partNoDate: !!(part && !part.at)};
 }
 function gateChips(b, j){
   const gi = (j && j.gate) || gateInfo(b, j && j.kind);
@@ -612,6 +614,7 @@ function gateChips(b, j){
   } else {
     out.push(`<span class="gchip">별도 선행 마감 없음</span>`);
   }
+  if(gi.partNoDate) out.push(`<span class="gchip mute">참가신청 기한 공고서 참조</span>`);
   if(gi.jvPastButSolo) out.push(`<span class="gchip mute">협정서 마감 지남 · 단독 참여는 가능</span>`);
   if(gi.jvNoDate) out.push(`<span class="gchip mute">협정서 제출기한 공고서 참조</span>`);
   return out.join('');
