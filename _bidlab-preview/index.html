@@ -1,0 +1,1434 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12275a">
+<title>하우재 BID LAB — 나라장터 입찰·협정 매칭</title>
+<meta name="description" content="건축사사무소 하우재 맞춤 나라장터 입찰공고 판정과 분담협정 파트너 자동 매칭">
+<style>
+:root{
+  --bg:#f3f4f7; --card:#fff; --ink:#101828; --muted:#667085; --line:#e6e8ee; --line2:#eef0f4;
+  --navy:#12275a; --navy2:#1d3b7a; --blue:#2563eb; --blue-soft:#eff4ff;
+  --green:#0b8a4b; --green-bg:#e7f7ee; --amber:#a15c00; --amber-bg:#fff4d6;
+  --orange:#c2410c; --orange-bg:#ffede3; --red:#b42318; --red-bg:#fee9e7; --gray-bg:#f1f3f6;
+  --radius:16px; --shadow:0 1px 2px rgba(16,24,40,.06), 0 8px 24px -16px rgba(16,24,40,.24);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  font-size:15px; line-height:1.5; word-break:keep-all;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+
+/* ---------- header ---------- */
+.hero{background:linear-gradient(160deg,#0d1f4d 0%,#17306b 55%,#22458f 100%);color:#fff;padding:22px 0 50px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-90px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(120,170,255,.30),transparent 65%)}
+.hero .wrap{position:relative;z-index:1}
+.htop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;font-weight:800;font-size:18px;letter-spacing:-.5px;flex:0 0 auto}
+.brand h1{margin:0;font-size:19px;letter-spacing:-.4px;font-weight:800}
+.brand p{margin:1px 0 0;font-size:12px;color:#c3d3f2;letter-spacing:.2px}
+.iconbtn{width:36px;height:36px;border-radius:11px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-size:15px;display:grid;place-items:center;cursor:pointer}
+.hmeta{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.hmeta span{font-size:11.5px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);color:#dbe6ff}
+.hmeta b{color:#fff}
+.prof{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.prof .pc{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.95);color:#17306b;padding:6px 10px;border-radius:10px;font-size:11.5px;font-weight:700}
+.prof .pc code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#eaf0ff;color:#1d3b7a;padding:1px 5px;border-radius:5px;font-size:11px}
+.prof .pc.muted{background:rgba(255,255,255,.14);color:#cfdcf8;font-weight:600;border:1px dashed rgba(255,255,255,.35)}
+
+/* ---------- tabs ---------- */
+.tabs{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);margin-top:-30px;border-radius:18px 18px 0 0;box-shadow:0 -8px 24px -18px rgba(16,24,40,.4)}
+.tabs .in{display:flex;gap:4px;padding:8px 8px}
+.tab{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:11px;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:.15s}
+.tab .ic{font-size:14px}
+.tab.on{background:var(--navy);color:#fff;box-shadow:0 4px 12px -6px rgba(18,39,90,.7)}
+main{padding:14px 0 40px}
+
+/* ---------- insight ---------- */
+.insight{background:linear-gradient(135deg,#eef4ff,#f7faff);border:1px solid #d7e3fb;border-radius:13px;padding:11px 12px;font-size:12px;color:#31456b;line-height:1.6;margin:2px 0 10px}
+.insight b{color:#12275a}
+.insight .k{display:inline-block;font-weight:800;color:#1d3b7a;background:#fff;border:1px solid #d7e3fb;border-radius:6px;padding:1px 6px;margin-right:4px;font-size:11px}
+
+/* ---------- summary ---------- */
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:2px 0 12px}
+.summary .s{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}
+.summary .s .n{font-size:17px;font-weight:800;letter-spacing:-.4px;line-height:1.15}
+.summary .s .t{font-size:10.5px;color:var(--muted);font-weight:700;margin-top:1px}
+.summary .s.g .n{color:var(--green)} .summary .s.y .n{color:var(--amber)} .summary .s.o .n{color:var(--orange)} .summary .s.r .n{color:var(--red)}
+
+/* ---------- filters ---------- */
+.fbar{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.fbar::-webkit-scrollbar{display:none}
+.fchip{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:#344054;padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.fchip.on{background:#101828;border-color:#101828;color:#fff}
+.sizerow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.count{font-size:12.5px;color:var(--muted)}
+.count b{color:var(--ink)}
+select.sort{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 8px;font-size:12.5px;color:#344054;font-weight:600}
+
+/* ---------- bid cards ---------- */
+.list{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.bid{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);cursor:pointer;transition:transform .12s,box-shadow .12s}
+.bid:active{transform:scale(.995)}
+.bid .row1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:800;padding:4px 8px;border-radius:7px;letter-spacing:-.2px;white-space:nowrap}
+.badge.g{background:var(--green-bg);color:var(--green)}
+.badge.y{background:var(--amber-bg);color:var(--amber)}
+.badge.o{background:var(--orange-bg);color:var(--orange)}
+.badge.r{background:var(--red-bg);color:var(--red)}
+.dday{font-size:11px;font-weight:800;padding:4px 7px;border-radius:7px;background:var(--gray-bg);color:#475467;margin-left:auto;white-space:nowrap}
+.dday.amber{background:#fff4d6;color:#a15c00}
+.dday.red{background:var(--red-bg);color:var(--red)}
+.dday.gray{background:var(--gray-bg);color:#98a2b3}
+.bid h3{margin:9px 0 4px;font-size:15px;line-height:1.38;letter-spacing:-.3px;font-weight:800;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bid .org{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bid .org .dot{width:2px;height:2px;border-radius:50%;background:#c3c8d2}
+a.bidlink{color:#1d3b7a;font-weight:700;text-decoration:underline;text-decoration-color:#9fb6e4;text-underline-offset:2px;-webkit-text-decoration-color:#9fb6e4;cursor:pointer}
+a.bidlink:hover,a.bidlink:focus-visible{color:var(--blue);text-decoration-color:var(--blue);-webkit-text-decoration-color:var(--blue)}
+a.bidlink .ext{font-size:10px;margin-left:1px;color:var(--blue);font-weight:800}
+.bid .org a.bidlink{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.1px}
+.sheet .hd a.bidlink{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.1px}
+.bid .facts{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.fact{font-size:11.5px;background:#f7f8fa;border:1px solid var(--line2);color:#344054;border-radius:8px;padding:4px 7px;white-space:nowrap}
+.fact b{color:#101828}
+.fact.warn{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+.codes{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.cd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;font-weight:700;padding:3px 6px;border-radius:6px;background:#eef2f9;color:#31456b;border:1px solid #dfe6f3}
+.cd.no{background:#fdf3f2;color:#a33;border-color:#f6d6d2}
+.cd.ok{background:#e9f6ef;color:#0b6b3a;border-color:#cfead9}
+.verdict{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);font-size:12px;color:#475467;display:flex;gap:6px;align-items:flex-start}
+.verdict .vico{flex:0 0 auto;font-size:12px;line-height:1.45}
+.empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:28px 16px;text-align:center;color:var(--muted);font-size:13px}
+
+/* ---------- 추천 입찰가 ---------- */
+.recbox{margin-top:9px;padding:9px 10px;border-radius:11px;background:linear-gradient(135deg,#eef4ff,#ffffff);border:1px solid #d7e3fb}
+.recbox .rk{font-size:10.5px;font-weight:800;color:#1d3b7a;letter-spacing:.1px}
+.recbox .rv{font-size:19px;font-weight:900;color:#12275a;letter-spacing:-.6px;line-height:1.22;margin-top:1px}
+.recbox .rs{font-size:10.5px;color:#5b6b8c;margin-top:2px;line-height:1.45}
+.recbox.none{background:#f7f8fa;border-color:var(--line)}
+.recbox.none .rv{font-size:13px;color:#667085;font-weight:800;letter-spacing:-.2px}
+.bigrec{background:linear-gradient(150deg,#0d1f4d,#1d3b7a);color:#fff;border-radius:16px;padding:16px;margin:6px 0 12px}
+.bigrec .k{font-size:11.5px;color:#c3d3f2;font-weight:700;letter-spacing:.3px}
+.bigrec .v{font-size:30px;font-weight:900;letter-spacing:-1px;line-height:1.15;margin:3px 0 5px}
+.bigrec .s{font-size:11.5px;color:#e2eafb;line-height:1.6}
+.bigrec .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.bigrec .pill{font-size:11px;font-weight:800;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:4px 8px}
+
+/* ---------- sheet ---------- */
+.sheet{position:fixed;inset:0;z-index:100;display:none}
+.sheet.open{display:block}
+.sheet .bd{position:absolute;inset:0;background:rgba(10,18,38,.48);backdrop-filter:blur(3px);animation:fade .18s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet .panel{position:absolute;left:0;right:0;bottom:0;top:8vh;background:#fff;border-radius:20px 20px 0 0;display:flex;flex-direction:column;animation:up .22s cubic-bezier(.2,.8,.3,1);overflow:hidden}
+@keyframes up{from{transform:translateY(28px);opacity:.6}to{transform:none;opacity:1}}
+.sheet .hd{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:10px;flex:0 0 auto}
+.sheet .hd h2{margin:6px 0 3px;font-size:16.5px;line-height:1.35;letter-spacing:-.4px}
+.sheet .hd p{margin:0;font-size:12px;color:var(--muted)}
+.sheet .hd .x{margin-left:auto;flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:16px;color:#475467;cursor:pointer}
+.sheet .bd2{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 34px;flex:1 1 auto}
+.sheet .grab{width:38px;height:4px;border-radius:99px;background:#dfe3ea;margin:6px auto 0}
+@media(min-width:900px){
+  .list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .bid{padding:16px}
+  .bid h3{font-size:15.5px;min-height:44px}
+  .hero{padding:28px 0 56px}
+  .brand h1{font-size:22px}
+}
+@media(min-width:820px){
+  .sheet .panel{left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(780px,94vw);max-height:88vh;border-radius:18px;animation:pop .18s ease}
+  @keyframes pop{from{transform:translate(-50%,-48%) scale(.99);opacity:.6}to{transform:translate(-50%,-50%);opacity:1}}
+  .sheet .grab{display:none}
+}
+
+/* ---------- sheet content ---------- */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 14px}
+.kv .v{overflow-wrap:anywhere}
+.kv{background:#f8f9fb;border:1px solid var(--line2);border-radius:11px;padding:9px 10px}
+.kv .k{font-size:11px;color:var(--muted);font-weight:700}
+.kv .v{font-size:13px;font-weight:800;margin-top:2px;letter-spacing:-.2px}
+.kv .s{font-size:10.5px;color:#98a2b3;margin-top:1px}
+.sec{margin:18px 0 0}
+.sec h4{margin:0 0 8px;font-size:13px;letter-spacing:-.2px;display:flex;align-items:center;gap:6px}
+.sec h4 .n{width:18px;height:18px;border-radius:6px;background:var(--navy);color:#fff;font-size:10.5px;display:grid;place-items:center;font-weight:800}
+.verdictbox{border-radius:13px;padding:12px;border:1px solid var(--line)}
+.verdictbox.g{background:var(--green-bg);border-color:#c9e9d6}
+.verdictbox.y{background:var(--amber-bg);border-color:#f3dfa5}
+.verdictbox.o{background:var(--orange-bg);border-color:#f8cfbb}
+.verdictbox.r{background:var(--red-bg);border-color:#f6cdc8}
+.verdictbox .big{font-size:14px;font-weight:800;display:flex;align-items:center;gap:7px}
+.verdictbox ul{margin:7px 0 0;padding-left:17px;font-size:12.5px;color:#344054}
+.verdictbox li{margin:2px 0}
+.grptable{width:100%;border-collapse:collapse;font-size:12px}
+.grptable th{text-align:left;color:var(--muted);font-weight:700;font-size:10.5px;padding:5px 6px;border-bottom:1px solid var(--line)}
+.grptable td{padding:6px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.grptable tr:last-child td{border-bottom:0}
+.grptable .gt{width:26px;font-weight:800;color:#475467}
+.pcard{min-width:0;border:1px solid var(--line);border-radius:13px;padding:11px;margin-bottom:8px;background:#fff}
+.pcard.top{border-color:#bcd0f7;background:linear-gradient(180deg,#f7faff,#fff)}
+.pcard .ph{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pcard .nm{font-weight:800;font-size:13.5px;letter-spacing:-.2px}
+.pcard .rk{font-size:10.5px;font-weight:800;background:var(--navy);color:#fff;padding:2px 6px;border-radius:6px}
+.pcard .tag{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:6px;background:#eef2f9;color:#31456b}
+.pcard .tag.g{background:var(--green-bg);color:var(--green)}
+.pcard .meta{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.55}
+.pcard .meta b{color:#344054;font-weight:700}
+.pcard .act{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:700;color:#344054;cursor:pointer;display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.ghost{background:#f8f9fb}
+.check{list-style:none;margin:0;padding:0}
+.check li{display:flex;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line2);font-size:12.5px;color:#344054}
+.check li:last-child{border-bottom:0}
+.check .sn{flex:0 0 auto;width:19px;height:19px;border-radius:50%;background:#eef2f9;color:#31456b;display:grid;place-items:center;font-size:10.5px;font-weight:800}
+.check b{color:#101828}
+.note{font-size:11.5px;color:var(--muted);line-height:1.6;background:#f8f9fb;border:1px solid var(--line2);border-radius:10px;padding:9px 10px}
+.note b{color:#344054}
+.warnbox{font-size:11.5px;line-height:1.6;background:#fff8ed;border:1px solid #f8deb0;color:#7a4a00;border-radius:10px;padding:9px 10px}
+.calcbox{background:#f8f9fb;border:1px solid var(--line2);border-radius:12px;padding:11px}
+.calcbox .inrow{display:flex;gap:8px;flex-wrap:wrap}
+.calcbox label{font-size:10.5px;font-weight:700;color:var(--muted);display:block;margin-bottom:3px}
+.calcbox input{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 8px;font-size:13px;width:100%;font-variant-numeric:tabular-nums}
+.calcbox .fld{flex:1 1 120px}
+.calcres{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.calcres .c{background:#fff;border:1px solid var(--line2);border-radius:9px;padding:8px}
+.calcres .k{font-size:10.5px;color:var(--muted);font-weight:700}
+.calcres .v{font-size:13px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
+
+/* ---------- 진행 일정 · 선행 마감 ---------- */
+.badge.gx{background:#2b2f3a;color:#fff}
+.bid.gclosed{border-left:3px solid #e08b84;background:#fdfdfd}
+.bid.gclosed h3{color:#667085}
+.gates{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.gchip{font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:7px;background:#eef2f9;color:#31456b;white-space:nowrap}
+.gchip.bad{background:#fee4e2;color:#b42318}
+.gchip.warn{background:#fff4e5;color:#a15c00}
+.gchip.mute{background:#f4f5f7;color:#7a869a;font-weight:700}
+.schedtbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:2px}
+.schedtbl th{font-size:10.5px;color:#475467;background:#f7f8fa;padding:6px;text-align:left;border-bottom:1px solid var(--line);font-weight:800}
+.schedtbl td{padding:7px 6px;border-bottom:1px solid var(--line2);vertical-align:top;color:#344054}
+.schedtbl tr.past td{color:#98a2b3}
+.schedtbl tr.past td.lab b{color:#98a2b3}
+.schedtbl tr.key td.lab b{color:#101828}
+.schedtbl .when{font-variant-numeric:tabular-nums;white-space:nowrap}
+.schedtbl .nt{display:block;font-size:10px;color:#98a2b3;margin-top:2px}
+.stt{font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;background:#eef2f9;color:#31456b;white-space:nowrap}
+.stt.past{background:#f2f4f7;color:#98a2b3}
+.stt.live{background:#e7f7ee;color:#0b8a4b}
+.stt.red{background:#fee4e2;color:#b42318}
+.stt.amber{background:#fff4e5;color:#a15c00}
+.stt.soon{background:#eef4ff;color:#1d3b7a}
+.stt.gray{background:#f2f4f7;color:#98a2b3}
+
+/* ---------- partners tab ---------- */
+.search{display:flex;gap:8px;margin-bottom:10px}
+.search input{flex:1;border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px 12px;font-size:14px}
+.search input:focus{outline:2px solid #cfdcf8;border-color:#9fb8e8}
+.pdir{min-width:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:9px;box-shadow:var(--shadow)}
+.pdir .top{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.pdir .top h3{min-width:0;flex:1 1 auto}
+.pdir h3{margin:0;font-size:14.5px;letter-spacing:-.3px}
+.pdir .grade{font-size:10.5px;font-weight:800;padding:3px 6px;border-radius:6px;background:#eef2f9;color:#31456b;white-space:nowrap}
+.pdir .grade.g{background:var(--green-bg);color:var(--green)}
+.pdir .grade.o{background:var(--orange-bg);color:var(--orange)}
+.pdir .meta{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.6}
+.pdir .meta b{color:#344054}
+.pdir .codes{margin-top:7px}
+.pdir .note{font-size:11px;background:#fbfbfc;border-color:var(--line2);margin-top:8px}
+.pdir .act{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.gapbox{background:#fff;border:1px solid #f6cdc8;border-radius:14px;padding:13px;margin-top:14px}
+.gapbox h3{margin:0 0 6px;font-size:13.5px}
+.gapbox .gi{display:flex;gap:7px;align-items:baseline;font-size:12px;color:#475467;padding:5px 0;border-bottom:1px dashed #f3e3e1}
+.gapbox .gi:last-child{border-bottom:0}
+.gapbox .gi code{font-family:ui-monospace,Menlo,monospace;font-weight:800;color:#b42318;background:#fee9e7;padding:1px 5px;border-radius:5px;font-size:11px}
+
+/* ---------- calc tab ---------- */
+.bigcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
+.bigcard h2{margin:0 0 4px;font-size:15.5px;letter-spacing:-.3px}
+.bigcard p.sub{margin:0 0 14px;font-size:12px;color:var(--muted);line-height:1.6}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:11.5px;font-weight:700;color:#475467;margin-bottom:4px}
+.field input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:15px;font-variant-numeric:tabular-nums;background:#fff}
+.field input:focus{outline:2px solid #cfdcf8;border-color:#9fb8e8}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.outs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.out{background:#f8f9fb;border:1px solid var(--line2);border-radius:11px;padding:10px}
+.out .k{font-size:11px;color:var(--muted);font-weight:700}
+.out .v{font-size:15px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.out.hl{background:#eef4ff;border-color:#cfdcf8}
+.out.hl .v{color:#1d3b7a}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px}
+.tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:0;min-width:460px}
+.tbl td,.tbl th{white-space:nowrap}
+.tbl th{background:#f7f8fa;color:#475467;font-size:10.5px;font-weight:800;padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+.tbl th:first-child{text-align:left}
+.tbl td{padding:7px 6px;border-bottom:1px solid var(--line2);text-align:right;font-variant-numeric:tabular-nums}
+.tbl td:first-child{text-align:left;font-weight:700}
+.tbl tr.best td{background:#eef4ff}
+
+/* ---------- guide ---------- */
+.gcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
+.gcard h2{margin:0 0 8px;font-size:15px;letter-spacing:-.3px}
+.gcard h3{margin:14px 0 6px;font-size:13px}
+.gcard p{font-size:12.5px;color:#475467;line-height:1.7;margin:0 0 8px}
+.gcard ul{margin:0;padding-left:18px;font-size:12.5px;color:#475467;line-height:1.75}
+.gcard li{margin:3px 0}
+.gcard li b{color:#101828}
+.badgelegend{display:grid;gap:8px}
+.bl{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:#475467;padding:8px;border:1px solid var(--line2);border-radius:10px}
+.bl .badge{flex:0 0 auto}
+.mini{font-size:11px;color:#98a2b3}
+.kvline{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:6px 0;border-bottom:1px dashed var(--line2)}
+.kvline:last-child{border-bottom:0}
+.kvline b{font-weight:800}
+footer{padding:24px 0 40px;color:#98a2b3;font-size:11px;line-height:1.7;text-align:center}
+footer b{color:#667085}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#101828;color:#fff;font-size:12.5px;padding:9px 14px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;z-index:200;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:360px){
+  .grid{grid-template-columns:1fr}
+  .outs{grid-template-columns:1fr}
+  .two{grid-template-columns:1fr}
+  .bid h3{font-size:14.5px}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="htop">
+      <div class="brand">
+        <div class="logo">建</div>
+        <div>
+          <h1>하우재 BID LAB</h1>
+          <p>나라장터 입찰 · 협정 파트너 매칭</p>
+        </div>
+      </div>
+      <button class="iconbtn" id="btnGuide" aria-label="이용 안내">?</button>
+    </div>
+    <div class="hmeta">
+      <span>기준 <b id="asOf">-</b></span>
+      <span>마지막 업데이트 <b id="updAt">-</b></span>
+      <span>진행 공고 <b id="cntAll">-</b>건</span>
+      <span>추천 <b id="cntRec">-</b>건</span>
+    </div>
+    <div class="prof" id="prof"></div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="탭">
+  <div class="wrap in">
+    <button class="tab on" data-tab="bids"><span class="ic">📋</span>맞춤 공고</button>
+    <button class="tab" data-tab="partners"><span class="ic">🤝</span>협정사</button>
+    <button class="tab" data-tab="calc"><span class="ic">🧮</span>투찰가</button>
+    <button class="tab" data-tab="guide"><span class="ic">⚙︎</span>안내</button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section id="tab-bids">
+    <div class="insight" id="insight"></div>
+    <div class="summary" id="summary"></div>
+    <div class="fbar" id="filters"></div>
+    <div class="sizerow">
+      <div class="count" id="count"></div>
+      <select class="sort" id="sort" aria-label="정렬">
+        <option value="rec">추천순</option>
+        <option value="gate">선행 마감 임박순</option>
+        <option value="deadline">마감 임박순</option>
+        <option value="amount">금액 큰 순</option>
+      </select>
+    </div>
+    <div class="list" id="bidList"></div>
+  </section>
+
+  <section id="tab-partners" hidden>
+    <div class="search">
+      <input id="pSearch" type="search" placeholder="업체명 · 업종코드 · 지역 검색" aria-label="협정사 검색">
+    </div>
+    <div class="fbar" id="pFilters"></div>
+    <div class="list" id="partnerList"></div>
+    <div id="gapBox"></div>
+  </section>
+
+  <section id="tab-calc" hidden>
+    <div class="bigcard">
+      <h2>투찰가 계산기</h2>
+      <p class="sub">예정가격 = 기초금액 × 사정률 · 낙찰하한금액 = (예정가격 − A값) × 낙찰하한율 + A값<br>하우재 실측 기준 권고 사정률 <b>100.25%</b>(100.1~100.4% 구간) · 하한 미달 탈락을 막는 최소선을 먼저 확인하세요.</p>
+      <div class="field">
+        <label for="cBid">오늘 진행 중 공고에서 불러오기</label>
+        <select id="cBid" class="sort" style="width:100%;padding:10px;font-size:13px"></select>
+      </div>
+      <div id="recBig"></div>
+      <div class="field">
+        <label for="cBase">기초금액 (원)</label>
+        <input id="cBase" type="number" inputmode="numeric" value="206500000" step="1000">
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="cA">A값 (비경쟁금액, 없으면 0)</label>
+          <input id="cA" type="number" inputmode="numeric" value="0" step="1000">
+        </div>
+        <div class="field">
+          <label for="cFloor">낙찰하한율 (%)</label>
+          <input id="cFloor" type="number" inputmode="decimal" value="87.745" step="0.001">
+        </div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="cRateMin">사정률 하한 (%)</label>
+          <input id="cRateMin" type="number" inputmode="decimal" value="100.1" step="0.01">
+        </div>
+        <div class="field">
+          <label for="cRateMax">사정률 상한 (%)</label>
+          <input id="cRateMax" type="number" inputmode="decimal" value="100.4" step="0.01">
+        </div>
+      </div>
+      <div class="outs" id="calcOut"></div>
+      <div id="calcWarn"></div>
+    </div>
+    <div class="bigcard">
+      <h2>사정률 구간별 금액</h2>
+      <p class="sub">권고 투찰가 = (예정가격 − A값) × (낙찰하한율 + 0.02%p) + A값 · 원 단위 반올림. ‘권장’ 구간이 하우재 실측 기준 100.1~100.4%입니다.</p>
+      <div class="tblwrap"><table class="tbl" id="calcTable"><thead><tr><th>사정률</th><th>예정가격</th><th>낙찰하한금액</th><th>권고 투찰가</th><th>구간</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="note">A값은 발주처 산식에 따라 다릅니다(기술용역은 0인 경우가 대부분). 실제 투찰 전에는 공고문의 낙찰하한율·A값 적용 여부를 확인하세요. 이 계산기는 본인 의사결정용이며, 타사와 투찰가를 조율하는 데 쓰면 2026-05-28 개정 「공사입찰특별유의서」상 불법 브로커 처벌 대상입니다.</div>
+  </section>
+
+  <section id="tab-guide" hidden>
+    <div class="gcard">
+      <h2>판정 배지 읽는 법</h2>
+      <div class="badgelegend" id="legend"></div>
+      <p class="mini" style="margin-top:10px">판정은 ① 하우재 보유 업종(4817·4442, 1169는 등록 진행중) ② 요구 업종 조합 ③ 지역제한 ④ 공동수급 허용 ⑤ 규모·상주 조건을 대조해 계산합니다. 최종 판단은 공고문 원문 기준입니다.</p>
+    </div>
+    <div class="gcard">
+      <h2>협정(전자공동수급) 4단계</h2>
+      <ul class="check">
+        <li><span class="sn">1</span><span><b>사전 합의</b> — 전화로 자리(중복 참여) 여부·참여 의향·분담비율·대가 확인. 나라장터에 먼저 올리면 안 됩니다.</span></li>
+        <li><span class="sn">2</span><span><b>대표사 협정서 작성</b> — 입찰진행 → 협정 → 분담이행 → 사업자번호로 구성사 조회 → 비율 합계 100% → 저장 → <b>공개</b> 클릭</span></li>
+        <li><span class="sn">3</span><span><b>구성사 승인</b> — 구성사가 공동수급협정서목록에서 동의·승인 (마감 지연의 대부분이 이 단계)</span></li>
+        <li><span class="sn">4</span><span><b>대표사 최종 제출</b> — 전원 승인 확인 → 최종제출 → 진행상태 ‘최종제출’ 확인 → 입찰서 제출</span></li>
+      </ul>
+      <p class="mini" style="margin-top:8px">실무 목표: 입찰 전날 18:00까지 완료. 협정서 제출기한은 공고문 기준(입찰 마감과 다를 수 있음).</p>
+    </div>
+    <div class="gcard">
+      <h2>전문소방 1489 vs 일반소방 1490·1491</h2>
+      <p><b>1489</b>는 소방기술사를 두는 상위 업종으로 연면적·제연설비 제한 없이 모든 특정소방대상물을 설계합니다. <b>1490·1491</b>은 연면적 3만㎡(공장 1만㎡) 미만이면서 제연설비가 없는 건까지만 가능합니다.</p>
+      <ul>
+        <li>1489 요구 공고 → <b>건창 불가</b>(미보유). 나비·국제·씨엔아이로 문의</li>
+        <li>1490·1491만 요구 → 건창·서원·예다로 충분</li>
+        <li>공고 ‘허용업종’에 1489가 열려 있으면 1489 업체가 오히려 유리</li>
+      </ul>
+    </div>
+    <div class="gcard">
+      <h2>왜 비추천이 많은가</h2>
+      <p>지방계약 공고는 <b>주된 영업소 소재지</b>로 지역을 제한합니다. 하우재 사업장은 서울 마포이므로 <b>서울특별시 제한</b> 또는 <b>지역제한 없음</b> 공고만 참가할 수 있고, 경기도·인천·지방 제한 공고는 업종이 맞아도 들어갈 수 없습니다.</p>
+      <ul>
+        <li>예) 2026-12-11 기준 서울 4817 단독 가능: <b>목동중 상주감리</b>(162,752,000원 · 12/14), <b>남부여성발전센터 철거설계</b>(134,933,150원 · 12/15)</li>
+        <li>지역 무제한·협정 필요: 인천공항 주차타워(1489 — 단 PQ 제출 12/03 마감), 김포 잔해보관소 감리(1109·1493·1494)</li>
+        <li>경기·인천 공고는 업종이 맞아도 지역제한에서 먼저 걸립니다 — 판정 이유에 표시됩니다</li>
+      </ul>
+      <p class="mini">그래서 이 앱은 수도권·지방 공고까지 함께 담아 “왜 안 되는지”와 “협정으로 열리는 길”을 같이 보여줍니다.</p>
+    </div>
+    <div class="gcard">
+      <h2>⛔ 선행 마감 — 투찰 마감보다 먼저 끝나는 일</h2>
+      <p>나라장터 공고는 <b>투찰(입찰서 제출) 마감</b> 전에도 여러 마감이 있다. 하나라도 지나면 투찰 자체가 막힌다.</p>
+      <ul>
+        <li><b>설계공모 참가신청</b> — 설계공모는 참가신청을 한 뒤에만 작품을 낼 수 있다(투찰 몇 주 전에 끝나는 경우가 많다).</li>
+        <li><b>PQ심사 신청</b> — PQ 공고는 심사서류(수기·전자)를 별도 기한까지 낸다. 이 기한 뒤에는 가격입찰 자체가 불가.</li>
+        <li><b>공동수급협정서 제출</b> — 협정으로 들어갈 때만. 단독 참여 가능한 공고라면 지나도 상관없다.</li>
+        <li><b>입찰참가자격 등록</b> — 보통 투찰 전날 18:00.</li>
+      </ul>
+      <p>그래서 카드에는 투찰 마감과 함께 <b>다음 선행 마감</b> 칩을 달고, 하나라도 지난 공고는 상단에 <b>⛔ 선행 마감 종료</b>로 표시한다. 필터에서는 <b>선행 마감 남음</b>만 골라볼 수 있다.</p>
+    </div>
+    <div class="gcard">
+      <h2>데이터 · 한계</h2>
+      <div class="kvline"><span>공고 수집 기준</span><b id="gAsOf">-</b></div>
+      <div class="kvline"><span>진행 일정</span><b>나라장터 입찰진행정보 · 공공일감(work.00data.kr) 진행표</b></div>
+      <div class="kvline"><span>마지막 자동 갱신</span><b id="gUpdAt">-</b></div>
+      <div class="kvline"><span>자동 갱신 주기</span><b>매일 07:00 KST (GitHub Actions · 무료 공개 소스)</b></div>
+      <div class="kvline"><span>추천 입찰가 산식</span><b>기초금액 × 사정률 100.25% × 낙찰하한율 + 기초×0.02%</b></div>
+      <div class="kvline"><span>요구 업종</span><b>나라장터 업종제한 표 기준</b></div>
+      <div class="kvline"><span>기초금액</span><b>*표시는 추정가격×1.1 산출</b></div>
+      <div class="kvline"><span>협정사 정보</span><b>하우재_건축협정사_정리 시트(2026-11-20)</b></div>
+      <p class="mini" style="margin-top:10px">공고문 본문에만 적힌 업종·실적·지역의무비율은 자동 판정에 반영되지 않았습니다. 카드의 “공고문 확인” 배지가 있으면 원문을 먼저 보세요. 담당자 연락처는 회원 전용이라 표시하지 않았습니다.</p>
+      <p class="mini" style="margin-top:6px">일정은 나라장터 입찰진행정보를 그대로 옮겼습니다. 발주기관이 공고문에 따로 적은 제출기한(수기 접수·방문 접수 등)은 일정 옆 비고를 보고 공고문에서 한 번 더 확인하세요.</p>
+    </div>
+    <div class="gcard">
+      <h2>실시간 연동 (선택)</h2>
+      <p>공공데이터포털에서 조달청 ‘나라장터 입찰공고정보서비스’ 활용신청 후 받은 인코딩 인증키를 넣으면, 이 브라우저에서 최신 공고를 직접 조회합니다. 키는 이 기기에만 저장됩니다.</p>
+      <div class="field">
+        <label for="apiKey">G2B_SERVICE_KEY (Encoding)</label>
+        <input id="apiKey" type="text" placeholder="인증키를 붙여넣으세요" autocomplete="off">
+      </div>
+      <div class="act" style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn primary" id="btnSaveKey">키 저장</button>
+        <button class="btn ghost" id="btnLive">실시간 공고 불러오기</button>
+        <button class="btn ghost" id="btnClearKey">키 삭제</button>
+      </div>
+      <div id="liveOut" style="margin-top:9px"></div>
+    </div>
+    <div class="gcard">
+      <h2>이 앱의 선</h2>
+      <p>협정 매칭은 <b>“업종을 함께 채울 후보를 소개”</b>하는 데까지만 합니다. 분담비율·대가·투찰가는 당사자 간 협의이고, 이 앱은 타사에 투찰가를 알려주거나 조율을 중개하지 않습니다.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <b>하우재 BID LAB</b> · 건축사사무소 하우재(230-14-00743) 내부 업무용<br>
+  공고 데이터: 나라장터 공개 공고(공공일감 work.00data.kr 경유 · 조달청 입찰공고정보) / 협정사: 하우재_건축협정사_정리 시트<br>
+  <span id="footAsOf">-</span> 기준 · <span id="footUpd">-</span> 갱신(매일 07:00 KST 자동) · 투찰 전 공고문 원문 확인 필수
+</footer>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="bd" data-close></div>
+  <div class="panel">
+    <div class="grab"></div>
+    <div class="hd" id="sheetHead"></div>
+    <div class="bd2" id="sheetBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* 데이터 스냅샷(폴백) — 화면은 먼저 ./data.json 을 읽고, 실패할 때만 이 값을 쓴다.
+   data.json 은 GitHub Actions가 매일 07:00 KST에 갱신한다(bid-lab/update_bids.py). */
+const DATA_FALLBACK = {"meta":{"asOf":"2026-12-11","collectedAt":"2026-12-11 23:35 KST","source":"나라장터 공개 공고(공공일감 work.00data.kr 경유, 조달청 입찰공고정보) · 진행별 일정(입찰참가자격등록·공동수급협정서·PQ심사·설명회·입찰서제출·개찰) 나라장터 입찰진행정보 2026-12-11 23:30 확인 · 협정사: 하우재_건축협정사_정리 시트(2026-11-20)","count":22},"howjae":{"name":"건축사사무소 하우재","bizno":"230-14-00743","ceo":"한상범","staff":"심지연(노리짱)","phone":"010-8687-8982","tel":"0507-1497-8982","email":"arc_howjae@naver.com","addr":"서울 마포구 동교로17길 51, 푸른감성빌딩 301호","codes":["4817","4442"],"pending":["1169"],"other":"4140 산림복지전문업(유아숲교육업) — 나라장터 코드 없이 등록"},"partners":[{"id":"kc","name":"(주)건창기술단","grade":"기존거래","bizno":"204-81-48871","area":"서울 동대문구 왕산로 81, 두산베어스타워 707호","staff_n":86,"ceo":"김영규","manager":"조창준 · 이규봉","tel":"02-925-3775","fax":"02-929-3826","email":"cho9449@hanmail.net","email2":"kbong-01@nate.com","codes":["1106","1490","1491","1492","3572","3591","1108","7117"],"note":"전기·소방·통신을 한 번에 커버. 1489(전문소방)는 미보유. 인기 업체라 공동수급 1개 제한·선착순 → 공고 확인 전 전화 필수.","order":"① 02-925-3775 → 담당자 문자·메일"},{"id":"nb","name":"(주)나비환경설비컨설턴트","grade":"기존거래","bizno":"211-88-64316","area":"서울 강남구 역삼로 234, 3층 (역삼동)","staff_n":14,"ceo":"김한도","manager":"이형섭 소장","tel":"02-6245-2504","mobile":"010-8982-6044","fax":"02-6245-2507","email":"woorinabi74@naver.com","codes":["1489"],"note":"1489(전문소방시설설계업) 보유. 1490·1491·3591은 없음. 2023 창원지법 거창지원 협정 이력. 기존 시트의 02-6245-2598은 구번호.","order":"① 이형섭 소장 직통 → ② 대표번호"},{"id":"sw","name":"(주)서원이엔씨","grade":"기존거래","bizno":"885-81-01281","area":"경기 수원시 팔달구 권광로142번길 43-21 2층","staff_n":5,"ceo":"김종운","manager":"정연미 · 조윤빈 실장 · 김상호 소장","tel":"031-221-9540","mobile":"010-3277-3044","fax":"031-221-9541","email":"esam2022@naver.com","email2":"seowonelec@daum.net","codes":["1490","1491","1106","3572","3591","1493","1494","1109"],"note":"1490·1491·1106·3572·3591 전부 보유(1108 없음). 2023 서울마곡 우체국 설계 분담 17.884% 이력. 경기 남부 공고에 유리.","order":"① 정연미(입찰·협정) → ② 조윤빈(서류)"},{"id":"sme","name":"(주)서원엠이씨","grade":"기존거래","bizno":"206-86-32744","area":"서울 송파구 송파대로 201, A동 7층 A-708호","staff_n":17,"ceo":"최지호","manager":"김은진 부장 · 최유정 과장","tel":"02-420-1093","mobile":"010-2791-5144","fax":"02-420-1097","email":"seowonmec@hanmail.net","codes":["1490","1491","1106","1108","1320"],"note":"3572 대신 기술사사무소(정보통신, 1320) 보유. 2023 경찰청 강당 설계 분담(하우재 80.39%) 이력.","order":"① 김은진 부장 → ② 최유정 과장"},{"id":"gj","name":"국제엔지니어링(주)","grade":"신규발굴","bizno":"120-87-61675","area":"서울 금천구 디지털로9길 65, 6층 607호 (가산동)","staff_n":15,"ceo":"신관호","manager":"미확인(대표번호로 확인)","tel":"02-2051-5119","fax":"02-2051-7119","email":"","codes":["1489","1106","3572","3591","1492","1109","7117"],"note":"1489+1106+3572+3591 보유. 직원 15명으로 규모가 과하지 않아 협정 타진에 적합. 2026년 개찰 90건.","order":"① 02-2051-5119 → 담당자·메일 확보"},{"id":"cni","name":"(주)씨엔아이엔지니어링","grade":"신규발굴","bizno":"211-88-08371","area":"서울 강남구 선릉로 614-1, 2층 (삼성동)","staff_n":85,"ceo":"박광태","manager":"미확인(admin@ 메일)","tel":"02-548-6622","fax":"02-548-8181","email":"admin@cnieng.co.kr","email2":"ktpark@cnieng.co.kr","codes":["1489","1105","1106","3572","3591","1108","1492","1493","1494","1109"],"note":"1489+1105(종합설계)+3572까지 보유 — 1105 요구 공고를 한 곳으로 해결. 85명·2026년 개찰 129건.","order":"① 02-548-6622(담당자 확인) → ② 담당자 메일"},{"id":"yd","name":"(주)예다종합설계감리사무소","grade":"신규발굴","bizno":"229-81-06905","area":"서울 영등포구 당산로2길 12, 에이스테크노타워 606호","staff_n":70,"ceo":"이윤상","manager":"미확인(대표번호로 확인)","tel":"02-2635-3858","fax":"02-2632-1337","email":"","codes":["1490","1491","1106","3572","3591","1108","1492","1493","1494","1169","3570","7117"],"note":"1169(학술·연구용역)까지 보유 — 1169 요구 공고의 대체 파트너 후보. 1489는 없음.","order":"① 전화 → 담당자·메일 확보"},{"id":"yj","name":"주식회사 유정이엔지","grade":"신규발굴","bizno":"190-86-01140","area":"서울 종로구 종로 123, 504호 (종로3가)","staff_n":9,"ceo":"유미경","manager":"미확인(대표번호로 확인)","tel":"02-747-4505","fax":"02-765-4505","email":"","codes":["1490","1491","1106","3572","1108","1493","1494"],"note":"9명 소규모 · 서울시·교육청 소액 설계 다수. 3591(설비) 미보유.","order":"① 02-747-4505 → 문자·메일"},{"id":"kk","name":"(주)극동문화전기설계","grade":"신규발굴","bizno":"101-81-45385","area":"서울 종로구 종로 123, 고영빌딩 505호","staff_n":37,"ceo":"김경용","manager":"미확인(대표번호로 확인)","tel":"02-765-0240","fax":"02-765-4505","email":"","codes":["1490","1491","1106","3572","1108","1493","1494"],"note":"서울시립대·교육청·서울대공원 실적. 유정이엔지와 같은 건물.","order":"① 02-765-0240 → 문자·메일"},{"id":"el","name":"(주)엘림전설","grade":"신규발굴","bizno":"215-86-80385","area":"서울 송파구 가락로 89, 광동빌딩 5층 (석촌동)","staff_n":16,"ceo":"명태현","manager":"미확인(대표번호로 확인)","tel":"02-419-8552","fax":"02-419-8554","email":"","codes":["1490","1491","1106","3572","1109"],"note":"경찰청·교육청·김포공항 분담 이력. 1108·3591 없음.","order":"① 02-419-8552 → 담당자·메일"},{"id":"mk","name":"목원전기설계(주)","grade":"신규발굴","bizno":"229-81-26876","area":"서울 성동구 성수일로4길 25, 서울숲코오롱디지털타워 312호","staff_n":21,"ceo":"최상운","manager":"미확인(대표번호로 확인)","tel":"02-572-8845","fax":"02-469-8845","email":"","codes":["1490","1491","1106","3572","1108","1493","1494","7117"],"note":"경찰청·SH·김포공항 실적.","order":"① 02-572-8845 → 담당자·메일"},{"id":"sy","name":"신영BME","grade":"참고(타분야)","bizno":"","area":"(기계설계 분담)","staff_n":0,"ceo":"김종혁","manager":"이영훈 부장 · 김정훈 이사","tel":"02-582-1181","mobile":"010-7275-4635","email":"sybme@chol.com","codes":["3591"],"note":"기계설계 분담. 서울마곡 우체국·경찰청 기계설계 담당. (3591 보조 후보)","order":"① 담당자 직통"},{"id":"bs","name":"베스트구조기술사사무소(주)","grade":"참고(타분야)","bizno":"","area":"(구조설계 분담)","staff_n":0,"ceo":"최선희","manager":"이충언 이사","tel":"010-3467-7459","mobile":"010-3467-7459","email":"bestst1@naver.com","codes":[],"note":"구조설계 분담(서울마곡 우체국 구조 담당).","order":"① 최선희 대표"},{"id":"ms","name":"민성ENC","grade":"참고(타분야)","bizno":"","area":"(토목·현황측량)","staff_n":0,"ceo":"안세민","manager":"안세민 대표","tel":"031-815-5278","mobile":"010-3192-3433","email":"minsungenc1@naver.com","codes":[],"note":"토목·현황측량 분담.","order":"① 안세민 대표"},{"id":"fs","name":"포시즌(내역사무실)","grade":"참고(타분야)","bizno":"","area":"(적산·내역)","staff_n":0,"ceo":"김명종","manager":"조명재 팀장","tel":"010-7626-0703","mobile":"010-7626-0703","email":"fs-2019@naver.com","codes":[],"note":"적산·내역 담당(서울마곡 우체국·경찰청).","order":"① 김명종 소장"}],"codeNames":{"4817":"건축사사무소","4442":"산업디자인전문회사(환경디자인)","4444":"산업디자인전문회사(종합디자인)","6484":"공공디자인 전문회사","1169":"학술·연구용역","4152":"유아숲체험원","4119":"산림조합(지역조합)","4125":"산림조합중앙회","4166":"산림기술용역업(종합)","4170":"산림기술용역업(녹지조경)","1489":"전문소방시설설계업","1490":"일반소방시설설계업(기계)","1491":"일반소방시설설계업(전기)","1492":"전문소방공사감리업","1493":"일반소방공사감리업(기계)","1494":"일반소방공사감리업(전기)","1105":"설계업(종합설계)","1106":"설계업(전문설계1종)","1108":"감리업(종합감리)","1109":"감리업(전문감리)","1320":"기술사사무소(정보통신)","1351":"기술사사무소(도시계획)","1352":"기술사사무소(조경)","1358":"기술사사무소(건축전기설비)","3570":"엔지니어링사업(전기설비)","3572":"엔지니어링사업(정보통신)","3583":"엔지니어링사업(도시계획)","3584":"엔지니어링사업(조경)","3591":"엔지니어링사업(설비)","4966":"건설엔지니어링업(종합)","4967":"건설엔지니어링업(설계·사업관리-일반)","4968":"건설엔지니어링업(설계등용역-일반)","4969":"건설엔지니어링업(건설사업관리)","7117":"전력시설물설계감리자"},"bids":[{"no":"R26BK01828933","title":"신공덕동 161-1 일대 고지대 이동약자 편의시설 설치 기본 및 실시설계 용역","org":"서울특별시 마포구","category":"이동약자 편의시설 설계(PQ 후 가격입찰)","base":347460000,"est":315872727,"rate":86.745,"ev":"예비가격 -3% ~ +3%","deadline":"2026-12-18T10:00","regClose":"12/17(목) 18:00","jv":"분담이행(3개사 이내)","regions":["서울특별시"],"groups":[{"g":"A","codes":[]}],"groupSource":"나라장터 업종제한","method":"적격심사제","contract":"총액계약","pq":true,"note":"업종제한 없음 · PQ(사업수행능력) 90점 이상(제출 15개사 미만이면 60점)만 가격입찰 · 마포구 발주","hold":null,"seq":"000","link":"https://work.00data.kr/projects/R26BK01828933","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01828933&bidPbancOrd=000","methodKind":"price","rec":{"ep":348328650,"low":302157687,"rec":302227179,"bidRate":86.9819},"baseDerived":false,"force":null,"forceLabel":null,"sched":[{"k":"pq","label":"PQ심사 신청","at":"2026-11-24T18:00","mode":"수기","note":"발주기관 별도 접수(공고서 참조)"},{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-17T18:00"},{"k":"jv","label":"공동수급협정서 제출","at":"2026-12-17T18:00","mode":"전자"},{"k":"submit","label":"입찰서 제출","from":"2026-12-11T10:00","to":"2026-12-18T10:00"},{"k":"open","label":"개찰","at":"2026-12-18T11:00"}]},{"no":"R26BK01882460","title":"[긴급]목동중 급식시설 증축, 리모델링 및 내진보강공사 상주감리용역","org":"서울특별시교육청 서울특별시강서양천교육지원청","category":"건축감리(상주)","base":162752000,"est":147956924,"rate":87.745,"ev":"예비가격 -3% ~ +3%","deadline":"2026-12-14T15:00","regClose":"12/13(일) 18:00","jv":"공동수급불허","regions":["서울특별시"],"groups":[{"g":"A","codes":["4817"]}],"groupSource":"나라장터 업종제한","method":"적격심사제","contract":"총액계약","pq":false,"note":"4817 단독 · 공동수급 불허 · 상주감리(인력 배치 확인)","hold":null,"seq":"000","link":"https://work.00data.kr/projects/R26BK01882460","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01882460&bidPbancOrd=000","methodKind":"price","rec":{"ep":163158880,"low":143163759,"rec":143196310,"bidRate":87.9844},"baseDerived":false,"force":null,"forceLabel":null,"sched":[{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-13T18:00"},{"k":"submit","label":"입찰서 제출","from":"2026-12-10T10:00","to":"2026-12-14T15:00"},{"k":"open","label":"개찰","at":"2026-12-14T16:00"}]},{"no":"R26BK01892286","title":"김포 잔해보관소 등 시설개선 공사 감리용역","org":"국무조정실 항공철도사고조사위원회","category":"건축감리","base":217225000,"est":200649091,"rate":89.745,"ev":"예비가격 -2% ~ +2%","deadline":"2026-12-16T10:00","regClose":"12/14(월) 18:00","jv":"분담이행","regions":["서울특별시"],"groups":[{"g":"A","codes":["4817","1109","1493","1494"]}],"groupSource":"나라장터 업종제한","method":"적격심사제","contract":"총액계약","pq":false,"note":"1109(전문감리)·1493·1494(소방감리) 협정 필요 — 씨엔아이엔지니어링이 3종 모두 보유","hold":null,"seq":"000","link":"https://work.00data.kr/projects/R26BK01892286","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01892286&bidPbancOrd=000","methodKind":"price","rec":{"ep":217768062,"low":195435948,"rec":195479393,"bidRate":89.9894},"baseDerived":false,"force":null,"forceLabel":null,"sched":[{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-14T18:00"},{"k":"jv","label":"공동수급협정서 제출","at":"2026-12-15T18:00","mode":"전자"},{"k":"submit","label":"입찰서 제출","from":"2026-12-11T10:00","to":"2026-12-16T10:00"},{"k":"open","label":"개찰","at":"2026-12-16T11:00"}]},{"no":"R26BK01889235","title":"남부여성발전센터 석면해체 및 지장물 철거공사 실시설계용역(건축, 토목 설계)","org":"서울주택도시개발공사(SH)","category":"건축·철거 설계","base":134933150,"est":122666500,"rate":87.745,"ev":null,"deadline":"2026-12-15T12:00","regClose":"12/14(월) 18:00","jv":"분담이행","regions":["서울특별시"],"groups":[{"g":"A","codes":[]}],"groupSource":"나라장터 업종제한","method":"적격심사제","contract":"총액계약","pq":false,"note":"업종제한 없음 · 서울 업체만 · 기초금액 134,933,150원(추정 122,666,500원×1.1) · 예비가격 범위는 공고문 확인","hold":null,"seq":"000","link":"https://work.00data.kr/projects/R26BK01889235","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01889235&bidPbancOrd=000","methodKind":"price","rec":{"ep":135270483,"low":118693085,"rec":118720072,"bidRate":87.9844},"baseDerived":false,"force":null,"forceLabel":null,"sched":[{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-14T18:00"},{"k":"jv","label":"공동수급협정서 제출","at":"2026-12-14T18:00","mode":"전자"},{"k":"submit","label":"입찰서 제출","from":"2026-12-11T10:00","to":"2026-12-15T12:00"},{"k":"open","label":"개찰","at":"2026-12-15T13:00"}]},{"no":"R26BK01842490","title":"인천국제공항 화물터미널 주차타워 설계용역","org":"인천국제공항공사","category":"건축설계(공동수급)","base":449295000,"est":408450000,"rate":88.745,"ev":"예비가격 -2% ~ +2%","deadline":"2026-12-17T14:00","regClose":"12/16(수) 18:00","jv":"분담이행(4개사 이내)","regions":[],"groups":[{"g":"A","codes":["1105","4817","1489","3572"]},{"g":"B","codes":["1105","4817","1489","1320"]},{"g":"C","codes":["1105","4817","1490","1491","3572"]},{"g":"D","codes":["1105","4817","1490","1491","1320"]},{"g":"E","codes":["1106","4817","1489","3572"]},{"g":"F","codes":["1106","4817","1489","1320"]},{"g":"G","codes":["1106","4817","1490","1491","3572"]},{"g":"H","codes":["1106","4817","1490","1491","1320"]},{"g":"I","codes":["3570","4817","1489","3572"]},{"g":"J","codes":["3570","4817","1489","1320"]},{"g":"K","codes":["3570","4817","1490","1491","3572"]},{"g":"L","codes":["3570","4817","1490","1491","1320"]},{"g":"M","codes":["1358","4817","1489","3572"]},{"g":"N","codes":["1358","4817","1489","1320"]},{"g":"O","codes":["1358","4817","1490","1491","3572"]},{"g":"P","codes":["1358","1490","1491","1320","4817"]}],"groupSource":"나라장터 업종제한","method":"적격심사제","contract":"총액계약","pq":true,"note":"PQ(사업수행능력) 후 가격입찰 · 4개사 이내 분담이행","hold":"공고는 살아 있지만 PQ 서류 제출이 2026-12-03 14:00에 마감돼 하우재는 이번 입찰에 참여할 수 없습니다. 추천가는 참고용입니다.","force":"r","forceLabel":"비추천 · PQ 제출 마감","seq":"000","link":"https://work.00data.kr/projects/R26BK01842490","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01842490&bidPbancOrd=000","methodKind":"price","rec":{"ep":450418238,"low":399723665,"rec":399813524,"bidRate":88.9869},"baseDerived":false,"sched":[{"k":"pq","label":"PQ심사 신청","at":"2026-12-03T14:00","mode":"전자","note":"나라장터 전자 제출"},{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-16T18:00"},{"k":"jv","label":"공동수급협정서 제출","at":"2026-12-16T18:00","mode":"전자"},{"k":"submit","label":"입찰서 제출","from":"2026-12-15T14:00","to":"2026-12-17T14:00"},{"k":"open","label":"개찰","at":"2026-12-17T15:00"}]},{"no":"R26BK01892276","title":"주택건설공사 감리자(건축) 모집 입찰(보광연립 소규모재건축사업)","org":"서울특별시 강북구","category":"주택건설 감리자(건축)","base":1050196333,"est":1082676632,"rate":84.95,"ev":null,"deadline":"2026-12-21T10:00","regClose":"12/20(일) 18:00","jv":"공동수급불허","regions":[],"groups":[{"g":"A","codes":[]}],"groupSource":"나라장터 업종제한","method":"제한적최저가(낙찰하한율)","contract":"총액계약","pq":false,"note":"141세대(지하2/지상7층) 감리자 · 공사기간 24개월 상주 · 감리대가 1,082,676,632원(기초금액 1,050,196,333원) · 하한율은 사업수행능력 배점별 표(종합 85점 기준)","hold":null,"seq":"000","link":"https://work.00data.kr/projects/R26BK01892276","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01892276&bidPbancOrd=000","methodKind":"price","rec":{"ep":1052821824,"low":894372139,"rec":894582179,"bidRate":85.1824},"baseDerived":false,"force":null,"forceLabel":null,"sched":[{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-20T18:00"},{"k":"submit","label":"입찰서 제출","from":"2026-12-17T10:00","to":"2026-12-21T10:00"},{"k":"open","label":"개찰","at":"2026-12-21T11:00"}]},{"no":"R26BK01877608","title":"고강동 한오아파트 가로주택정비사업 주택건설공사 감리자(건축) 모집 공고","org":"경기도 부천시","category":"주택건설 감리자(건축)","base":393026219,"est":405181669,"rate":84.95,"ev":"예비가격 -3% ~ +3%","deadline":"2026-12-16T10:00","regClose":"12/15(화) 18:00","jv":"공동수급불허","regions":[],"groups":[{"g":"A","codes":[]}],"groupSource":"나라장터 업종제한","method":"제한적최저가(낙찰하한율)","contract":"총액계약","pq":false,"note":"가로주택정비 감리자 · 부천 소재 현장 · 상주","hold":null,"seq":"000","link":"https://work.00data.kr/projects/R26BK01877608","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01877608&bidPbancOrd=000","methodKind":"price","rec":{"ep":394008785,"low":334710462,"rec":334789068,"bidRate":85.1824},"baseDerived":false,"force":null,"forceLabel":null,"sched":[{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-15T18:00"},{"k":"submit","label":"입찰서 제출","from":"2026-12-14T09:00","to":"2026-12-16T10:00"},{"k":"open","label":"개찰","at":"2026-12-16T14:00"}]},{"no":"R26BK01879164","title":"백족문화공원 조성사업 기본 및 실시설계용역","org":"경기도 이천시","category":"조경·공원 설계","base":504900000,"est":459000000,"rate":86.745,"ev":null,"deadline":"2026-12-14T10:00","regClose":"12/13(일) 18:00","jv":"허용(5개사 이내)","regions":[],"groups":[{"g":"A","codes":[]}],"groupSource":"공고문 본문","method":"적격심사제","contract":"총액계약","pq":true,"note":"공고문 요건: 건설엔지니어링(가·나)+농·산지전용협의(다)+토질조사(라)를 모두 충족 — 4817 단독 불가, 건설엔지니어링사 대표사+조경·토질 분담 구조","hold":"공고문 본문상 건설엔지니어링·농산지전용·토질 자격을 모두 요구해 건축사사무소 단독으로는 참여할 수 없습니다.","force":"r","forceLabel":"비추천 · 자격 미달","seq":"000","link":"https://work.00data.kr/projects/R26BK01879164","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01879164&bidPbancOrd=000","methodKind":"price","rec":{"ep":506162250,"low":439070444,"rec":439171424,"bidRate":86.9819},"baseDerived":false,"sched":[{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-13T18:00"},{"k":"jv","label":"공동수급협정서 제출","at":"2026-12-13T18:00","mode":"전자"},{"k":"submit","label":"입찰서 제출","from":"2026-12-05T10:00","to":"2026-12-14T10:00"},{"k":"open","label":"개찰","at":"2026-12-14T11:00"}]},{"no":"R26BK01834443","title":"응암2동 복합문화센터 건립공사 건설사업관리용역(감독권한대행)(PQ평가 후 가격입찰)","org":"서울특별시 은평구","category":"건축 CM(상주)","base":2689500000,"est":2445000000,"rate":79.995,"ev":"예비가격 -3% ~ +3%","deadline":"2026-12-16T10:00","regClose":"12/15(화) 18:00","jv":"혼합방식","regions":[],"groups":[{"g":"A","codes":[]}],"groupSource":"나라장터 업종제한","method":"적격심사제","contract":"총액계약","pq":true,"note":"24.5억 규모 상주 CM · PQ 수행실적 90점(15개사 미만이면 60점) 이상만 가격입찰","hold":"24.5억 상주 건설사업관리 — 하우재 사무소 체급(비상주·5천만~3억) 밖이고 PQ 실적 문턱이 높습니다.","force":"r","forceLabel":"비추천 · 규모 초과","seq":"000","link":"https://work.00data.kr/projects/R26BK01834443","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01834443&bidPbancOrd=000","methodKind":"price","rec":{"ep":2696223750,"low":2156844189,"rec":2157382089,"bidRate":80.215},"baseDerived":false,"sched":[{"k":"pq","label":"PQ심사 신청","at":"2026-11-25T16:00","mode":"수기","note":"발주기관 별도 접수(공고서 참조)"},{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-15T18:00"},{"k":"jv","label":"공동수급협정서 제출","at":"2026-12-15T18:00","mode":"전자"},{"k":"submit","label":"입찰서 제출","from":"2026-12-09T10:00","to":"2026-12-16T10:00"},{"k":"open","label":"개찰","at":"2026-12-16T11:00"}]},{"no":"R26BK01857390","title":"탄천변 동측도로 확장공사 실시설계 건설사업관리(설계감리) 용역","org":"서울특별시 도시기반시설본부","category":"도로 설계감리","base":751782000,"est":683438182,"rate":85.495,"ev":"예비가격 -3% ~ +3%","deadline":"2026-12-16T12:00","regClose":"12/15(화) 18:00","jv":"공동이행","regions":[],"groups":[{"g":"A","codes":[]}],"groupSource":"나라장터 업종제한","method":"적격심사제","contract":"총액계약","pq":true,"note":"도로(토목) 실시설계 감리 · PQ","hold":"도로·토목 분야 설계감리로 건축사사무소 업종과 맞지 않습니다.","force":"r","forceLabel":"비추천 · 분야 불일치","seq":"000","link":"https://work.00data.kr/projects/R26BK01857390","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01857390&bidPbancOrd=000","methodKind":"price","rec":{"ep":753661455,"low":644342861,"rec":644493217,"bidRate":85.7287},"baseDerived":false,"sched":[{"k":"pq","label":"PQ심사 신청","at":"2026-12-04T17:00","mode":"수기","note":"발주기관 별도 접수(공고서 참조)"},{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-15T18:00"},{"k":"jv","label":"공동수급협정서 제출","at":"2026-12-15T18:00","mode":"전자"},{"k":"submit","label":"입찰서 제출","from":"2026-12-14T09:00","to":"2026-12-16T12:00"},{"k":"open","label":"개찰","at":"2026-12-16T13:00"}]},{"no":"R26BK01850961","title":"영동군 소각시설 설치 및 재활용 선별시설 현대화 사업 기본 및 실시설계","org":"한국환경공단","category":"환경기초시설 설계","base":1632752000,"est":1484320000,"rate":79.995,"ev":"예비가격 -3% ~ +3%","deadline":"2026-12-24T10:00","regClose":"12/09(수) 11:00 (지남)","jv":"혼합방식","regions":[],"groups":[{"g":"A","codes":[]}],"groupSource":"나라장터 업종제한","method":"적격심사제","contract":"총액계약","pq":true,"note":"14.8억 · PQ · 충북 영동","hold":"입찰참가자격 등록이 12/09 11:00에 마감돼 참여할 수 없고, 원거리·대형 공고입니다.","force":"r","forceLabel":"비추천 · 등록 마감","seq":"000","link":"https://work.00data.kr/projects/R26BK01850961","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01850961&bidPbancOrd=000","methodKind":"price","rec":{"ep":1636833880,"low":1309385262,"rec":1309711813,"bidRate":80.215},"baseDerived":false,"sched":[{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-09T11:00"},{"k":"jv","label":"공동수급협정서 제출","at":"2026-12-09T11:00","mode":"전자"},{"k":"pq","label":"PQ심사 신청","at":"2026-12-09T11:00","mode":"전자","note":"나라장터 전자 제출"},{"k":"submit","label":"입찰서 제출","from":"2026-12-22T09:00","to":"2026-12-24T10:00"},{"k":"open","label":"개찰","at":"2026-12-24T11:00"}]},{"no":"R26BK01883912","title":"주택건설공사 감리자(건축) 모집 공고[양벌지구 도시개발사업 공동주택 신축공사]","org":"경기도 광주시","category":"주택건설 감리자(건축)","base":3969737083,"est":4092512457,"rate":80.45,"ev":"예비가격 -3% ~ +3%","deadline":"2026-12-17T14:00","regClose":"12/16(수) 18:00","jv":"공동수급불허","regions":[],"groups":[{"g":"A","codes":[]}],"groupSource":"나라장터 업종제한","method":"제한적최저가(낙찰하한율)","contract":"총액계약","pq":false,"note":"40.9억 감리자 모집","hold":"40억대 감리 — 사무소 체급 밖입니다.","force":"r","forceLabel":"비추천 · 규모 초과","seq":"000","link":"https://work.00data.kr/projects/R26BK01883912","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01883912&bidPbancOrd=000","methodKind":"price","rec":{"ep":3979661426,"low":3201637617,"rec":3202431564,"bidRate":80.6711},"baseDerived":false,"sched":[{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-16T18:00"},{"k":"submit","label":"입찰서 제출","from":"2026-12-15T10:00","to":"2026-12-17T14:00"},{"k":"open","label":"개찰","at":"2026-12-17T15:00"}]},{"no":"R26BK01897541","title":"주택건설공사 감리자(건축) 모집 공고(구미 괴평송림지구 공동주택 신축공사)","org":"경상북도 구미시","category":"주택건설 감리자(건축)","base":6091980665,"est":5538164240,"rate":72.95,"ev":"예비가격 -3% ~ +3%","deadline":"2026-12-23T10:00","regClose":"12/22(화) 18:00","jv":"공동수급불허","regions":[],"groups":[{"g":"A","codes":[]}],"groupSource":"나라장터 업종제한","method":"제한적최저가(낙찰하한율)","contract":"총액계약","pq":false,"note":"55.4억 감리자 모집 · 경북 구미","hold":"원거리(경북 구미)에 55억대 감리 — 출장·상주 인력 모두 무리입니다.","force":"r","forceLabel":"비추천 · 원거리·규모 초과","seq":"000","link":"https://work.00data.kr/projects/R26BK01897541","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01897541&bidPbancOrd=000","methodKind":"price","rec":{"ep":6107210617,"low":4455210145,"rec":4456428541,"bidRate":73.1524},"baseDerived":false,"sched":[{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-22T18:00"},{"k":"submit","label":"입찰서 제출","from":"2026-12-21T10:00","to":"2026-12-23T10:00"},{"k":"open","label":"개찰","at":"2026-12-23T11:00"}]},{"no":"R26BK01886915","title":"필수의료 특성화센터 증축 관련 마스터플랜 수립 용역","org":"전남광주통합특별시 순천의료원","category":"건축 마스터플랜(연구)","base":50000000,"est":45454545,"rate":88.0,"ev":null,"deadline":"2026-12-21T10:00","regClose":"12/20(일) 18:00","jv":"공동수급불허","regions":[],"groups":[{"g":"A","codes":["1169"]}],"groupSource":"나라장터 업종제한","method":"규격가격동시입찰(제안서 85점 이상)","contract":"총액계약","pq":false,"note":"1169(학술·연구용역) 등록 + 책임연구원(건축학 박사/석사+경력 5년) 요건 · 낙찰하한율 88%","hold":"1169(학술·연구용역) 나라장터 등록이 아직 송신 전이라 참여할 수 없습니다.","force":"r","forceLabel":"비추천 · 1169 미등록","seq":"000","link":"https://work.00data.kr/projects/R26BK01886915","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01886915&bidPbancOrd=000","methodKind":"price","rec":{"ep":50125000,"low":44110000,"rec":44120000,"bidRate":88.24},"baseDerived":false,"sched":[{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-20T18:00"},{"k":"submit","label":"입찰서 제출","from":"2026-12-08T11:00","to":"2026-12-21T10:00"},{"k":"open","label":"개찰","at":"2026-12-21T11:00"}]},{"no":"R26BK01896061","title":"2026 대중음악체험시설 조성사업 건설사업관리(CM) 용역","org":"국제방송교류재단","category":"건축 CM","base":251900000,"est":229000000,"rate":null,"ev":"예비가격 -2% ~ +2%","deadline":"2026-12-21T10:00","regClose":"12/20(일) 18:00","jv":"공동이행 또는 분담이행","regions":[],"groups":[{"g":"A","codes":["4966"]},{"g":"B","codes":["4967"]},{"g":"C","codes":["4969"]},{"g":"D","codes":["4817"]}],"groupSource":"나라장터 업종제한","method":"협상에의한계약 · 기술 90 : 가격 10","contract":"총액계약","pq":false,"note":"4817로 참여 가능(업종 중 하나) · 가격은 10점 배점 — 추천 입찰가 대상 아님(비예가 협상)","hold":null,"seq":"000","link":"https://work.00data.kr/projects/R26BK01896061","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01896061&bidPbancOrd=000","methodKind":"no-price","rec":null,"baseDerived":false,"force":null,"forceLabel":null,"sched":[{"k":"reg","label":"입찰참가자격 등록","at":"2026-12-20T18:00"},{"k":"jv","label":"공동수급협정서 제출","at":"2026-12-21T10:00","mode":"전자"},{"k":"submit","label":"입찰서·제안서 제출","from":"2026-12-10T18:00","to":"2026-12-21T10:00"},{"k":"open","label":"개찰","at":"2026-12-21T11:00"}]},{"no":"R26BK01811873","title":"[긴급] 서울구로초등학교 그린스마트 미래학교 개축사업 설계용역","org":"서울특별시교육청 서울특별시남부교육지원청","category":"건축설계(설계공모)","base":1248644000,"est":1135130909,"rate":null,"ev":null,"deadline":"2027-02-11T17:00","regClose":"11/16(월) 17:00 (지남)","jv":"공동이행(2개사 이내)","regions":[],"groups":[{"g":"A","codes":["4817"]}],"groupSource":"나라장터 업종제한","method":"설계공모(일반공모·투표제)","contract":"수의계약","pq":false,"note":"11.4억 설계공모 · 작품은 2027-02-11 현장 방문 접수(우편 불가) · 당선자와 수의계약","hold":"참가등록(에듀디자인)이 2026-11-16 17:00에 마감돼 이번 공모에는 응모할 수 없습니다.","force":"r","forceLabel":"비추천 · 참가등록 마감","seq":"000","link":"https://work.00data.kr/projects/R26BK01811873","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01811873&bidPbancOrd=000","methodKind":"no-price","rec":null,"baseDerived":false,"sched":[{"k":"participate","label":"설계공모 참가신청","at":"2026-11-16T17:00","note":"공고서 기준(에듀디자인 등록)"},{"k":"desc","label":"현장설명회","at":"2026-11-17T14:00"},{"k":"jv","label":"공동수급협정서 제출","at":null,"mode":"수기","note":"공고서 참조"},{"k":"submit","label":"설계공모 작품 제출","from":"2027-02-11T10:00","to":"2027-02-11T17:00","note":"현장 방문 접수(우편 불가)"},{"k":"eval","label":"평가(투표제)","at":null,"note":"오프라인 심사"}]},{"no":"R26BK01851256","title":"국립국악원 서산분원 건립사업 설계용역","org":"문화체육관광부 국립국악원","category":"건축설계(설계공모)","base":1187087000,"est":1079170000,"rate":null,"ev":null,"deadline":"2026-12-22T18:00","regClose":"-","jv":"혼합방식","regions":[],"groups":[{"g":"A","codes":["1320","4817","1489"]},{"g":"B","codes":["3572","4817","1489"]}],"groupSource":"나라장터 업종제한","method":"설계공모","contract":"수의계약","pq":false,"note":"1489(전문소방)+통신(1320/3572) 협정 필요 — 나비환경설비 + 씨엔아이 조합","hold":null,"seq":"000","link":"https://work.00data.kr/projects/R26BK01851256","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01851256&bidPbancOrd=000","methodKind":"no-price","rec":null,"baseDerived":false,"force":null,"forceLabel":null,"sched":[{"k":"participate","label":"설계공모 참가신청","at":"2026-11-30T18:00"},{"k":"jv","label":"공동수급협정서 제출","at":"2027-01-13T18:00","mode":"전자"},{"k":"submit","label":"설계공모 작품 제출","from":"2026-12-21T09:00","to":"2026-12-22T18:00","note":"전자 제출(조달청)"},{"k":"eval","label":"평가(투표제)","at":"2027-01-06T14:00","note":"온라인 투표제"}]},{"no":"R26BK01812825","title":"국립해양수산박물관 건립사업 건축·통신·소방 설계용역","org":"해양수산부","category":"건축설계(설계공모)","base":3233925850,"est":2939932591,"rate":null,"ev":null,"deadline":"2027-01-06T18:00","regClose":"-","jv":"공동이행·분담이행(5인 이내)","regions":[],"groups":[{"g":"A","codes":["1320","4817","1490","1491"]},{"g":"B","codes":["3572","4817","1490","1491"]}],"groupSource":"나라장터 업종제한","method":"설계공모","contract":"수의계약","pq":false,"note":"29.4억 설계공모 · 1490·1491+통신 협정 필요(건창·씨엔아이)","hold":null,"seq":"000","link":"https://work.00data.kr/projects/R26BK01812825","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01812825&bidPbancOrd=000","methodKind":"no-price","rec":null,"baseDerived":false,"force":null,"forceLabel":null,"sched":[{"k":"participate","label":"설계공모 참가신청","at":"2026-11-13T18:00"},{"k":"jv","label":"공동수급협정서 제출","at":"2027-01-27T18:00","mode":"전자"},{"k":"submit","label":"설계공모 작품 제출","from":"2027-01-05T09:00","to":"2027-01-06T18:00","note":"전자 제출(나라장터)"},{"k":"eval","label":"평가(투표제)","at":"2027-01-20T14:00","note":"온라인 투표제"}]},{"no":"R26BK01880689","title":"김포국제공항 관제탑 신축사업 기본 및 실시설계 용역","org":"국토교통부 서울지방항공청","category":"건축설계(제안공모)","base":2358000000,"est":2143636364,"rate":null,"ev":null,"deadline":"2027-01-20T18:00","regClose":"-","jv":"공동이행·분담이행(5인 이내)","regions":[],"groups":[{"g":"A","codes":["1320","4817","1489"]},{"g":"B","codes":["3572","4817","1489"]}],"groupSource":"나라장터 업종제한","method":"설계공모(제안공모)","contract":"수의계약","pq":false,"note":"21.4억 제안공모 · 1489+통신 협정 필요","hold":null,"seq":"000","link":"https://work.00data.kr/projects/R26BK01880689","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01880689&bidPbancOrd=000","methodKind":"no-price","rec":null,"baseDerived":false,"force":null,"forceLabel":null,"sched":[{"k":"participate","label":"설계공모 참가신청","at":"2026-12-09T18:00"},{"k":"jv","label":"공동수급협정서 제출","at":"2027-02-12T18:00","mode":"전자"},{"k":"submit","label":"설계공모 작품 제출","from":"2027-01-19T09:00","to":"2027-01-20T18:00","note":"전자 제출(나라장터)"},{"k":"eval","label":"평가(투표제)","at":"2027-02-03T14:00","note":"온라인 투표제"}]},{"no":"R26BK01892605","title":"제2동력동 증축 설계용역","org":"분당서울대학교병원","category":"건축설계(제안공모)","base":1974800000,"est":1795272727,"rate":null,"ev":null,"deadline":"2027-01-07T15:00","regClose":"-","jv":"공동응모(2인 이내)","regions":[],"groups":[{"g":"A","codes":["4817","1489"]}],"groupSource":"나라장터 업종제한","method":"설계공모(제안공모)","contract":"수의계약","pq":false,"note":"18억 설계공모 · 1489 전문소방 협정 필요(나비환경설비)","hold":null,"seq":"000","link":"https://work.00data.kr/projects/R26BK01892605","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01892605&bidPbancOrd=000","methodKind":"no-price","rec":null,"baseDerived":false,"force":null,"forceLabel":null,"sched":[{"k":"participate","label":"설계공모 참가신청","at":"2026-12-17T15:00","note":"공고서 기준"},{"k":"jv","label":"공동수급협정서 제출","at":null,"mode":"수기","note":"공고서 참조"},{"k":"submit","label":"설계공모 작품 제출","from":"2027-01-07T10:00","to":"2027-01-07T15:00","note":"구매계약팀(헬스케어혁신파크 7층) 방문"},{"k":"eval","label":"평가(채점제)","at":null,"note":"오프라인 심사 · 장소 미정"}]},{"no":"R26BK01852097","title":"영축산 산림복합체험센터 작은도서관 공간디자인 및 디자인가구 제작·설치 용역","org":"서울특별시 노원구","category":"공간디자인·가구 제작설치","base":250000000,"est":227272727,"rate":null,"ev":null,"deadline":"2026-12-16T17:00","regClose":"-","jv":"분담이행","regions":[],"groups":[{"g":"A","codes":[]}],"groupSource":"나라장터 업종제한","method":"협상에의한계약 · 기술 90 : 가격 10","contract":"총액계약","pq":false,"note":"업종제한 없음 · 가격 10점 협상 — 공고문의 산업디자인 요구 확인","hold":null,"seq":"000","link":"https://work.00data.kr/projects/R26BK01852097","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01852097&bidPbancOrd=000","methodKind":"no-price","rec":null,"baseDerived":false,"force":null,"forceLabel":null,"sched":[{"k":"jv","label":"공동수급협정서 제출","at":"2026-12-16T17:00","mode":"수기"},{"k":"submit","label":"입찰서·제안서 제출(직찰)","at":"2026-12-16T17:00"},{"k":"open","label":"개찰","at":"2026-12-16T17:00"}]},{"no":"R26BK01868342","title":"신영동 뉴빌리지사업 기반시설 건립 설계용역","org":"서울특별시 종로구","category":"건축설계(설계공모)","base":291196000,"est":264723636,"rate":null,"ev":null,"deadline":"2027-01-27T17:00","regClose":"-","jv":"분담이행","regions":[],"groups":[{"g":"A","codes":[]}],"groupSource":"나라장터 업종제한","method":"설계공모","contract":"수의계약","pq":false,"note":"2.65억 소규모 설계공모 · 업종제한 없음(공고문 확인)","hold":null,"seq":"000","link":"https://work.00data.kr/projects/R26BK01868342","g2b":"https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01868342&bidPbancOrd=000","methodKind":"no-price","rec":null,"baseDerived":false,"force":null,"forceLabel":null,"sched":[{"k":"participate","label":"설계공모 참가신청","at":"2026-12-04T17:00","note":"공고서 기준(프로젝트 서울 등록)"},{"k":"jv","label":"공동수급협정서 제출","at":null,"mode":"수기","note":"공고서 참조"},{"k":"submit","label":"설계공모 작품 제출","from":"2027-01-27T10:00","to":"2027-01-27T17:00"},{"k":"eval","label":"평가(투표제)","at":null,"note":"오프라인 심사"}]}]};
+</script>
+<script>
+/* 모든 렌더 코드는 이 함수 안에서 돈다 — data.json 을 받은 뒤 한 번 호출된다. */
+function BIDLAB_INIT(DATA){
+
+/* ================= 유틸 ================= */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const H = DATA.howjae;
+const HC = new Set(H.codes);
+const PC = DATA.partners;
+const CN = DATA.codeNames;
+const won = n => (n==null||isNaN(n)) ? '-' : Math.round(n).toLocaleString('ko-KR') + '원';
+function shortWon(n){
+  if(n==null||isNaN(n)) return '-';
+  n = Math.round(n);
+  if(n >= 100000000){ const e=Math.floor(n/100000000), m=Math.round((n%100000000)/10000); return e+'억'+(m?(' '+m.toLocaleString('ko-KR')+'만'):'')+'원'; }
+  if(n >= 10000) return Math.round(n/10000).toLocaleString('ko-KR')+'만원';
+  return n.toLocaleString('ko-KR')+'원';
+}
+const NOW = new Date();
+function dday(iso){
+  if(!iso) return {t:'미정', cls:'gray'};
+  const d = new Date(iso), ms = d - NOW;
+  if(ms < 0) return {t:'마감', cls:'gray'};
+  const h = ms/3600000;
+  if(h <= 24) return {t:'D-DAY', cls:'red'};
+  const n = Math.ceil(h/24);
+  return {t:'D-'+n, cls: n<=3 ? 'amber' : ''};
+}
+function fmtDeadline(iso){
+  if(!iso) return '-';
+  const d = new Date(iso);
+  const w = ['일','월','화','수','목','금','토'][d.getDay()];
+  return `${d.getMonth()+1}/${d.getDate()}(${w}) ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function toast(msg){
+  const el = $('#toast'); el.textContent = msg; el.classList.add('on');
+  clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('on'), 1600);
+}
+function copy(text, label){
+  const done = ()=>toast((label||'복사')+' 완료');
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallback());
+  } else fallback();
+  function fallback(){
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); done(); }catch(e){ toast('복사 실패 — 길게 눌러 복사하세요'); }
+    document.body.removeChild(ta);
+  }
+}
+/* ================= 진행 일정 · 선행 마감 ================= */
+// 나라장터 입찰진행정보의 진행별 일정을 그대로 쓴다. (입찰참가자격등록 / 공동수급협정서 / PQ심사 / 설명회 / 입찰서제출 / 개찰)
+const GATE_SHORT = {participate:'참가신청', pq:'PQ심사', reg:'자격등록', jv:'협정서', desc:'설명회', submit:'제출', eval:'평가', open:'개찰'};
+function gateShort(g){ return GATE_SHORT[g.k] || g.label || ''; }
+function needsAccord(b, kind){
+  if(/불허/.test(b.jv || '')) return false;   // 공동수급 불허 → 협정 자체가 없음
+  if(kind === 'solo') return false;           // 단독 참여 가능 → 협정 마감은 무관
+  return true;                                // 협정이 필요하거나 필요할 수 있음
+}
+function ddayOf(iso){
+  const ms = new Date(iso) - NOW;
+  if(ms < 0) return {t:'지남', cls:'past'};
+  const h = ms/3600000;
+  if(h <= 24) return {t:'D-DAY', cls:'red'};
+  const n = Math.ceil(h/24);
+  return {t:'D-'+n, cls: n<=3 ? 'amber' : 'soon'};
+}
+function schedState(g){
+  if(g.from && g.to){
+    if(new Date(g.to) < NOW) return {t:'지남', cls:'past'};
+    if(new Date(g.from) <= NOW) return {t:'진행중', cls:'live'};
+    return ddayOf(g.from);
+  }
+  if(g.at && g.k === 'desc'){
+    return new Date(g.at) < NOW ? {t:'지남', cls:'past'} : ddayOf(g.at);
+  }
+  if(g.at) return ddayOf(g.at);
+  return {t:'미정', cls:'gray'};
+}
+// 협정·PQ·자격등록 중 지났는지 / 다음 관문은 언제인지
+function gateInfo(b, kind){
+  const list = b.sched || [];
+  const jvNeeded = needsAccord(b, kind);
+  const blocking = ['participate','pq','reg'].concat(jvNeeded ? ['jv'] : []);
+  const closed = [], upcoming = [];
+  list.forEach(g=>{
+    if(blocking.indexOf(g.k) < 0 || !g.at) return;
+    if(new Date(g.at) < NOW) closed.push(g); else upcoming.push(g);
+  });
+  closed.sort((a,b)=>new Date(a.at)-new Date(b.at));
+  upcoming.sort((a,b)=>new Date(a.at)-new Date(b.at));
+  const jv = list.find(g=>g.k==='jv');
+  return {closed, next: upcoming[0] || null, jvNeeded,
+    jvPastButSolo: !!(jv && jv.at && new Date(jv.at) < NOW && !jvNeeded),
+    jvNoDate: !!(jv && !jv.at)};
+}
+function gateChips(b, j){
+  const gi = (j && j.gate) || gateInfo(b, j && j.kind);
+  const out = [];
+  if(gi.closed.length) return '';  // 마감 종료는 카드 배지와 경고 상자에서 보여 준다
+  if(gi.next){
+    const dd = ddayOf(gi.next.at);
+    out.push(`<span class="gchip ${dd.cls==='red'||dd.cls==='amber'?'warn':''}">다음 ${gateShort(gi.next)} ${fmtDeadline(gi.next.at)} · ${dd.t}</span>`);
+  } else {
+    out.push(`<span class="gchip">별도 선행 마감 없음</span>`);
+  }
+  if(gi.jvPastButSolo) out.push(`<span class="gchip mute">협정서 마감 지남 · 단독 참여는 가능</span>`);
+  if(gi.jvNoDate) out.push(`<span class="gchip mute">협정서 제출기한 공고서 참조</span>`);
+  return out.join('');
+}
+function schedSection(b, j){
+  const gi = (j && j.gate) || gateInfo(b, j && j.kind);
+  const rows = (b.sched || []).map(g=>{
+    const st = schedState(g);
+    const when = (g.from && g.to) ? fmtDeadline(g.from)+' ~ '+fmtDeadline(g.to)
+               : (g.at ? fmtDeadline(g.at) : '공고서 참조');
+    const key = ['participate','pq','reg','jv'].indexOf(g.k) >= 0;
+    const mine = g.k==='jv' && !gi.jvNeeded;
+    return `<tr class="${st.cls}${key?' key':''}">
+      <td class="lab"><b>${esc(g.label)}</b>${g.k==='jv'?'<span class="nt">공동수급으로 참여할 때</span>':''}${mine?'<span class="nt">이 공고는 단독 참여 가능 — 협정 없이 투찰</span>':''}</td>
+      <td class="when">${esc(when)}${g.note?`<span class="nt">${esc(g.note)}</span>`:''}</td>
+      <td><span class="stt ${st.cls}">${st.t}</span></td>
+    </tr>`;
+  }).join('');
+  const head = gi.closed.length
+    ? `<div class="verdictbox r" style="margin-bottom:9px"><div class="big">⛔ 선행 마감이 이미 지났습니다</div><ul>${gi.closed.map(g=>`<li><b>${esc(g.label)}</b> — ${fmtDeadline(g.at)} 마감 (지남)</li>`).join('')}<li>투찰(입찰서 제출)이 남아 있어도 이 공고에는 참여할 수 없습니다. 공고번호로 나라장터 원문을 확인하세요.</li></ul></div>`
+    : (gi.next ? `<div class="note" style="margin-bottom:9px">가장 가까운 선행 마감: <b>${esc(gi.next.label)} ${fmtDeadline(gi.next.at)}</b> (${ddayOf(gi.next.at).t}) — 투찰 마감보다 이 날짜를 먼저 지키세요.</div>` : '');
+  return `${head}
+    <table class="schedtbl">
+      <thead><tr><th>진행</th><th>일시</th><th>상태</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="note" style="margin-top:8px">출처: 나라장터 <b>입찰진행정보</b> · 공공일감 진행표 — ${esc(DATA.meta.updatedAt || DATA.meta.collectedAt || '')} 갱신. 발주기관이 공고문에 따로 적은 제출기한(수기 접수·방문 접수 등)은 일정 옆 비고를 보고 공고문에서 한 번 더 확인하세요.</div>`;
+}
+
+/* ================= 추천 입찰가 (원 단위) ================= */
+const REC_RATE = 100.25;   // 예상 사정률 (%)
+const REC_SAFE = 0.0002;   // 하한 대비 안전마진 (기초금액 기준 0.02%)
+function recOf(b){
+  if(b.rec) return b.rec;
+  if(!b.base || b.rate==null) return null;
+  const ep = b.base*REC_RATE/100;
+  const low = ep*b.rate/100;
+  const r = Math.round(low + b.base*REC_SAFE);
+  return {ep:Math.round(ep), low:Math.round(low), rec:r, bidRate:+(r/b.base*100).toFixed(4)};
+}
+function recWhy(b){
+  if(b.rate==null && /설계공모/.test(b.method||'')) return '설계공모(비예가) — 작품 심사로 당선작 선정';
+  if(b.rate==null) return '협상에의한계약 등 — 가격은 평가 배점 일부(낙찰하한율 없음)';
+  return '기초금액 미확인';
+}
+function recCard(b){
+  const r = recOf(b);
+  if(!r){
+    return `<div class="recbox none">
+      <div class="rk">💡 추천 입찰가격</div>
+      <div class="rv">산출 대상 아님 · ${esc(recWhy(b))}</div>
+      <div class="rs">${esc(b.method||'')} · 가격입찰(예정가격·낙찰하한율) 방식이 아니어서 원 단위 투찰가를 계산하지 않습니다.</div>
+    </div>`;
+  }
+  return `<div class="recbox">
+    <div class="rk">💡 추천 입찰가격 — 사정률 100.25% · 하한 +0.02%</div>
+    <div class="rv">${won(r.rec)}</div>
+    <div class="rs">기초 ${won(b.base)} × 100.25% × ${b.rate}% + ${won(Math.round(b.base*REC_SAFE))} · 투찰률 <b>${r.bidRate}%</b></div>
+  </div>`;
+}
+function recSheet(b){
+  const r = recOf(b);
+  if(!r){
+    return `<div class="note" style="margin-bottom:10px"><b>추천 입찰가격 없음</b> — ${esc(recWhy(b))}. 이 공고는 가격입찰이 아니거나 낙찰하한율이 없어 원 단위 투찰가를 산출하지 않습니다.</div>`;
+  }
+  const rows = [];
+  for(let x=99.5; x<=101.0001; x+=0.25){
+    const ep = b.base*x/100, low = ep*b.rate/100, rc = Math.round(low + b.base*REC_SAFE);
+    const best = Math.abs(x-REC_RATE) < 0.001;
+    rows.push(`<tr class="${best?'best':''}"><td>${x.toFixed(2)}%</td><td>${won(ep)}</td><td>${won(low)}</td><td><b>${won(rc)}</b></td></tr>`);
+  }
+  return `<div class="bigrec">
+    <div class="k">추천 입찰가격 (원 단위)</div>
+    <div class="v">${won(r.rec)}</div>
+    <div class="s">기초금액 ${won(b.base)} × 사정률 100.25% = 예상 예정가격 ${won(r.ep)} → × 낙찰하한율 ${b.rate}% = 하한 ${won(r.low)} → + 안전마진 ${won(Math.round(b.base*REC_SAFE))} = <b>${won(r.rec)}</b></div>
+    <div class="row"><span class="pill">투찰률 ${r.bidRate}%</span><span class="pill">낙찰하한율 ${b.rate}%</span><span class="pill">${b.ev?esc(b.ev):'예비가격 범위는 공고문 확인'}</span><span class="pill">A값 0 (기술용역)</span></div>
+    ${b.hold?`<div class="s" style="margin-top:9px;color:#ffd9c7">⚠ ${esc(b.hold)}</div>`:''}
+  </div>
+  <div class="sec">
+    <h4><span class="n">✎</span>사정률 구간별 금액 — 이 공고 기준</h4>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>사정률</th><th>예상 예정가격</th><th>낙찰하한금액</th><th>권고 투찰가</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+    <div class="note" style="margin-top:8px">사정률이 100.25%보다 높게 나오면 같은 금액이 하한 미달이 됩니다. 개찰 전에는 사정률을 알 수 없으니, 경쟁이 몰리는 공고는 표의 100.75~101.00% 줄까지 올려 쓰는 것을 검토하세요. 하한 아래 투찰은 무조건 탈락입니다.</div>
+  </div>`;
+}
+
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ================= 공고 원문 링크 ================= */
+// 나라장터 공고 원문(공고문·과업지시서 등 첨부파일 포함) 직링크
+function g2bHref(b){
+  if(b && b.g2b) return b.g2b;
+  const no = String((b && b.no) || '').split('-')[0].trim();
+  const ord = String((b && b.seq) || '000').trim() || '000';
+  return 'https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=' + encodeURIComponent(no) + '&bidPbancOrd=' + encodeURIComponent(ord);
+}
+function bidNoLink(b){
+  const label = esc(b.no) + (b.seq && b.seq !== '000' ? '-' + esc(b.seq) : '');
+  return `<a class="bidlink" href="${g2bHref(b)}" target="_blank" rel="noopener noreferrer" title="나라장터 공고 원문·첨부파일(공고문·과업지시서) 보기" aria-label="${label} 나라장터 공고 원문 열기">${label}<span class="ext" aria-hidden="true">↗</span></a>`;
+}
+
+/* ================= 판정 엔진 ================= */
+const CAPITAL = ['서울','경기','인천'];
+function partnerRank(p){
+  let s = 0;
+  if(p.grade === '기존거래') s += 30;
+  if(p.grade === '신규발굴') s += 10;
+  if(p.staff_n >= 60) s -= 8;
+  if(p.codes.length >= 8) s += 4;
+  return s;
+}
+function coverOptions(missing){
+  const out = [];
+  for(const p of PC){
+    if(missing.every(c => p.codes.includes(c))) out.push({partners:[p], missing});
+  }
+  if(out.length) return out.sort((a,b)=>partnerRank(b.partners[0])-partnerRank(a.partners[0])).slice(0,3);
+  const pairs = [];
+  for(let i=0;i<PC.length;i++){
+    for(let j=i+1;j<PC.length;j++){
+      const a=PC[i], b=PC[j];
+      const cov = new Set([...a.codes, ...b.codes]);
+      if(missing.every(c => cov.has(c))) pairs.push({partners:[a,b], missing});
+    }
+  }
+  pairs.sort((x,y)=>{
+    const sx = x.partners.reduce((s,p)=>s+partnerRank(p),0);
+    const sy = y.partners.reduce((s,p)=>s+partnerRank(p),0);
+    return sy - sx || x.partners.length - y.partners.length;
+  });
+  return pairs.slice(0,3);
+}
+function evaluateGroups(bid){
+  return (bid.groups||[]).map(g => {
+    const have = g.codes.filter(c => HC.has(c));
+    const pend = g.codes.filter(c => H.pending.includes(c));
+    const missing = g.codes.filter(c => !HC.has(c));
+    const coverableMissing = missing.filter(c => !H.pending.includes(c));
+    let opts = [];
+    if(have.length && coverableMissing.length && !pend.length) opts = coverOptions(coverableMissing);
+    return {g:g.g, codes:g.codes, have, pend, missing, opts,
+      solo: missing.length===0, feasible: have.length>0 && coverableMissing.length>0 && !pend.length && opts.length>0,
+      gap: have.length>0 && coverableMissing.length>0 && !pend.length && opts.length===0,
+      noHave: have.length===0};
+  });
+}
+function regionVerdict(bid){
+  if(!bid.regions || !bid.regions.length) return {ok:true, label:'지역제한 없음', far:false};
+  const seoul = bid.regions.some(r => r.includes('서울'));
+  if(seoul) return {ok:true, label: bid.regions.length>1 ? '서울 포함' : bid.regions[0], far:false};
+  const cap = bid.regions.some(r => ['경기','인천'].some(c => r.includes(c)));
+  return {ok:false, label: bid.regionShort || bid.regions[0], far:!cap, cap};
+}
+function judge(bid){
+  const gs = evaluateGroups(bid);
+  const forced = bid.force ? {gs, badge:bid.force, label:bid.forceLabel||'비추천', score:20,
+      reasons:[bid.hold||'공고 조건상 참여가 어렵습니다.'], cautions:[],
+      reg:regionVerdict(bid), kind:'none', plan:null, gate:gateInfo(bid,'none')} : null;
+  if(forced) return forced;
+  const solos = gs.filter(g => g.solo);
+  const feases = gs.filter(g => g.feasible);
+  const gaps = gs.filter(g => g.gap);
+  const pend = gs.some(g => g.pend.length) || (bid.groups||[]).some(g => g.codes.some(c => H.pending.includes(c)));
+  const reg = regionVerdict(bid);
+  const reasons = [], cautions = [];
+  let kind = 'none', plan = null, badge = 'r', score = 30;
+
+  if(solos.length){
+    kind = 'solo';
+    const best = solos.sort((a,b)=>a.codes.length-b.codes.length)[0];
+    plan = {type:'solo', group:best, options:[]};
+    score = 92;
+  } else if(feases.length){
+    feases.sort((a,b)=> a.missing.length - b.missing.length || a.opts[0].partners.length - b.opts[0].partners.length);
+    const best = feases[0];
+    const opts = [];
+    for(const g of feases){
+      for(const o of g.opts){
+        const key = o.partners.map(p=>p.id).sort().join('+');
+        if(!opts.find(x=>x.key===key)) opts.push({key, group:g, partners:o.partners, missing:o.missing});
+      }
+    }
+    const bestG = best.g;
+    opts.sort((a,b)=>
+      (b.group.g === bestG ? 1 : 0) - (a.group.g === bestG ? 1 : 0) ||
+      a.partners.length - b.partners.length ||
+      a.missing.length - b.missing.length ||
+      partnerRank(b.partners[0]) - partnerRank(a.partners[0]));
+    plan = {type:'accord', group:best, options:opts.slice(0,3)};
+    const anyOrange = opts.some(o => o.missing.includes('1489'));
+    kind = anyOrange ? 'orange' : 'accord';
+    score = anyOrange ? 68 : 74;
+  } else if(gaps.length){
+    kind = 'gap';
+    const best = gaps.sort((a,b)=>a.missing.length-b.missing.length)[0];
+    plan = {type:'gap', group:best, options:[]};
+    score = 62;
+  } else {
+    kind = 'none';
+    const anyHave = gs.some(g => g.have.length>0);
+    score = anyHave ? 40 : 26;
+    const missingAll = [...new Set(gs.flatMap(g=>g.missing))];
+    if(anyHave) reasons.push('요구 업종 중 보유 업종이 있으나, 남은 업종을 채울 협정사가 시트에 없습니다.');
+    else reasons.push('요구 업종에 하우재 보유 업종(4817·4442)이 없어 대표사로 참여할 수 없습니다.');
+    if(pend) reasons.push('1169(학술·연구용역) 요구 — 하우재는 나라장터 등록 송신 전입니다.');
+    if(missingAll.length) reasons.push('필요 업종: ' + missingAll.map(c=>c+' '+codeName(c)).join(', '));
+  }
+
+  // 지역
+  if(!reg.ok){
+    reasons.unshift(reg.cap
+      ? '지역제한: ' + reg.label + ' — 주된 영업소가 해당 지역이어야 해 서울(마포) 사무소는 참가할 수 없습니다'
+      : '지역제한: ' + reg.label + ' — 원거리 지역제한으로 참가할 수 없습니다');
+    score -= 42;
+  } else if(reg.label === '지역제한 없음'){
+    const farOrg = /부산|대구|광주|울산|세종|강원|충북|충남|전북|전남|경북|경남|제주/.test(bid.org||'');
+    if(farOrg){ cautions.push('전국 공고지만 발주처가 지방 — 출장·현장 대응 비용 확인'); score -= 12; }
+  }
+
+  // 규모·조건
+  const base = bid.base || bid.est || 0;
+  if(base >= 500000000){ cautions.push('규모 ' + shortWon(base) + ' — 사무소 체급(비상주·소규모) 초과'); score -= 24; }
+  else if(base >= 300000000){ cautions.push('규모 ' + shortWon(base) + ' — 인력·실적 요건 확인'); score -= 10; }
+  else if(base < 30000000){ cautions.push('소액(' + shortWon(base) + ') — 실익·수수료 대비 검토'); score -= 8; }
+  if((/상주/.test(bid.category) || /상주/.test(bid.title)) && !/비상주/.test(bid.title)){ cautions.push('상주감리 — 상주 인력 배치 가능 여부 확인'); score -= 10; }
+  if(/PQ/.test(bid.note||'') || /PQ/.test(bid.title||'')){ cautions.push('PQ(사업수행능력) 평가 — 보유 건축사·유사실적 배점 확인'); score -= 8; }
+  if((bid.jv||'').includes('불허') && kind !== 'solo'){ cautions.push('공동수급 불허 — 협정으로 업종을 채울 수 없습니다'); score -= 10; }
+  const dd = dday(bid.deadline);
+  if(dd.t === 'D-DAY'){ cautions.push('24시간 내 마감 — 협정·서류 준비가 어렵습니다'); score -= 6; }
+
+  // 배지 확정
+  let feasibleKind = ['solo','accord','orange','gap'].includes(kind);
+  const gate = gateInfo(bid, kind);
+  const hardNo = !reg.ok || base >= 500000000 || pend || kind === 'none' || gate.closed.length > 0 ||
+                 ((bid.jv||'').includes('불허') && kind !== 'solo');
+  if(hardNo) badge = 'r';
+  else if(kind === 'orange') badge = 'o';
+  else if(kind === 'accord' || kind === 'gap') badge = 'y';
+  else badge = 'g';
+
+  score = Math.max(4, Math.min(99, Math.round(score)));
+  let label;
+  if(gate.closed.length) label = '비추천 · 선행 마감';
+  else if(badge === 'g') label = '단독 가능';
+  else if(badge === 'o') label = '협정 필수 · 1489';
+  else if(badge === 'y') label = (kind==='gap' ? '협정 필수 · 업체 발굴' : '협정 필수');
+  else if(!reg.ok) label = '비추천 · 지역제한';
+  else if(base >= 500000000) label = '비추천 · 규모 초과';
+  else if((bid.jv||'').includes('불허') && kind !== 'solo') label = '비추천 · 협정 불가';
+  else label = '비추천 · 자격 미달';
+  if(gate.closed.length){
+    reasons.unshift('선행 마감이 지났습니다 — ' + gate.closed.map(g=>gateShort(g)+' '+fmtDeadline(g.at)).join(' · ') + ' (이 공고에는 참여할 수 없습니다)');
+  }
+  return {gs, reg, kind, plan, badge, label, score, reasons, cautions, gate};
+}
+function codeName(c){ return CN[c] || '업종 ' + c; }
+
+/* ================= 홈 렌더 ================= */
+const state = {filter:'all', sort:'rec', tab:'bids', pQuery:'', pFilter:'all'};
+
+const UPD = DATA.meta.updatedAt || DATA.meta.collectedAt || DATA.meta.asOf;
+$('#asOf').textContent = DATA.meta.asOf;
+$('#updAt').textContent = UPD;
+$('#gUpdAt').textContent = UPD;
+$('#footUpd').textContent = UPD;
+$('#gAsOf').textContent = DATA.meta.asOf + ' (' + DATA.meta.collectedAt + ' 수집)';
+$('#footAsOf').textContent = DATA.meta.asOf;
+
+$('#prof').innerHTML = [
+  `<span class="pc"><code>4817</code>건축사사무소</span>`,
+  `<span class="pc"><code>4442</code>산업디자인(환경)</span>`,
+  `<span class="pc"><code>4140</code>유아숲교육업</span>`,
+  `<span class="pc muted"><code>1169</code>등록 진행중</span>`
+].join('');
+
+const FILTERS = [
+  {k:'all', t:'전체'}, {k:'rec', t:'추천만'}, {k:'gate', t:'선행 마감 남음'}, {k:'closed', t:'⛔ 선행 마감 종료'}, {k:'solo', t:'단독'}, {k:'accord', t:'협정 필요'},
+  {k:'region', t:'참여 가능'}, {k:'price', t:'추천가 있는 공고'}, {k:'small', t:'5천만 이하'}, {k:'mid', t:'5천만~2억'}, {k:'big', t:'2억 이상'}
+];
+$('#filters').innerHTML = FILTERS.map(f=>`<button class="fchip${f.k==='all'?' on':''}" data-f="${f.k}">${f.t}</button>`).join('');
+
+const LEGEND = [
+  ['g','단독 가능','하우재 보유 업종(4817·4442)만으로 참가 자격 충족'],
+  ['y','협정 필수','보유 업종은 있으나 1490·1491·1106·3572 등 일부 업종을 협정으로 채워야 함'],
+  ['o','협정 필수 · 1489','1489(전문소방) 요구 — 건창은 불가, 나비·국제·씨엔아이 등 1489 보유 업체 필요'],
+  ['r','비추천 · 자격 미달','원거리 지역제한 · 5억 이상 체급 · 상주/PQ · 1169 미완료 · 보유 업종 없음'],
+  ['gx','⛔ 선행 마감 종료','투찰 마감은 남았지만 설계공모 참가신청·PQ심사·공동수급협정서·입찰참가자격등록처럼 더 먼저 끝나는 마감이 지나 실제로는 참여할 수 없는 공고']
+];
+$('#legend').innerHTML = LEGEND.map(([c,t,d])=>`<div class="bl"><span class="badge ${c}">${{g:'🟢',y:'🟡',o:'🟠',r:'🔴'}[c]} ${t}</span><span>${d}</span></div>`).join('');
+
+function inFilter(b, j){
+  const base = b.base || b.est || 0;
+  switch(state.filter){
+    case 'rec': return ['g','y','o'].includes(j.badge);
+    case 'gate': return !(j.gate && j.gate.closed.length);
+    case 'closed': return !!(j.gate && j.gate.closed.length);
+    case 'solo': return j.badge === 'g';
+    case 'accord': return ['y','o'].includes(j.badge);
+    case 'region': return j.reg.ok;
+    case 'price': return !!recOf(b);
+    case 'small': return base <= 50000000;
+    case 'mid': return base > 50000000 && base <= 200000000;
+    case 'big': return base > 200000000;
+    default: return true;
+  }
+}
+function cardCodes(bid){
+  const codes = [...new Set((bid.groups||[]).flatMap(g=>g.codes))];
+  return codes.slice(0,8).map(c=>{
+    const cls = HC.has(c) ? 'ok' : (H.pending.includes(c) ? 'no' : '');
+    return `<span class="cd ${cls}" title="${esc(codeName(c))}">${c}</span>`;
+  }).join('') + (codes.length>8?`<span class="cd">+${codes.length-8}</span>`:'');
+}
+function verdictLine(bid, j){
+  if(j.gate && j.gate.closed.length){
+    return {ico:'⛔', txt:'선행 마감이 지나 이 공고에는 참여할 수 없습니다 — 공고 원문으로 확인'};
+  }
+  if(j.kind === 'solo'){
+    const free = j.plan && j.plan.group && !j.plan.group.codes.length;
+    return {ico:'✅', txt: free ? '업종제한 없음 — 단독 참여 가능(공고문 자격·실적 문구 확인)' : '보유 업종만으로 단독 참가 — 협정 불필요'};
+  }
+  if(j.kind === 'accord' || j.kind === 'orange'){
+    const o = j.plan.options[0];
+    const names = o.partners.map(p=>p.name.replace(/^\(주\)|주식회사 /,'')).join(' + ');
+    return {ico:'🤝', txt:`${names} 1곳 조합으로 충족 · 부족 ${o.missing.join('·')}`};
+  }
+  if(j.kind === 'gap'){
+    const miss = j.plan.group.missing.join('·');
+    return {ico:'🔎', txt:`${miss} 업종을 채울 협정사가 시트에 없음 — 발굴 필요`};
+  }
+  return {ico:'⚠️', txt: j.reasons[0] || '요구 자격 미충족'};
+}
+function renderBids(){
+  const rows = DATA.bids.map(b => ({b, j:judge(b)})).filter(x => inFilter(x.b, x.j));
+  rows.sort((x,y)=>{
+    if(state.sort === 'deadline') return (x.b.deadline||'').localeCompare(y.b.deadline||'');
+    if(state.sort === 'amount') return (y.b.base||0) - (x.b.base||0);
+    if(state.sort === 'gate'){
+      const t = o => {
+        const g = o.j.gate; if(!g) return 8e15;
+        if(g.closed.length) return 9e15 + new Date(g.closed[0].at).getTime();  // 이미 끝난 공고는 뒤로
+        return g.next ? new Date(g.next.at).getTime() : 8e15;
+      };
+      return t(x) - t(y) || (x.b.deadline||'').localeCompare(y.b.deadline||'');
+    }
+    const sx = x.j.score + (recOf(x.b)?6:0), sy = y.j.score + (recOf(y.b)?6:0);
+    return sy - sx || (x.b.deadline||'').localeCompare(y.b.deadline||'');
+  });
+  const all = DATA.bids.map(b=>({b,j:judge(b)}));
+  const cnt = {g:0,y:0,o:0,r:0};
+  all.forEach(x=>cnt[x.j.badge]++);
+  const blocked = all.filter(x=>!x.j.reg.ok).length;
+  const closedCnt = all.filter(x=>x.j.gate && x.j.gate.closed.length).length;
+  const priceCnt = DATA.bids.filter(b=>recOf(b)).length;
+  $('#insight').innerHTML = `<span class="k">${esc(DATA.meta.asOf)} 결론</span>서울(마포) 사무소 기준 <b>단독 ${cnt.g}건</b> · <b>협정 ${cnt.y+cnt.o}건</b> · 비추천 ${cnt.r}건.
+    이 중 <b>가격입찰(낙찰하한율) ${priceCnt}건</b>은 카드에 원 단위 추천 입찰가가 붙었습니다. <b>선행 마감(참가신청·PQ·협정·자격등록)이 이미 지난 공고 ${closedCnt}건</b>은 투찰 마감이 남아 있어도 참여할 수 없으니 카드의 ⛔ 표시를 먼저 보세요. 오늘 진행 중인 <b>4140 유아숲교육업 공고는 0건</b>입니다.`;
+  $('#summary').innerHTML = [
+    ['g','단독 가능'],['y','협정 필요'],['o','1489 협정'],['r','비추천']
+  ].map(([k,t])=>`<div class="s ${k}"><div class="n">${cnt[k]}</div><div class="t">${t}</div></div>`).join('');
+  $('#cntAll').textContent = DATA.bids.length;
+  $('#cntRec').textContent = all.filter(x=>['g','y','o'].includes(x.j.badge)).length;
+  $('#count').innerHTML = `<b>${rows.length}</b>건 표시 · 전체 ${DATA.bids.length}건`;
+  if(!rows.length){ $('#bidList').innerHTML = `<div class="empty">조건에 맞는 공고가 없습니다.<br>필터를 바꿔 보세요.</div>`; return; }
+  $('#bidList').innerHTML = rows.map(({b,j})=>{
+    const dd = dday(b.deadline), vl = verdictLine(b,j);
+    const regionTag = j.reg.label;
+    const gClosed = j.gate && j.gate.closed.length;
+    return `<article class="bid${gClosed?' gclosed':''}" data-no="${b.no}" tabindex="0" role="button" aria-label="${esc(b.title)} 상세">
+      <div class="row1">
+        <span class="badge ${j.badge}">${{g:'🟢',y:'🟡',o:'🟠',r:'🔴'}[j.badge]} ${gClosed?'⛔ 선행 마감 종료':j.label}</span>
+        <span class="fact">${esc(b.category)}</span>
+        <span class="dday ${dd.cls}">${dd.t}</span>
+      </div>
+      <h3>${esc(b.title)}</h3>
+      ${gClosed ? `<div class="recbox none"><div class="rk">⛔ 선행 마감 종료</div><div class="rv">${j.gate.closed.map(g=>gateShort(g)+' '+fmtDeadline(g.at)).join(' · ')} 마감</div><div class="rs">투찰 마감이 남아 있어도 참가 접수가 끝나 투찰할 수 없습니다. 카드를 열면 전체 일정이 나옵니다.</div></div>` : recCard(b)}
+      ${gClosed ? '' : `<div class="gates">${gateChips(b,j)}</div>`}
+      <div class="org"><span>${esc(b.org)}</span><span class="dot"></span>${bidNoLink(b)}</div>
+      <div class="facts">
+        ${b.source==='auto'?'<span class="fact" title="매일 자동 수집된 공고 — 공고 원문 확인 권장">🔄 자동 수집</span>':''}
+        <span class="fact">${b.rate==null?'예산':'기초'} <b>${shortWon(b.base)}</b>${b.baseDerived?'*':''}</span>
+        <span class="fact">마감 <b>${fmtDeadline(b.deadline)}</b></span>
+        <span class="fact${j.reg.ok?'':' warn'}">${esc(regionTag)}</span>
+      </div>
+      <div class="codes">${cardCodes(b)}</div>
+      <div class="verdict"><span class="vico">${vl.ico}</span><span>${esc(vl.txt)}</span></div>
+    </article>`;
+  }).join('');
+}
+
+/* ================= 상세 시트 ================= */
+let lastFocus = null;
+function openSheet(no){
+  const b = DATA.bids.find(x=>x.no===no); if(!b) return;
+  const j = judge(b);
+  lastFocus = document.activeElement;
+  const gClosed = j.gate && j.gate.closed.length;
+  $('#sheetHead').innerHTML = `
+    <div style="min-width:0">
+      <div class="row1" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <span class="badge ${j.badge}">${{g:'🟢',y:'🟡',o:'🟠',r:'🔴'}[j.badge]} ${gClosed?'⛔ 선행 마감 종료':j.label}</span>
+        <span class="fact">${esc(b.category)}</span>
+        <span class="dday ${dday(b.deadline).cls}">${dday(b.deadline).t}</span>
+      </div>
+      <h2 id="sheetTitle">${esc(b.title)}</h2>
+      <p>${esc(b.org)} · ${bidNoLink(b)} · <b>투찰 마감 ${fmtDeadline(b.deadline)}</b></p>
+    </div>
+    <button class="x" data-close aria-label="닫기">✕</button>`;
+  $('#sheetBody').innerHTML = sheetBody(b, j);
+  $('#sheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  bindSheetCalc(b);
+  $('#sheet .panel').scrollTop = 0;
+  $('#sheetBody').scrollTop = 0;
+}
+function closeSheet(){
+  $('#sheet').classList.remove('open');
+  document.body.style.overflow = '';
+  if(lastFocus && lastFocus.focus) lastFocus.focus();
+}
+function groupRows(gs, bestG){
+  const rel = gs.filter(g=>g.solo || g.feasible || g.gap);
+  const show = rel.length ? rel.slice(0,6) : gs.slice(0,4);
+  const rest = gs.length - show.length;
+  return `<table class="grptable"><thead><tr><th class="gt">조합</th><th>요구 업종</th><th style="width:78px">하우재</th></tr></thead><tbody>
+  ${show.map(g=>`<tr${g.g===bestG?' style="background:#f7faff"':''}>
+     <td class="gt">${g.g}${g.g===bestG?'<div style="font-size:9px;color:#1d3b7a;font-weight:800">추천</div>':''}</td>
+     <td>${g.codes.length?g.codes.map(c=>`<span class="cd ${HC.has(c)?'ok':(H.pending.includes(c)?'no':'')}">${c}</span> ${esc(codeName(c))}`).join('<br>'):'<b style="color:#0b8a4b">업종제한 없음</b> — 공고문의 면허·실적 문구 확인'}</td>
+     <td>${g.solo?'<b style="color:#0b8a4b">충족</b>':(g.pend.length?'<span style="color:#b42318">1169 미등록</span>':g.noHave?'<span style="color:#b42318">없음</span>':'<span style="color:#a15c00">일부</span>')}</td>
+   </tr>`).join('')}
+  </tbody></table>
+  ${rest>0?`<div class="note" style="margin-top:6px">그 외 ${rest}개 업종 조합은 하우재 보유·협정 조합과 맞지 않아 표시하지 않았습니다.</div>`:''}`;
+}
+function partnerCard(p, rank, missing){
+  const need = missing.filter(c=>p.codes.includes(c));
+  const other = p.codes.filter(c=>!need.includes(c));
+  return `<div class="pcard ${rank===1?'top':''}">
+    <div class="ph">
+      <span class="rk">${rank}순위</span>
+      <span class="nm">${esc(p.name)}</span>
+      <span class="tag ${p.grade==='기존거래'?'g':''}">${esc(p.grade)}</span>
+      ${p.staff_n?`<span class="tag">${p.staff_n}명</span>`:''}
+    </div>
+    <div class="codes">${need.map(c=>`<span class="cd ok">${c}</span>`).join('')}${other.slice(0,6).map(c=>`<span class="cd">${c}</span>`).join('')}${other.length>6?`<span class="cd">+${other.length-6}</span>`:''}</div>
+    <div class="meta">
+      <b>${esc(p.ceo)}</b> 대표 · 담당 <b>${esc(p.manager)}</b><br>
+      ${esc(p.area)}${p.staff_n?` · 직원 ${p.staff_n}명`:''}${p.email?`<br>${esc(p.email)}`:''}
+    </div>
+    <div class="meta">${p.note ? esc(p.note) : ''}</div>
+    <div class="act">
+      ${p.tel?`<button class="btn primary" data-copy="${esc(p.tel)}" data-label="전화번호">📞 ${esc(p.tel)}</button>`:''}
+      ${p.mobile?`<button class="btn" data-copy="${esc(p.mobile)}" data-label="휴대폰">📱 ${esc(p.mobile)}</button>`:''}
+      ${p.email?`<button class="btn ghost" data-copy="${esc(p.email)}" data-label="이메일">✉️ 메일 복사</button>`:''}
+    </div>
+    <div class="meta" style="margin-top:6px;color:#98a2b3">${esc(p.order||'')}</div>
+  </div>`;
+}
+function sheetBody(b, j){
+  const dd = dday(b.deadline);
+  const gi = j.gate || gateInfo(b, j.kind);
+  const regGate = (b.sched||[]).find(g=>g.k==='reg') || (b.sched||[]).find(g=>g.k==='participate');
+  const jvGate = (b.sched||[]).find(g=>g.k==='jv');
+  const hardReasons = j.reasons.concat(j.cautions);
+  let accordHtml = '';
+  if(b.force){
+    accordHtml = `<div class="verdictbox r"><div class="big">⚠ 참여 조건 확인 — ${esc(b.forceLabel||'비추천')}</div>
+      <ul><li>${esc(b.hold||'공고 조건상 하우재가 참여하기 어렵습니다.')}</li>
+      <li>업종·자격 표는 아래 2번 항목에 그대로 두었으니, 공고문 원문과 대조해 판단하세요.</li></ul></div>`;
+  } else if(!j.reg.ok){
+    accordHtml = `<div class="verdictbox r"><div class="big">📍 지역제한으로 참여 불가</div>
+      <ul><li>지역제한: <b>${esc(j.reg.label)}</b></li>
+      <li>${j.kind==='solo' ? '업종은 충족하지만, 주된 영업소 소재지 요건에서 탈락합니다.' : '업종을 채워도 지역 요건에서 탈락합니다.'}</li>
+      <li>전국 공고(지역제한 없음)로 같은 발주처 공고가 나오면 다시 검토하세요.</li></ul></div>`;
+  } else if((b.jv||'').includes('불허') && j.kind === 'gap'){
+    accordHtml = `<div class="verdictbox r"><div class="big">⚠️ 협정으로도 채울 수 없음</div>
+      <ul><li>부족 업종: <b>${esc(j.plan.group.missing.join('·'))}</b></li>
+      <li>공고가 <b>공동수급을 불허</b>해 다른 업체와 조합할 수 없습니다.</li>
+      <li>시트에 해당 업종 보유 업체가 있어도 이 공고에는 소용이 없습니다.</li></ul></div>`;
+  } else if(j.kind === 'solo'){
+    accordHtml = `<div class="verdictbox g" style="background:#fff"><div class="big">✅ 협정 없이 단독 참가</div>
+      <ul><li>요구 업종 ${j.plan.group.codes.join('·')} 모두 하우재 보유</li>
+      <li>${(b.jv||'').includes('불허')?'공동수급 불허 공고 — 단독이 유일한 방법':'공동수급 허용이지만 단독으로 충분'}</li></ul></div>`;
+  } else if(j.kind === 'accord' || j.kind === 'orange'){
+    const g = j.plan.group;
+    accordHtml = `<div class="note" style="margin-bottom:9px">요구 조합 <b>${g.codes.map(c=>c+' '+codeName(c)).join(' + ')}</b> 중
+      하우재 보유 <b>${g.have.join('·')||'없음'}</b> · <b style="color:#b42318">부족 ${g.missing.join('·')}</b></div>
+      ${g.missing.includes('1489')?`<div class="warnbox" style="margin-bottom:9px">1489는 <b>건창기술단이 보유하지 않습니다.</b> 1489만 있으면 되는 공고는 나비환경설비(기존거래)가 가장 빠르고, 1106·3572까지 함께 필요하면 국제엔지니어링·씨엔아이 또는 건창 조합이 맞습니다.</div>`:''}
+      ${j.plan.options.map((o,i)=>`<div style="margin-bottom:4px;font-size:11px;color:#667085">조합 ${o.group.g} 기준 · ${o.partners.length}개사로 충족</div>` + o.partners.map((p,k)=>partnerCard(p, i+1, o.missing)).join('')).join('')}`;
+  } else if(j.kind === 'gap'){
+    const missSet = [...new Set(j.gs.filter(g=>g.gap).flatMap(g=>g.missing))];
+    const miss = missSet.join('·');
+    accordHtml = `<div class="warnbox"><b>${miss} 보유 협정사가 시트에 없습니다.</b><br>
+      나라장터 → 입찰정보 → 업체검색(업종·지역) 또는 조달업체정보에서 해당 업종 등록업체를 찾아 시트에 추가하세요.
+      ${miss.includes('3584')||miss.includes('1352')?' 조경(3584·1352)은 조경설계 엔지니어링사·기술사사무소로 문의합니다.':''}
+      ${miss.includes('3583')||miss.includes('1351')?' 도시계획(3583·1351)은 도시계획 엔지니어링사로 문의합니다.':''}
+      ${miss.includes('4968')||miss.includes('4966')||miss.includes('4967')?' 건설엔지니어링(4966~4969)은 종합·일반 건설엔지니어링사로 문의합니다.':''}</div>`;
+  } else {
+    const missAll = [...new Set(j.gs.flatMap(g=>g.codes))];
+    accordHtml = `<div class="verdictbox r"><div class="big">⚠️ 하우재 업종으로 참여 불가</div>
+      <ul>
+        <li>요구 업종: ${missAll.map(c=>`<b>${c}</b> ${esc(codeName(c))}`).join(', ')}</li>
+        <li>보유 업종(4817·4442)이 요구 조합에 포함되지 않아 <b>대표사가 될 수 없습니다.</b></li>
+        <li>파트너가 대표사로 나서고 하우재가 구성사로 들어가는 구조만 가능하지만, 우리 몫 업종이 없어 실익이 낮습니다.</li>
+      </ul></div>`;
+  }
+
+  return `
+  ${recSheet(b)}
+  <div class="grid">
+    <div class="kv"><div class="k">기초금액${b.baseDerived?' *':''}</div><div class="v">${won(b.base)}</div><div class="s">${b.baseDerived?'추정가격 × 1.1 산출':'공고 기초금액'}</div></div>
+    <div class="kv"><div class="k">추정가격</div><div class="v">${won(b.est)}</div><div class="s">부가세 제외</div></div>
+    <div class="kv"><div class="k">낙찰하한율</div><div class="v">${b.rate!=null?b.rate+'%':'-'}</div><div class="s">${esc(b.method||'')}</div></div>
+    <div class="kv"><div class="k">입찰 마감</div><div class="v">${fmtDeadline(b.deadline)}</div><div class="s">${dd.t}</div></div>
+    <div class="kv"><div class="k">참가등록 마감</div><div class="v" style="font-size:12px">${regGate && regGate.at ? fmtDeadline(regGate.at) : '공고서 참조'}</div><div class="s">${regGate ? (schedState(regGate).t==='지남' ? '지남 — 참여 불가' : schedState(regGate).t) : '별도 등록 없음'}</div></div>
+    <div class="kv"><div class="k">다음 선행 마감</div><div class="v" style="font-size:12px">${gi.closed.length ? '이미 지남' : (gi.next ? gateShort(gi.next) + ' ' + fmtDeadline(gi.next.at) : '없음')}</div><div class="s">${gi.closed.length ? '투찰해도 참여 불가' : (gi.next ? ddayOf(gi.next.at).t : '별도 선행 마감 없음')}</div></div>
+    <div class="kv"><div class="k">지역제한</div><div class="v" style="font-size:12px">${esc(j.reg.label)}</div><div class="s">${j.reg.far?'수도권 밖':'참여 가능'}</div></div>
+    <div class="kv"><div class="k">공동수급</div><div class="v" style="font-size:12px">${esc(b.jv||'-')}</div><div class="s">${esc(b.contract||'')}</div></div>
+    <div class="kv"><div class="k">하우재 적합도</div><div class="v">${j.score} / 100</div><div class="s">규모·거리·조건 반영</div></div>
+  </div>
+
+  <div class="sec">
+    <h4><span class="n">1</span>판정</h4>
+    <div class="verdictbox ${j.badge}">
+      <div class="big">${{g:'🟢',y:'🟡',o:'🟠',r:'🔴'}[j.badge]} ${j.label}</div>
+      ${hardReasons.length?`<ul>${hardReasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:'<ul><li>특이 리스크 없음</li></ul>'}
+    </div>
+  </div>
+
+  <div class="sec">
+    <h4><span class="n">2</span>전체 진행 일정 — 선행 마감 먼저 보기</h4>
+    ${schedSection(b, j)}
+  </div>
+
+  <div class="sec">
+    <h4><span class="n">3</span>요구 업종 (${esc(b.groupSource)})</h4>
+    ${groupRows(j.gs, j.plan && j.plan.group ? j.plan.group.g : '')}
+    ${b.note?`<div class="note" style="margin-top:8px">${esc(b.note)}</div>`:''}
+    <div class="note" style="margin-top:8px">같은 알파벳(A·B·C…)은 <b>그 조합을 모두 갖춰야</b> 하고, 조합이 여러 개면 <b>그중 하나만</b> 충족하면 됩니다.</div>
+  </div>
+
+  <div class="sec">
+    <h4><span class="n">4</span>어디와 협정해야 하나</h4>
+    ${accordHtml}
+  </div>
+
+  <div class="sec">
+    <h4><span class="n">5</span>협정 진행 체크리스트</h4>
+    <ul class="check">
+      <li><span class="sn">1</span><span><b>전화 합의</b> — 자리·의향·분담비율. 나라장터 선입력 금지</span></li>
+      <li><span class="sn">2</span><span><b>협정서 작성·공개</b> — 분담이행, 사업자번호 조회, 비율 합계 100%</span></li>
+      <li><span class="sn">3</span><span><b>구성사 승인</b> 전원 확인 (가장 자주 지연)</span></li>
+      <li><span class="sn">4</span><span><b>최종제출 → 입찰서 제출</b>, 진행상태 ‘최종제출’ 확인</span></li>
+    </ul>
+    <div class="note" style="margin-top:8px">${needsAccord(b, j.kind)
+      ? `목표: <b>${b.deadline?fmtDeadline(b.deadline):''} 입찰 마감</b> 전, 협정은 <b>${jvGate && jvGate.at ? fmtDeadline(jvGate.at) : '공고서의 협정 제출기한'}</b>까지.${jvGate && jvGate.at ? ' (나라장터 공고상 공동수급협정서 제출 마감)' : ' 나라장터에 기한이 없거나 수기 제출 — 공고문을 먼저 확인하세요.'}`
+      : `이 공고는 하우재 업종으로 <b>단독 참여</b>가 가능해 공동수급협정서 제출이 필요하지 않습니다. 입찰참가자격 등록과 투찰 마감만 지키면 됩니다.`}</div>
+  </div>
+
+  <div class="sec">
+    <h4><span class="n">6</span>투찰가 미리 계산</h4>
+    <div class="calcbox">
+      <div class="inrow">
+        <div class="fld"><label>기초금액</label><input id="scBase" type="number" value="${b.base||0}" step="1000"></div>
+        <div class="fld"><label>하한율(%)</label><input id="scFloor" type="number" value="${b.rate!=null?b.rate:87.745}" step="0.001"></div>
+      </div>
+      <div class="inrow" style="margin-top:8px">
+        <div class="fld"><label>사정률(%)</label><input id="scRate" type="number" value="100.25" step="0.01"></div>
+        <div class="fld"><label>A값</label><input id="scA" type="number" value="0" step="1000"></div>
+      </div>
+      <div class="calcres" id="scOut"></div>
+    </div>
+    <div class="note" style="margin-top:8px">실제 투찰 전 공고문의 예가범위·A값·적격심사 기준을 확인하세요. 계산 결과는 본인 판단용입니다.</div>
+  </div>
+
+  <div class="sec">
+    <h4><span class="n">7</span>원문·첨부파일</h4>
+    <div class="act" style="display:flex;gap:6px;flex-wrap:wrap">
+      <a class="btn primary" href="${g2bHref(b)}" target="_blank" rel="noopener noreferrer">나라장터 공고 원문·첨부 보기 ↗</a>
+      <a class="btn" href="${b.link}" target="_blank" rel="noopener noreferrer">공공일감 요약·첨부 바로보기 ↗</a>
+      <button class="btn ghost" data-copy="${b.no}" data-label="공고번호">공고번호 복사</button>
+    </div>
+    <div class="note" style="margin-top:8px">공고번호를 누르면 나라장터 공고 상세(공고문·과업내용서 등 첨부파일 목록)가 새 창으로 열립니다.</div>
+  </div>`;
+}
+function bindSheetCalc(b){
+  const calc = ()=>{
+    const base = +$('#scBase').value || 0, floor = (+$('#scFloor').value||0)/100, rate = (+$('#scRate').value||0)/100, A = +$('#scA').value||0;
+    const ep = base * rate;
+    const low = (ep - A) * floor + A;
+    const rec = Math.round((ep - A) * floor + A + base * REC_SAFE);
+    $('#scOut').innerHTML = `
+      <div class="c"><div class="k">예정가격</div><div class="v">${shortWon(ep)}</div></div>
+      <div class="c"><div class="k">낙찰하한금액</div><div class="v">${shortWon(low)}</div></div>
+      <div class="c"><div class="k">권고 투찰가</div><div class="v" style="color:#1d3b7a">${won(rec)}</div></div>
+      <div class="c"><div class="k">하한 여유</div><div class="v" style="font-size:12px">+${won(rec-low)}</div></div>`;
+  };
+  ['#scBase','#scFloor','#scRate','#scA'].forEach(id=>{ const el=$(id); if(el) el.addEventListener('input', calc); });
+  calc();
+}
+
+/* ================= 협정사 디렉토리 ================= */
+const PFILTERS = [
+  {k:'all', t:'전체'}, {k:'1489', t:'1489 전문소방'}, {k:'1490', t:'1490·1491 일반소방'},
+  {k:'1106', t:'1106 전기설계'}, {k:'1108', t:'1108·1109 전기감리'}, {k:'3572', t:'3572·1320 통신'},
+  {k:'3591', t:'3591 설비'}, {k:'1169', t:'1169 학술'}
+];
+$('#pFilters').innerHTML = PFILTERS.map(f=>`<button class="fchip${f.k==='all'?' on':''}" data-pf="${f.k}">${f.t}</button>`).join('');
+function partnerMatch(p){
+  const q = state.pQuery.trim().toLowerCase();
+  if(state.pFilter !== 'all'){
+    const map = {'1489':['1489'],'1490':['1490','1491'],'1106':['1106'],'1108':['1108','1109'],'3572':['3572','1320'],'3591':['3591'],'1169':['1169']};
+    if(!map[state.pFilter].some(c=>p.codes.includes(c))) return false;
+  }
+  if(!q) return true;
+  return [p.name,p.ceo,p.manager,p.area,p.note,p.codes.join(' '),p.grade].join(' ').toLowerCase().includes(q);
+}
+function renderPartners(){
+  const list = PC.filter(partnerMatch);
+  $('#partnerList').innerHTML = list.length ? list.map(p=>`
+    <article class="pdir">
+      <div class="top">
+        <h3>${esc(p.name)}</h3>
+        <span class="grade ${p.grade==='기존거래'?'g':(p.grade.startsWith('참고')?'o':'')}">${esc(p.grade)}</span>
+      </div>
+      <div class="codes">${p.codes.map(c=>`<span class="cd ok" title="${esc(codeName(c))}">${c}</span>`).join('')||'<span class="cd">업종코드 없음(타분야)</span>'}</div>
+      <div class="meta"><b>${esc(p.ceo)}</b> 대표 · 담당 <b>${esc(p.manager)}</b>${p.staff_n?` · 직원 ${p.staff_n}명`:''}<br>${esc(p.area)}${p.email?`<br>${esc(p.email)}`:''}</div>
+      ${p.note?`<div class="note">${esc(p.note)}</div>`:''}
+      <div class="act">
+        ${p.tel?`<button class="btn primary" data-copy="${esc(p.tel)}" data-label="전화번호">📞 ${esc(p.tel)}</button>`:''}
+        ${p.mobile?`<button class="btn" data-copy="${esc(p.mobile)}" data-label="휴대폰">📱 ${esc(p.mobile)}</button>`:''}
+        ${p.email?`<button class="btn ghost" data-copy="${esc(p.email)}" data-label="이메일">✉️ 메일 복사</button>`:''}
+      </div>
+    </div>`).join('') : `<div class="empty">검색 결과가 없습니다.</div>`;
+
+  // 시트에 없는 업종
+  const held = new Set(HC); PC.forEach(p=>p.codes.forEach(c=>held.add(c)));
+  const gap = {};
+  DATA.bids.forEach(b=>(b.groups||[]).forEach(g=>g.codes.forEach(c=>{
+    if(!held.has(c)){ (gap[c] = gap[c] || []).push(b.title); }
+  })));
+  const keys = Object.keys(gap).sort((a,b)=>gap[b].length-gap[a].length);
+  $('#gapBox').innerHTML = keys.length ? `<div class="gapbox">
+    <h3>🔎 시트에 없는 업종 — 협정사 발굴 필요</h3>
+    ${keys.map(c=>`<div class="gi"><code>${c}</code><span><b>${esc(codeName(c))}</b> · 관련 공고 ${gap[c].length}건<br><span class="mini">${esc(gap[c][0])}${gap[c].length>1?' 외':''}</span></span></div>`).join('')}
+    <div class="mini" style="margin-top:8px">이 업종들은 현재 협정사 시트(2026-11-20)에 등록된 곳이 없어 자동 매칭되지 않습니다.</div>
+  </div>` : '';
+}
+
+/* ================= 계산기 ================= */
+function calcMain(){
+  const base = +$('#cBase').value||0, A = +$('#cA').value||0;
+  const floor = (+$('#cFloor').value||0)/100, rmin = (+$('#cRateMin').value||100)/100, rmax = (+$('#cRateMax').value||100)/100;
+  const epMin = base*rmin, epMax = base*rmax;
+  const lowMin = (epMin-A)*floor+A, lowMax = (epMax-A)*floor+A;
+  const recMin = Math.round((epMin-A)*floor+A + base*REC_SAFE);
+  const recMax = Math.round((epMax-A)*floor+A + base*REC_SAFE);
+  $('#calcOut').innerHTML = `
+    <div class="out"><div class="k">낙찰하한금액 (${(rmin*100).toFixed(2)}%)</div><div class="v">${won(lowMin)}</div></div>
+    <div class="out"><div class="k">낙찰하한금액 (${(rmax*100).toFixed(2)}%)</div><div class="v">${won(lowMax)}</div></div>
+    <div class="out hl"><div class="k">권고 투찰가 (하한)</div><div class="v">${won(recMin)}</div></div>
+    <div class="out hl"><div class="k">권고 투찰가 (상한)</div><div class="v">${won(recMax)}</div></div>`;
+  const rows = [];
+  for(let r=99.5; r<=101.01; r+=0.1){
+    const ep = base*r/100, low = (ep-A)*floor+A, rec = Math.round((ep-A)*floor+A + base*REC_SAFE);
+    rows.push({r:+r.toFixed(2), ep, low, rec});
+  }
+  const best = rows.reduce((a,b)=> Math.abs(b.r-Math.round((rmin+rmax)/2*100)/100) < Math.abs(a.r-Math.round((rmin+rmax)/2*100)/100) ? b : a, rows[0]);
+  $('#calcTable').querySelector('tbody').innerHTML = rows.map(x=>`
+    <tr class="${x.r===best.r?'best':''}">
+      <td>${x.r.toFixed(1)}%</td><td>${won(x.ep)}</td><td>${won(x.low)}</td><td>${won(x.rec)}</td>
+      <td style="color:${(x.r>=rmin*100-0.001 && x.r<=rmax*100+0.001)?'#1d3b7a':'#98a2b3'};font-weight:${(x.r>=rmin*100-0.001 && x.r<=rmax*100+0.001)?'800':'400'}">${(x.r>=rmin*100-0.001 && x.r<=rmax*100+0.001)?'권장':'—'}</td>
+    </tr>`).join('');
+  $('#calcWarn').innerHTML = base? '' : `<div class="warnbox" style="margin-top:8px">기초금액을 입력하세요.</div>`;
+  renderRecBig(base, floor*100, A);
+}
+
+/* 투찰가 탭 맨 위 — 추천 입찰가격 1개 크게 */
+let selBid = null;
+function renderRecBig(base, ratePct, A){
+  const box = $('#recBig');
+  if(!base || !ratePct){ box.innerHTML = `<div class="note">기초금액과 낙찰하한율을 입력하면 추천 입찰가격이 여기에 크게 표시됩니다.</div>`; return; }
+  const ep = base*REC_RATE/100;
+  const low = (ep-A)*ratePct/100 + A;
+  const rec = Math.round(low + base*REC_SAFE);
+  const b = selBid;
+  box.innerHTML = `<div class="bigrec">
+    <div class="k">${b?esc(b.org)+' · '+esc(b.no)+' — ':''}추천 입찰가격 (원 단위)</div>
+    <div class="v">${won(rec)}</div>
+    <div class="s">기초 ${won(base)} × 사정률 100.25% = 예상 예정가격 ${won(ep)} → 낙찰하한금액 ${won(low)} → + 안전마진 ${won(Math.round(base*REC_SAFE))} = <b>${won(rec)}</b> · 투찰률 ${(rec/base*100).toFixed(4)}%</div>
+    <div class="row"><span class="pill">낙찰하한율 ${ratePct}%</span><span class="pill">A값 ${won(A)}</span>${b?`<span class="pill">${esc(b.method)}</span><span class="pill">마감 ${fmtDeadline(b.deadline)}</span>`:''}${b&&b.hold?`<span class="pill" style="background:rgba(255,120,80,.22)">참여 제약 있음</span>`:''}</div>
+    ${b&&b.hold?`<div class="s" style="margin-top:8px;color:#ffd9c7">⚠ ${esc(b.hold)}</div>`:''}
+  </div>`;
+}
+
+/* ================= 이벤트 ================= */
+document.addEventListener('click', e=>{
+  const cp = e.target.closest('[data-copy]');
+  if(cp){ copy(cp.dataset.copy, cp.dataset.label); return; }
+  if(e.target.closest('[data-close]')){ closeSheet(); return; }
+  if(e.target.closest('a')) return;   // 공고 원문 링크는 새 창으로 열고 상세 시트는 열지 않음
+  const card = e.target.closest('.bid');
+  if(card){ openSheet(card.dataset.no); return; }
+});
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape') closeSheet();
+  if((e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.classList.contains('bid')){
+    e.preventDefault(); openSheet(document.activeElement.dataset.no);
+  }
+});
+$('#filters').addEventListener('click', e=>{
+  const b = e.target.closest('[data-f]'); if(!b) return;
+  state.filter = b.dataset.f;
+  $$('#filters .fchip').forEach(x=>x.classList.toggle('on', x===b));
+  renderBids();
+});
+$('#sort').addEventListener('change', e=>{ state.sort = e.target.value; renderBids(); });
+$('#pFilters').addEventListener('click', e=>{
+  const b = e.target.closest('[data-pf]'); if(!b) return;
+  state.pFilter = b.dataset.pf;
+  $$('#pFilters .fchip').forEach(x=>x.classList.toggle('on', x===b));
+  renderPartners();
+});
+$('#pSearch').addEventListener('input', e=>{ state.pQuery = e.target.value; renderPartners(); });
+$$('.tab').forEach(t=>t.addEventListener('click', ()=>{
+  const k = t.dataset.tab;
+  $$('.tab').forEach(x=>x.classList.toggle('on', x===t));
+  ['bids','partners','calc','guide'].forEach(name=>{
+    const el = $('#tab-'+name); if(el) el.hidden = (name !== k);
+  });
+  state.tab = k;
+  window.scrollTo({top:0, behavior:'smooth'});
+  if(k === 'calc') calcMain();
+  if(k === 'partners') $('#gapBox').scrollTop = 0;
+}));
+$('#btnGuide').addEventListener('click', ()=> $$('.tab').find(t=>t.dataset.tab==='guide').click());
+['cBase','cA','cFloor','cRateMin','cRateMax'].forEach(id=>{ const el=$('#'+id); if(el) el.addEventListener('input', ()=>{ if(id!=='cRateMin'&&id!=='cRateMax') selBid=null; calcMain(); }); });
+
+/* 오늘 진행 중 공고에서 불러오기 */
+const PRICE_BIDS = DATA.bids.filter(b=>recOf(b));
+$('#cBid').innerHTML = `<option value="">— 직접 입력 —</option>` +
+  PRICE_BIDS.map(b=>`<option value="${b.no}">${esc(b.title.replace(/^\[(긴급|재공고)\]\s*/,''))}</option>`).join('');
+function fillFromBid(no){
+  selBid = DATA.bids.find(x=>x.no===no) || null;
+  if(!selBid){ renderRecBig(+$('#cBase').value||0, +$('#cFloor').value||0, +$('#cA').value||0); return; }
+  const b = selBid, r = recOf(b);
+  if(!r) return;
+  $('#cBase').value = b.base;
+  $('#cFloor').value = b.rate;
+  $('#cA').value = 0;
+  $('#cRateMin').value = 100.1;
+  $('#cRateMax').value = 100.4;
+  calcMain();
+}
+$('#cBid').addEventListener('change', e=>fillFromBid(e.target.value));
+
+// 실시간 연동(선택)
+const KEY_STORE = 'howjae_g2b_key';
+try{ const k = localStorage.getItem(KEY_STORE); if(k) $('#apiKey').value = k; }catch(e){}
+$('#btnSaveKey').addEventListener('click', ()=>{
+  const v = $('#apiKey').value.trim();
+  try{ localStorage.setItem(KEY_STORE, v); toast(v?'키를 저장했습니다':'저장할 키가 없습니다'); }catch(e){ toast('저장 차단됨(브라우저 설정)'); }
+});
+$('#btnClearKey').addEventListener('click', ()=>{
+  try{ localStorage.removeItem(KEY_STORE); $('#apiKey').value=''; toast('키를 삭제했습니다'); }catch(e){}
+  $('#liveOut').innerHTML = '';
+});
+$('#btnLive').addEventListener('click', async ()=>{
+  const key = $('#apiKey').value.trim();
+  const out = $('#liveOut');
+  if(!key){ out.innerHTML = `<div class="warnbox">인증키를 먼저 저장하세요. 공공데이터포털 → 조달청 ‘나라장터 입찰공고정보서비스’ 활용신청 후 일반 인증키(Encoding)를 복사합니다.</div>`; return; }
+  out.innerHTML = `<div class="note">조회 중…</div>`;
+  const end = new Date(); const start = new Date(Date.now()-3*864e5);
+  const fmt = d => d.toISOString().slice(0,10).replace(/-/g,'');
+  const url = `https://apis.data.go.kr/1230000/ad/BidPublicInfoService/getBidPblancListInfoServc?serviceKey=${encodeURIComponent(key)}&numOfRows=20&pageNo=1&inqryDiv=1&inqryBgnDt=${fmt(start)}0000&inqryEndDt=${fmt(end)}2359&type=json`;
+  try{
+    const r = await fetch(url);
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const items = (j.response && j.response.body && j.response.body.items && j.response.body.items.item) || [];
+    if(!items.length){ out.innerHTML = `<div class="note">응답은 왔지만 항목이 없습니다. 인증키 승인 상태·트래픽 한도를 확인하세요.</div>`; return; }
+    out.innerHTML = `<div class="note"><b>${items.length}건</b>을 받았습니다. 이 앱의 판정에는 반영되지 않습니다(업종 조합은 공고문 확인 필요).</div>
+      <div class="list" style="margin-top:8px">${items.slice(0,6).map(it=>`<div class="pcard"><div class="nm">${esc(it.bidNtceNm||'')}</div><div class="meta">${esc(it.dminsttNm||it.ntceInsttNm||'')} · ${esc(it.bidNtceNo||'')} · ${esc(it.bidClseDt||'')}</div></div>`).join('')}</div>`;
+  }catch(err){
+    out.innerHTML = `<div class="warnbox"><b>브라우저에서 직접 호출이 막혔습니다.</b> (${esc(err.message)})<br>
+      공공데이터포털은 CORS를 열지 않아 정적 페이지에서 바로 호출되지 않습니다. 이 경우 GitHub Actions가 키를 secret으로 받아 하루 몇 번 수집하고, 결과 JSON을 이 저장소에 커밋하는 방식이 안전합니다. 키를 서버측에 두지 않는 현재 구조에서는 화면 내 실시간 조회가 제한됩니다.</div>`;
+  }
+});
+
+/* ================= 시작 ================= */
+renderBids();
+renderPartners();
+calcMain();
+}
+
+/* ================= 데이터 로딩 ================= */
+/* 1) ./data.json (매일 07:00 KST 자동 갱신) → 2) 실패 시 내장 스냅샷(DATA_FALLBACK) */
+(async function(){
+  let data = DATA_FALLBACK, from = 'snapshot';
+  try{
+    const res = await fetch('./data.json?v=' + Date.now(), {cache:'no-store'});
+    if(res.ok){
+      const j = await res.json();
+      if(j && Array.isArray(j.bids) && j.bids.length){
+        if(!j.partners || !j.partners.length) j.partners = DATA_FALLBACK.partners;
+        if(!j.codeNames || !Object.keys(j.codeNames).length) j.codeNames = DATA_FALLBACK.codeNames;
+        if(!j.howjae) j.howjae = DATA_FALLBACK.howjae;
+        j.meta = j.meta || DATA_FALLBACK.meta;
+        data = j; from = 'data.json';
+      }
+    }
+  }catch(e){ /* 오프라인·JSON 오류 → 내장 스냅샷으로 그린다 */ }
+  try{
+    BIDLAB_INIT(data);
+  }catch(e){
+    if(from === 'data.json'){ BIDLAB_INIT(DATA_FALLBACK); }
+    else { throw e; }
+  }
+  document.documentElement.dataset.bidsource = from;
+})();
+</script>
+</body>
+</html>
