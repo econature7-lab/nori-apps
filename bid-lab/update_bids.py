@@ -607,6 +607,11 @@ def main() -> int:
             remote_added += 1
         log(f"  + 신규 {nid} {bid['title'][:34]} · {bid['deadline']}")
 
+    # 안전장치: 소스가 비었거나 결과가 지나치게 줄면 이번 실행은 쓰지 않는다
+    if not new_bids and not detail_cache:
+        log("[bid-lab] 소스 응답 없음 — 이번 실행은 건너뜁니다(파일 유지)")
+        return 1
+
     # 3) 끝난 공고 정리(아카이브) ---------------------------------------
     keep, pruned = [], []
     for b in old_bids + new_bids:
@@ -618,6 +623,10 @@ def main() -> int:
             pruned.append(b)
         else:
             keep.append(b)
+
+    if len(keep) < 5:
+        log(f"[bid-lab] 결과가 {len(keep)}건뿐입니다 — 이상 징후로 보고 이번 실행은 쓰지 않습니다")
+        return 1
 
     if len(keep) > MAX_TOTAL_BIDS:
         keep.sort(key=lambda b: parse_dt(b.get("deadline")) or now)
