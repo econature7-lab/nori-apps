@@ -1,16 +1,16 @@
 {
  "meta": {
   "asOf": "2026-12-11",
-  "collectedAt": "2026-12-11 23:32 KST",
+  "collectedAt": "2026-12-11 23:36 KST",
   "source": "나라장터 공개 공고·입찰진행정보 — 공공일감(work.00data.kr) 공개 목록/상세에서 자동 수집(유료 API·인증키 미사용) · 진행 일정(PQ심사·공동수급협정서·자격등록·설명회·입찰서·개찰) 포함 · 협정사: 하우재_건축협정사_정리 시트(2026-11-20)",
-  "count": 34,
-  "updatedAt": "2026-12-11 23:32 KST",
+  "count": 28,
+  "updatedAt": "2026-12-11 23:36 KST",
   "updater": "bid-lab/update_bids.py (GitHub Actions, 매일 07:00 KST)",
   "auto": {
-   "newThisRun": 12,
-   "updatedThisRun": 11,
+   "newThisRun": 6,
+   "updatedThisRun": 7,
    "prunedThisRun": 0,
-   "autoBids": 12,
+   "autoBids": 6,
    "scanned": 298,
    "scanCodes": [
     "svc-arch"
@@ -605,7 +605,7 @@
    "title": "김포 잔해보관소 등 시설개선 공사 감리용역",
    "org": "국무조정실 항공철도사고조사위원회",
    "category": "건축감리",
-   "base": 220714000,
+   "base": 217225000,
    "est": 200649091,
    "rate": 89.745,
    "ev": "예비가격 -2% ~ +2%",
@@ -637,9 +637,9 @@
    "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01892286&bidPbancOrd=000",
    "methodKind": "price",
    "rec": {
-    "ep": 221265785,
-    "low": 198574979,
-    "rec": 198619122,
+    "ep": 217768063,
+    "low": 195435948,
+    "rec": 195479393,
     "bidRate": 89.9894
    },
    "baseDerived": false,
@@ -668,14 +668,15 @@
      "label": "개찰",
      "at": "2026-12-16T11:00"
     }
-   ]
+   ],
+   "srcNote": "소스(공공일감) 기초금액 220,714,000원 — 앱 값 217,225,000원과 다릅니다. 추천가는 앱 값(공고문 확인값) 기준입니다. 원문에서 확인하세요."
   },
   {
    "no": "R26BK01877608",
    "title": "고강동 한오아파트 가로주택정비사업 주택건설공사 감리자(건축) 모집 공고",
    "org": "경기도 부천시",
    "category": "주택건설 감리자(건축)",
-   "base": 445699836,
+   "base": 393026219,
    "est": 405181669,
    "rate": 84.95,
    "ev": "예비가격 -3% ~ +3%",
@@ -700,9 +701,9 @@
    "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01877608&bidPbancOrd=000",
    "methodKind": "price",
    "rec": {
-    "ep": 446814086,
-    "low": 379568566,
-    "rec": 379657706,
+    "ep": 394008785,
+    "low": 334710462,
+    "rec": 334789068,
     "bidRate": 85.1824
    },
    "baseDerived": false,
@@ -725,7 +726,8 @@
      "label": "개찰",
      "at": "2026-12-16T14:00"
     }
-   ]
+   ],
+   "srcNote": "소스(공공일감) 기초금액 445,699,836원 — 앱 값 393,026,219원과 다릅니다. 추천가는 앱 값(공고문 확인값) 기준입니다. 원문에서 확인하세요."
   },
   {
    "no": "R26BK01834443",
@@ -1142,7 +1144,7 @@
    "title": "주택건설공사 감리자(건축) 모집 공고[양벌지구 도시개발사업 공동주택 신축공사]",
    "org": "경기도 광주시",
    "category": "주택건설 감리자(건축)",
-   "base": 4501763703,
+   "base": 3969737083,
    "est": 4092512457,
    "rate": 80.45,
    "ev": "예비가격 -3% ~ +3%",
@@ -1169,9 +1171,9 @@
    "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01883912&bidPbancOrd=000",
    "methodKind": "price",
    "rec": {
-    "ep": 4513018112,
-    "low": 3630723071,
-    "rec": 3631623424,
+    "ep": 3979661426,
+    "low": 3201637617,
+    "rec": 3202431564,
     "bidRate": 80.6711
    },
    "baseDerived": false,
@@ -1192,7 +1194,8 @@
      "label": "개찰",
      "at": "2026-12-17T15:00"
     }
-   ]
+   ],
+   "srcNote": "소스(공공일감) 기초금액 4,501,763,703원 — 앱 값 3,969,737,083원과 다릅니다. 추천가는 앱 값(공고문 확인값) 기준입니다. 원문에서 확인하세요."
   },
   {
    "no": "R26BK01828933",
@@ -1271,8 +1274,8 @@
    "title": "주택건설공사 감리자(건축) 모집 입찰(보광연립 소규모재건축사업)",
    "org": "서울특별시 강북구",
    "category": "주택건설 감리자(건축)",
-   "base": 1155215966,
-   "est": 1050196333,
+   "base": 1050196333,
+   "est": 1082676632,
    "rate": 84.95,
    "ev": null,
    "deadline": "2026-12-21T10:00",
@@ -1296,9 +1299,9 @@
    "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01892276&bidPbancOrd=000",
    "methodKind": "price",
    "rec": {
-    "ep": 1158104006,
-    "low": 983809353,
-    "rec": 984040396,
+    "ep": 1052821824,
+    "low": 894372139,
+    "rec": 894582179,
     "bidRate": 85.1824
    },
    "baseDerived": false,
@@ -1321,7 +1324,8 @@
      "label": "개찰",
      "at": "2026-12-21T11:00"
     }
-   ]
+   ],
+   "srcNote": "소스(공공일감) 기초금액 1,155,215,966원 — 앱 값 1,050,196,333원과 다릅니다. 추천가는 앱 값(공고문 확인값) 기준입니다. 원문에서 확인하세요."
   },
   {
    "no": "R26BK01886915",
@@ -1599,7 +1603,7 @@
    "rate": 79.995,
    "ev": "예비가격 -3% ~ +3%",
    "deadline": "2026-12-24T10:00",
-   "regClose": "12/9(수) 11:00 (지남)",
+   "regClose": "12/09(수) 11:00 (지남)",
    "jv": "혼합방식",
    "regions": [],
    "groups": [
@@ -1808,7 +1812,7 @@
    "rate": null,
    "ev": null,
    "deadline": "2027-01-20T18:00",
-   "regClose": "12/9(수) 18:00 (지남)",
+   "regClose": "12/09(수) 18:00 (지남)",
    "jv": "공동이행·분담이행(5인 이내)",
    "regions": [],
    "groups": [
@@ -1880,7 +1884,7 @@
    "rate": null,
    "ev": null,
    "deadline": "2027-01-27T17:00",
-   "regClose": "12/4(금) 17:00 (지남)",
+   "regClose": "12/04(금) 17:00 (지남)",
    "jv": "분담이행",
    "regions": [],
    "groups": [
@@ -2063,50 +2067,7 @@
     }
    ],
    "source": "auto",
-   "autoAddedAt": "2026-12-11 23:32 KST"
-  },
-  {
-   "no": "R26BK01829699",
-   "title": "단양군 가곡면 기초생활거점조성사업 세부설계용역",
-   "org": "한국농어촌공사 충북지역본부",
-   "category": "건축설계(설계공모)",
-   "base": 195065000,
-   "est": 177331818,
-   "rate": null,
-   "ev": null,
-   "deadline": "2026-12-14T17:00",
-   "regClose": "-",
-   "jv": "공동수급불허",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": []
-    }
-   ],
-   "groupSource": "업종제한 없음",
-   "method": "설계공모",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "자동 수집 · 업종제한 없음 · 설계공모",
-   "hold": null,
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01829699",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01829699&bidPbancOrd=000",
-   "methodKind": "no-price",
-   "rec": null,
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "to": "2026-12-14T17:00"
-    }
-   ],
-   "source": "auto",
-   "autoAddedAt": "2026-12-11 23:32 KST"
+   "autoAddedAt": "2026-12-11 23:36 KST"
   },
   {
    "no": "R26BK01759409",
@@ -2156,20 +2117,20 @@
     }
    ],
    "source": "auto",
-   "autoAddedAt": "2026-12-11 23:32 KST"
+   "autoAddedAt": "2026-12-11 23:36 KST"
   },
   {
-   "no": "R26BK01849640",
-   "title": "백두대간 관광권역 관광개발 기본구상 및 타당성조사 용역",
-   "org": "경상북도문화관광공사",
-   "category": "건축설계",
-   "base": 140000000,
-   "est": 127272727,
+   "no": "R26BK01726202",
+   "title": "(가칭)광양시 보훈회관 건립사업 건축설계 용역(공모)",
+   "org": "전남광주통합특별시 광양시",
+   "category": "건축설계(설계공모)",
+   "base": 242330000,
+   "est": 220300000,
    "rate": null,
    "ev": null,
    "deadline": "2026-12-14T18:00",
    "regClose": "-",
-   "jv": "공동수급불허",
+   "jv": "분담이행",
    "regions": [],
    "groups": [
     {
@@ -2178,14 +2139,14 @@
     }
    ],
    "groupSource": "업종제한 없음",
-   "method": "협상에의한계약",
+   "method": "설계공모",
    "contract": "총액계약",
    "pq": false,
-   "note": "자동 수집 · 업종제한 없음 · 협상에의한계약",
+   "note": "자동 수집 · 업종제한 없음 · 설계공모",
    "hold": null,
    "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01849640",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01849640&bidPbancOrd=000",
+   "link": "https://work.00data.kr/projects/R26BK01726202",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01726202&bidPbancOrd=000",
    "methodKind": "no-price",
    "rec": null,
    "baseDerived": false,
@@ -2199,52 +2160,7 @@
     }
    ],
    "source": "auto",
-   "autoAddedAt": "2026-12-11 23:32 KST"
-  },
-  {
-   "no": "R26BK01818056",
-   "title": "HIP 6층 연구공간 재비치 설계용역(건축, 기계설비)",
-   "org": "분당서울대학교병원",
-   "category": "건축설계(설계공모)",
-   "base": 190299600,
-   "est": 172999636,
-   "rate": null,
-   "ev": null,
-   "deadline": "2026-12-15T15:00",
-   "regClose": "-",
-   "jv": "공동수급불허",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": [
-      "4817"
-     ]
-    }
-   ],
-   "groupSource": "나라장터 업종제한",
-   "method": "설계공모",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "자동 수집 · 업종제한 건축사사무소 · 설계공모",
-   "hold": null,
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01818056",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01818056&bidPbancOrd=000",
-   "methodKind": "no-price",
-   "rec": null,
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "to": "2026-12-15T15:00"
-    }
-   ],
-   "source": "auto",
-   "autoAddedAt": "2026-12-11 23:32 KST"
+   "autoAddedAt": "2026-12-11 23:36 KST"
   },
   {
    "no": "R26BK01898139",
@@ -2306,7 +2222,7 @@
     }
    ],
    "source": "auto",
-   "autoAddedAt": "2026-12-11 23:32 KST"
+   "autoAddedAt": "2026-12-11 23:36 KST"
   },
   {
    "no": "R26BK01899114",
@@ -2359,68 +2275,7 @@
     }
    ],
    "source": "auto",
-   "autoAddedAt": "2026-12-11 23:32 KST"
-  },
-  {
-   "no": "R26BK01858308",
-   "title": "신둔면 농촌중심지활성화사업 기본계획 수립 용역",
-   "org": "한국농어촌공사 경기지역본부",
-   "category": "기타연구조사서비스",
-   "base": 330000000,
-   "est": 300000000,
-   "rate": null,
-   "ev": null,
-   "deadline": "2027-01-07T10:00",
-   "regClose": "1/6(수) 18:00",
-   "jv": "분담이행",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": [
-      "1169",
-      "4817"
-     ]
-    }
-   ],
-   "groupSource": "나라장터 업종제한",
-   "method": "협상에의한계약",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "자동 수집 · 업종제한 학술.연구용역,건축사사무소 · 협상에의한계약 · 복수 업종은 공고문 허용업종 표 확인",
-   "hold": null,
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01858308",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01858308&bidPbancOrd=000",
-   "methodKind": "no-price",
-   "rec": null,
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "reg",
-     "label": "입찰참가자격 등록",
-     "at": "2027-01-06T18:00"
-    },
-    {
-     "k": "jv",
-     "label": "공동수급협정서 제출",
-     "at": "2027-01-06T18:00"
-    },
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "to": "2027-01-07T10:00"
-    },
-    {
-     "k": "open",
-     "label": "개찰",
-     "at": "2027-01-07T11:00"
-    }
-   ],
-   "source": "auto",
-   "autoAddedAt": "2026-12-11 23:32 KST"
+   "autoAddedAt": "2026-12-11 23:36 KST"
   },
   {
    "no": "R26BK01888925",
@@ -2463,141 +2318,7 @@
     }
    ],
    "source": "auto",
-   "autoAddedAt": "2026-12-11 23:32 KST"
-  },
-  {
-   "no": "R26BK01850056",
-   "title": "(일반 설계공모) 강화 남부권역 생활문화센터 조성 설계 용역",
-   "org": "인천광역시 강화군",
-   "category": "건축설계(설계공모)",
-   "base": 459434000,
-   "est": 417667273,
-   "rate": null,
-   "ev": null,
-   "deadline": "2027-01-12T16:00",
-   "regClose": "-",
-   "jv": "공동이행",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": []
-    }
-   ],
-   "groupSource": "업종제한 없음",
-   "method": "설계공모",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "자동 수집 · 업종제한 없음 · 설계공모",
-   "hold": null,
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01850056",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01850056&bidPbancOrd=000",
-   "methodKind": "no-price",
-   "rec": null,
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "to": "2027-01-12T16:00"
-    }
-   ],
-   "source": "auto",
-   "autoAddedAt": "2026-12-11 23:32 KST"
-  },
-  {
-   "no": "R26BK01882636",
-   "title": "화성소방서 마도119안전센터 신축 설계공모",
-   "org": "경기도 소방재난본부",
-   "category": "건축설계(설계공모)",
-   "base": 374634000,
-   "est": 340576364,
-   "rate": null,
-   "ev": null,
-   "deadline": "2027-02-11T17:00",
-   "regClose": "-",
-   "jv": "공동이행 또는 분담이행",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": []
-    }
-   ],
-   "groupSource": "업종제한 없음",
-   "method": "설계공모",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "자동 수집 · 업종제한 없음 · 설계공모",
-   "hold": null,
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01882636",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01882636&bidPbancOrd=000",
-   "methodKind": "no-price",
-   "rec": null,
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "to": "2027-02-11T17:00"
-    }
-   ],
-   "source": "auto",
-   "autoAddedAt": "2026-12-11 23:32 KST"
-  },
-  {
-   "no": "R26BK01834978",
-   "title": "경기도북부119특수대응단 이전 신축 설계용역",
-   "org": "경기도 북부소방재난본부",
-   "category": "건축설계(설계공모)",
-   "base": 488549000,
-   "est": 444135455,
-   "rate": null,
-   "ev": null,
-   "deadline": "2027-02-16T17:00",
-   "regClose": "-",
-   "jv": "공동이행 또는 분담이행",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": []
-    }
-   ],
-   "groupSource": "업종제한 없음",
-   "method": "설계공모",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "자동 수집 · 업종제한 없음 · 설계공모",
-   "hold": null,
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01834978",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01834978&bidPbancOrd=000",
-   "methodKind": "no-price",
-   "rec": null,
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "desc",
-     "label": "현장설명회",
-     "at": "2026-11-27T14:00"
-    },
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "to": "2027-02-16T17:00"
-    }
-   ],
-   "source": "auto",
-   "autoAddedAt": "2026-12-11 23:32 KST"
+   "autoAddedAt": "2026-12-11 23:36 KST"
   }
  ]
 }

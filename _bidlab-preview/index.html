@@ -638,7 +638,8 @@ function schedSection(b, j){
       <thead><tr><th>진행</th><th>일시</th><th>상태</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <div class="note" style="margin-top:8px">출처: 나라장터 <b>입찰진행정보</b> · 공공일감 진행표 — ${esc(DATA.meta.updatedAt || DATA.meta.collectedAt || '')} 갱신. 발주기관이 공고문에 따로 적은 제출기한(수기 접수·방문 접수 등)은 일정 옆 비고를 보고 공고문에서 한 번 더 확인하세요.</div>`;
+    <div class="note" style="margin-top:8px">출처: 나라장터 <b>입찰진행정보</b> · 공공일감 진행표 — ${esc(DATA.meta.updatedAt || DATA.meta.collectedAt || '')} 갱신. 발주기관이 공고문에 따로 적은 제출기한(수기 접수·방문 접수 등)은 일정 옆 비고를 보고 공고문에서 한 번 더 확인하세요.</div>
+    ${b.srcNote?`<div class="warnbox" style="margin-top:8px">⚠ ${esc(b.srcNote)}</div>`:''}`;
 }
 
 /* ================= 추천 입찰가 (원 단위) ================= */
