@@ -366,7 +366,7 @@ footer b{color:#667085}
     </div>
     <div class="bigcard">
       <h2>사정률 구간별 금액</h2>
-      <p class="sub">권고 투찰가 = (예정가격 − A값) × (낙찰하한율 + 0.03%p) + A값 · 원단위 절사. ‘권장’ 구간이 하우재 실측 기준 100.1~100.4%입니다.</p>
+      <p class="sub">권고 투찰가 = (예정가격 − A값) × (낙찰하한율 + 0.02%p) + A값 · 원 단위 반올림. ‘권장’ 구간이 하우재 실측 기준 100.1~100.4%입니다.</p>
       <div class="tblwrap"><table class="tbl" id="calcTable"><thead><tr><th>사정률</th><th>예정가격</th><th>낙찰하한금액</th><th>권고 투찰가</th><th>구간</th></tr></thead><tbody></tbody></table></div>
     </div>
     <div class="note">A값은 발주처 산식에 따라 다릅니다(기술용역은 0인 경우가 대부분). 실제 투찰 전에는 공고문의 낙찰하한율·A값 적용 여부를 확인하세요. 이 계산기는 본인 의사결정용이며, 타사와 투찰가를 조율하는 데 쓰면 2026-05-28 개정 「공사입찰특별유의서」상 불법 브로커 처벌 대상입니다.</div>
@@ -761,7 +761,10 @@ function cardCodes(bid){
   }).join('') + (codes.length>8?`<span class="cd">+${codes.length-8}</span>`:'');
 }
 function verdictLine(bid, j){
-  if(j.kind === 'solo') return {ico:'✅', txt:'보유 업종만으로 단독 참가 — 협정 불필요'};
+  if(j.kind === 'solo'){
+    const free = j.plan && j.plan.group && !j.plan.group.codes.length;
+    return {ico:'✅', txt: free ? '업종제한 없음 — 단독 참여 가능(공고문 자격·실적 문구 확인)' : '보유 업종만으로 단독 참가 — 협정 불필요'};
+  }
   if(j.kind === 'accord' || j.kind === 'orange'){
     const o = j.plan.options[0];
     const names = o.partners.map(p=>p.name.replace(/^\(주\)|주식회사 /,'')).join(' + ');
@@ -807,7 +810,7 @@ function renderBids(){
       ${recCard(b)}
       <div class="org"><span>${esc(b.org)}</span><span class="dot"></span><span>${b.no}${b.seq!=='000'?'-'+b.seq:''}</span></div>
       <div class="facts">
-        <span class="fact">기초 <b>${shortWon(b.base)}</b>${b.baseDerived?'*':''}</span>
+        <span class="fact">${b.rate==null?'예산':'기초'} <b>${shortWon(b.base)}</b>${b.baseDerived?'*':''}</span>
         <span class="fact">마감 <b>${fmtDeadline(b.deadline)}</b></span>
         <span class="fact${j.reg.ok?'':' warn'}">${esc(regionTag)}</span>
       </div>
@@ -1068,8 +1071,8 @@ function calcMain(){
   const floor = (+$('#cFloor').value||0)/100, rmin = (+$('#cRateMin').value||100)/100, rmax = (+$('#cRateMax').value||100)/100;
   const epMin = base*rmin, epMax = base*rmax;
   const lowMin = (epMin-A)*floor+A, lowMax = (epMax-A)*floor+A;
-  const recMin = Math.round((epMin-A)*(floor+0.0003)+A);
-  const recMax = Math.round((epMax-A)*(floor+0.0003)+A);
+  const recMin = Math.round((epMin-A)*(floor+REC_SAFE)+A);
+  const recMax = Math.round((epMax-A)*(floor+REC_SAFE)+A);
   $('#calcOut').innerHTML = `
     <div class="out"><div class="k">낙찰하한금액 (${(rmin*100).toFixed(2)}%)</div><div class="v">${won(lowMin)}</div></div>
     <div class="out"><div class="k">낙찰하한금액 (${(rmax*100).toFixed(2)}%)</div><div class="v">${won(lowMax)}</div></div>
@@ -1077,7 +1080,7 @@ function calcMain(){
     <div class="out hl"><div class="k">권고 투찰가 (상한)</div><div class="v">${won(recMax)}</div></div>`;
   const rows = [];
   for(let r=99.5; r<=101.01; r+=0.1){
-    const ep = base*r/100, low = (ep-A)*floor+A, rec = Math.round(((ep-A)*(floor+0.0003)+A));
+    const ep = base*r/100, low = (ep-A)*floor+A, rec = Math.round(((ep-A)*(floor+REC_SAFE)+A));
     rows.push({r:+r.toFixed(2), ep, low, rec});
   }
   const best = rows.reduce((a,b)=> Math.abs(b.r-Math.round((rmin+rmax)/2*100)/100) < Math.abs(a.r-Math.round((rmin+rmax)/2*100)/100) ? b : a, rows[0]);
@@ -1087,6 +1090,25 @@ function calcMain(){
       <td style="color:${(x.r>=rmin*100-0.001 && x.r<=rmax*100+0.001)?'#1d3b7a':'#98a2b3'};font-weight:${(x.r>=rmin*100-0.001 && x.r<=rmax*100+0.001)?'800':'400'}">${(x.r>=rmin*100-0.001 && x.r<=rmax*100+0.001)?'권장':'—'}</td>
     </tr>`).join('');
   $('#calcWarn').innerHTML = base? '' : `<div class="warnbox" style="margin-top:8px">기초금액을 입력하세요.</div>`;
+  renderRecBig(base, floor*100, A);
+}
+
+/* 투찰가 탭 맨 위 — 추천 입찰가격 1개 크게 */
+let selBid = null;
+function renderRecBig(base, ratePct, A){
+  const box = $('#recBig');
+  if(!base || !ratePct){ box.innerHTML = `<div class="note">기초금액과 낙찰하한율을 입력하면 추천 입찰가격이 여기에 크게 표시됩니다.</div>`; return; }
+  const ep = base*REC_RATE/100;
+  const low = (ep-A)*ratePct/100 + A;
+  const rec = Math.round(low + base*REC_SAFE);
+  const b = selBid;
+  box.innerHTML = `<div class="bigrec">
+    <div class="k">${b?esc(b.org)+' · '+esc(b.no)+' — ':''}추천 입찰가격 (원 단위)</div>
+    <div class="v">${won(rec)}</div>
+    <div class="s">기초 ${won(base)} × 사정률 100.25% = 예상 예정가격 ${won(ep)} → 낙찰하한금액 ${won(low)} → + 안전마진 ${won(Math.round(base*REC_SAFE))} = <b>${won(rec)}</b> · 투찰률 ${(rec/base*100).toFixed(4)}%</div>
+    <div class="row"><span class="pill">낙찰하한율 ${ratePct}%</span><span class="pill">A값 ${won(A)}</span>${b?`<span class="pill">${esc(b.method)}</span><span class="pill">마감 ${fmtDeadline(b.deadline)}</span>`:''}${b&&b.hold?`<span class="pill" style="background:rgba(255,120,80,.22)">참여 제약 있음</span>`:''}</div>
+    ${b&&b.hold?`<div class="s" style="margin-top:8px;color:#ffd9c7">⚠ ${esc(b.hold)}</div>`:''}
+  </div>`;
 }
 
 /* ================= 이벤트 ================= */
@@ -1129,31 +1151,23 @@ $$('.tab').forEach(t=>t.addEventListener('click', ()=>{
   if(k === 'partners') $('#gapBox').scrollTop = 0;
 }));
 $('#btnGuide').addEventListener('click', ()=> $$('.tab').find(t=>t.dataset.tab==='guide').click());
-['cBase','cA','cFloor','cRateMin','cRateMax'].forEach(id=>{ const el=$('#'+id); if(el) el.addEventListener('input', calcMain); });
+['cBase','cA','cFloor','cRateMin','cRateMax'].forEach(id=>{ const el=$('#'+id); if(el) el.addEventListener('input', ()=>{ if(id!=='cRateMin'&&id!=='cRateMax') selBid=null; calcMain(); }); });
 
 /* 오늘 진행 중 공고에서 불러오기 */
 const PRICE_BIDS = DATA.bids.filter(b=>recOf(b));
 $('#cBid').innerHTML = `<option value="">— 직접 입력 —</option>` +
   PRICE_BIDS.map(b=>`<option value="${b.no}">${esc(b.title.replace(/^\[(긴급|재공고)\]\s*/,''))}</option>`).join('');
 function fillFromBid(no){
-  const b = DATA.bids.find(x=>x.no===no);
-  const box = $('#recBig');
-  if(!b){ box.innerHTML=''; return; }
-  const r = recOf(b);
-  if(!r){ box.innerHTML=''; return; }
+  selBid = DATA.bids.find(x=>x.no===no) || null;
+  if(!selBid){ renderRecBig(+$('#cBase').value||0, +$('#cFloor').value||0, +$('#cA').value||0); return; }
+  const b = selBid, r = recOf(b);
+  if(!r) return;
   $('#cBase').value = b.base;
   $('#cFloor').value = b.rate;
   $('#cA').value = 0;
   $('#cRateMin').value = 100.0;
   $('#cRateMax').value = 100.5;
   calcMain();
-  box.innerHTML = `<div class="bigrec">
-    <div class="k">${esc(b.org)} · ${esc(b.no)} — 추천 입찰가격</div>
-    <div class="v">${won(r.rec)}</div>
-    <div class="s">기초 ${won(b.base)} × 사정률 100.25% × 낙찰하한율 ${b.rate}% + 안전마진 ${won(Math.round(b.base*REC_SAFE))} · 투찰률 ${r.bidRate}% · ${esc(b.method)} · 마감 ${fmtDeadline(b.deadline)}</div>
-    <div class="row"><span class="pill">하한 ${won(r.low)}</span><span class="pill">예상 예정가격 ${won(r.ep)}</span>${b.hold?`<span class="pill" style="background:rgba(255,120,80,.22)">참여 제약 있음</span>`:''}</div>
-    ${b.hold?`<div class="s" style="margin-top:8px;color:#ffd9c7">⚠ ${esc(b.hold)}</div>`:''}
-  </div>`;
 }
 $('#cBid').addEventListener('change', e=>fillFromBid(e.target.value));
 
