@@ -48,10 +48,10 @@ SCAN_CODES = ["svc-arch"]
 PAGE_SIZE = 50
 MAX_PAGES = 12          # 안전 상한 (svc-arch 는 현재 6페이지)
 MAX_DETAIL_FETCH = 48   # 신규 후보 상세 조회 상한(1회 실행당)
-MAX_NEW_PER_RUN = 10    # 신규 추가 상한
+MAX_NEW_PER_RUN = 8     # 신규 추가 상한
 MAX_CAPITAL_NEW = 2     # 그중 경기·인천(지역무제한) 상한
 MAX_REMOTE_NEW = 2      # 그중 지방 발주처(지역무제한 · 출장 부담) 상한
-MAX_TOTAL_BIDS = 80     # data.json 총 공고 상한
+MAX_TOTAL_BIDS = 60     # data.json 총 공고 상한
 SLEEP = 0.25            # 서버 예의상 간격(초)
 
 # 나라장터 업종명 → 업종코드 (data.json codeNames 의 역방향 + 표기 흔들림 보정)
