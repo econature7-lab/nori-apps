@@ -1,16 +1,16 @@
 {
  "meta": {
-  "asOf": "2026-12-11",
-  "collectedAt": "2026-12-11 23:38 KST",
+  "asOf": "2026-12-12",
+  "collectedAt": "2026-12-12 06:55 KST",
   "source": "나라장터 공개 공고·입찰진행정보 — 공공일감(work.00data.kr) 공개 목록/상세에서 자동 수집(유료 API·인증키 미사용) · 진행 일정(PQ심사·공동수급협정서·자격등록·설명회·입찰서·개찰) 포함 · 협정사: 하우재_건축협정사_정리 시트(2026-11-20)",
-  "count": 28,
-  "updatedAt": "2026-12-11 23:38 KST",
+  "count": 32,
+  "updatedAt": "2026-12-12 06:55 KST",
   "updater": "bid-lab/update_bids.py (GitHub Actions, 매일 07:00 KST)",
   "auto": {
-   "newThisRun": 6,
+   "newThisRun": 4,
    "updatedThisRun": 0,
    "prunedThisRun": 0,
-   "autoBids": 6,
+   "autoBids": 10,
    "scanned": 298,
    "scanCodes": [
     "svc-arch"
@@ -2175,6 +2175,106 @@
    "autoAddedAt": "2026-12-11 23:38 KST"
   },
   {
+   "no": "R26BK01818056",
+   "title": "HIP 6층 연구공간 재비치 설계용역(건축, 기계설비)",
+   "org": "분당서울대학교병원",
+   "category": "건축설계(설계공모)",
+   "base": 190299600,
+   "est": 172999636,
+   "rate": null,
+   "ev": null,
+   "deadline": "2026-12-15T15:00",
+   "regClose": "-",
+   "jv": "공동수급불허",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": [
+      "4817"
+     ]
+    }
+   ],
+   "groupSource": "나라장터 업종제한",
+   "method": "설계공모",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 건축사사무소 · 설계공모",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01818056",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01818056&bidPbancOrd=000",
+   "methodKind": "no-price",
+   "rec": null,
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "participate",
+     "label": "설계공모 참가신청",
+     "at": null,
+     "note": "나라장터 진행정보에 없음 — 공고문 확인"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2026-12-15T15:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-12 06:55 KST"
+  },
+  {
+   "no": "R26BK01852808",
+   "title": "둔내면 도시재생사업 철기히스토리움 건립사업 설계공모(제안공모)",
+   "org": "강원특별자치도 횡성군",
+   "category": "건축설계(설계공모) · 원거리",
+   "base": 341886000,
+   "est": 310805455,
+   "rate": null,
+   "ev": null,
+   "deadline": "2026-12-15T17:00",
+   "regClose": "-",
+   "jv": "공동수급불허",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": []
+    }
+   ],
+   "groupSource": "업종제한 없음",
+   "method": "설계공모",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 없음 · 설계공모",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01852808",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01852808&bidPbancOrd=000",
+   "methodKind": "no-price",
+   "rec": null,
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "participate",
+     "label": "설계공모 참가신청",
+     "at": null,
+     "note": "나라장터 진행정보에 없음 — 공고문 확인"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2026-12-15T17:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-12 06:55 KST"
+  },
+  {
    "no": "R26BK01898139",
    "title": "(긴급)서울반도체고등학교 기숙사 증축공사 상주감리용역(장기계약)",
    "org": "서울특별시교육청 서울특별시동부교육지원청",
@@ -2337,6 +2437,104 @@
    ],
    "source": "auto",
    "autoAddedAt": "2026-12-11 23:38 KST"
+  },
+  {
+   "no": "R26BK01850056",
+   "title": "(일반 설계공모) 강화 남부권역 생활문화센터 조성 설계 용역",
+   "org": "인천광역시 강화군",
+   "category": "건축설계(설계공모)",
+   "base": 459434000,
+   "est": 417667273,
+   "rate": null,
+   "ev": null,
+   "deadline": "2027-01-12T16:00",
+   "regClose": "-",
+   "jv": "공동이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": []
+    }
+   ],
+   "groupSource": "업종제한 없음",
+   "method": "설계공모",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 없음 · 설계공모",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01850056",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01850056&bidPbancOrd=000",
+   "methodKind": "no-price",
+   "rec": null,
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "participate",
+     "label": "설계공모 참가신청",
+     "at": null,
+     "note": "나라장터 진행정보에 없음 — 공고문 확인"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2027-01-12T16:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-12 06:55 KST"
+  },
+  {
+   "no": "R26BK01882636",
+   "title": "화성소방서 마도119안전센터 신축 설계공모",
+   "org": "경기도 소방재난본부",
+   "category": "건축설계(설계공모)",
+   "base": 374634000,
+   "est": 340576364,
+   "rate": null,
+   "ev": null,
+   "deadline": "2027-02-11T17:00",
+   "regClose": "-",
+   "jv": "공동이행 또는 분담이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": []
+    }
+   ],
+   "groupSource": "업종제한 없음",
+   "method": "설계공모",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 없음 · 설계공모",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01882636",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01882636&bidPbancOrd=000",
+   "methodKind": "no-price",
+   "rec": null,
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "participate",
+     "label": "설계공모 참가신청",
+     "at": null,
+     "note": "나라장터 진행정보에 없음 — 공고문 확인"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2027-02-11T17:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-12 06:55 KST"
   }
  ]
 }
