@@ -170,6 +170,8 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#8f79ff;box-sh
 .dropzone p{margin-top:4px;font-size:13px;color:var(--sub)}
 .dropzone .btn{margin-top:12px}
 .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin-top:12px}
+.photo-grid.many{max-height:64vh;overflow-y:auto;padding:2px 4px 6px 2px;border-radius:12px}
+.scenes.many{max-height:72vh;overflow-y:auto;padding:2px 4px 6px 2px}
 .photo-grid:empty{display:none}
 .ph{position:relative;margin:0;border-radius:14px;overflow:hidden;background:#eef0f7;aspect-ratio:3/4;border:1px solid var(--line)}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
@@ -768,18 +770,18 @@ footer a{color:#4a5266;font-weight:600}
     <!-- photos -->
     <div class="photos-box" id="photosBox">
       <div class="photos-head">
-        <h3>사진 <span class="badge">직접 넣기</span></h3>
-        <span class="photo-count" id="photoCount"><b>0</b> / 12장 · 4~10장 권장</span>
+        <h3>사진 <span class="badge">최대 100장</span></h3>
+        <span class="photo-count" id="photoCount"><b>0</b> / 100장 · 4~10장이면 가장 좋아요</span>
       </div>
       <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="사진 고르기">
         <div class="dz-ico" aria-hidden="true">🖼</div>
         <b>폰 갤러리·PC에서 사진 한 번에 고르기</b>
-        <p>여러 장을 한 번에 선택할 수 있어요. 끌어다 놓아도 됩니다.</p>
+        <p>여러 장을 한 번에 고를 수 있어요(한 번에 최대 100장). 끌어다 놓아도 됩니다.</p>
         <button class="btn btn-primary" type="button" id="pickBtn">사진 고르기</button>
         <input type="file" id="fileInput" accept="image/*" multiple class="sr">
       </div>
       <div class="photo-grid" id="photoGrid"></div>
-      <div class="photo-tip"><span aria-hidden="true">💡</span><span><b>순서가 곧 영상 순서입니다.</b> ◀ ▶ 로 앞뒤를 바꾸고, ✕ 로 뺍니다. 세로 사진이 가장 잘 어울리고, 글에서 가져온 사진과 직접 올린 사진을 섞어도 됩니다. 사진은 기기 밖으로 나가지 않습니다.</span></div>
+      <div class="photo-tip"><span aria-hidden="true">💡</span><span><b>순서가 곧 영상 순서입니다.</b> ◀ ▶ 로 앞뒤를 바꾸고, ✕ 로 뺍니다. 세로 사진이 가장 잘 어울리고, 글에서 가져온 사진과 직접 올린 사진을 섞어도 됩니다. 올린 사진은 긴 변 1280px로 자동으로 줄여 담습니다. 사진은 기기 밖으로 나가지 않습니다.</span></div>
       <div class="row-actions" style="margin-top:12px" id="photoOnlyRow">
         <button class="btn btn-soft btn-sm" type="button" id="photoOnlyBtn">📷 사진만으로 대본 자동 만들기</button>
         <span class="hint">글 없이 사진 장수에 맞춰 인트로→전개→마무리를 만듭니다.</span>
@@ -1118,7 +1120,7 @@ footer a{color:#4a5266;font-weight:600}
       <div class="info-card">
         <span class="no">STEP 01</span>
         <h3>글은 붙이고, 사진은 직접</h3>
-        <p>블로그·카페·인스타 주소는 자동으로 읽어 옵니다. 쇼핑은 상품 URL·후기 텍스트, 가족 영상은 사진과 한 줄 메모로 시작합니다. 로그인이 걸린 글은 본문만 복사해 붙이고, 사진은 갤러리에서 4~10장 골라 넣으세요. 사진만 있어도 장수에 맞춰 대본이 자동으로 만들어집니다.</p>
+        <p>블로그·카페·인스타 주소는 자동으로 읽어 옵니다. 쇼핑은 상품 URL·후기 텍스트, 가족 영상은 사진과 한 줄 메모로 시작합니다. 로그인이 걸린 글은 본문만 복사해 붙이고, 사진은 갤러리에서 4~10장 골라 넣으세요(최대 100장). 사진만 있어도 장수에 맞춰 대본이 자동으로 만들어집니다.</p>
       </div>
       <div class="info-card">
         <span class="no">STEP 02</span>
@@ -1137,10 +1139,10 @@ footer a{color:#4a5266;font-weight:600}
     <h2>자주 묻는 질문</h2>
     <div class="faq">
       <details><summary>네이버 카페·인스타그램 글도 자동으로 가져오나요?</summary><p>공개 글은 시도합니다. 다만 카페와 인스타그램은 로그인·차단 정책 때문에 자동 읽기가 막히는 경우가 많습니다. 그때는 글 본문을 길게 눌러 복사해 붙여넣고, 사진은 저장해서 직접 올리면 똑같이 만들 수 있습니다. 쇼츠픽은 이 경우를 기본 흐름으로 잡아 두었습니다.</p></details>
-      <details><summary>사진은 몇 장이 좋은가요?</summary><p>4~10장을 권합니다. 장면 하나에 사진 한 장이 쓰이고, 3초 안팎으로 넘어갑니다. 10장을 넘으면 영상이 길어져 끝까지 보는 비율이 떨어집니다. 사진이 적으면 같은 사진을 돌려 쓰며 자막만 바뀝니다.</p></details>
+      <details><summary>사진은 몇 장이 좋은가요?</summary><p>4~10장이면 가장 좋습니다. 장면 하나에 사진 한 장이 쓰이고, 3초 안팎으로 넘어갑니다. <b>최대 100장</b>까지 넣을 수 있고, 20장을 넘으면 한 장당 1~2초로 빠르게 넘어가는 하이라이트가 됩니다(100장이면 2분 안팎). 말이 붙은 장면은 사진 사이사이에 고르게 들어갑니다. <b>모바일에서는 50장 이하</b>를 권합니다 — 아이폰 사파리는 100장을 한꺼번에 올리면 무거워질 수 있어, 많은 사진은 PC나 맥에서 올리는 편이 안전합니다. 사진이 적으면 같은 사진을 돌려 쓰며 자막만 바뀝니다.</p></details>
       <details><summary>사진이 서버로 올라가나요?</summary><p>아니요. 사진과 글은 브라우저 안에서만 처리되고 어디에도 저장되지 않습니다. 새로고침하면 사라집니다. 자동으로 가져온 사진만 공개 이미지 주소를 읽어 오는 과정을 거칩니다.</p></details>
       <details><summary>영상 저장이 안 되고 멈춰요</summary><p>아이폰은 사파리 16.4 이상, 안드로이드는 크롬 최신 버전에서 가장 잘 됩니다. 인스타그램·카카오톡 안의 브라우저는 녹화를 막는 경우가 있으니, 사파리나 크롬으로 주소를 열어 주세요. 저장 중에는 화면을 끄거나 다른 앱으로 전환하지 마세요.</p></details>
-      <details><summary>사진만 있어도 대본이 나오나요?</summary><p>네. 사진을 4~10장 넣고 <b>사진만으로 대본 자동 만들기</b>를 누르면 사진 장수에 맞춰 인트로·전개·마무리 장면이 바로 생깁니다. 자막은 그 자리에서 내 사진에 맞게 고치면 됩니다. 글도 키워드도 필요 없습니다.</p></details>
+      <details><summary>사진만 있어도 대본이 나오나요?</summary><p>네. 사진을 넣고(4~10장이면 가장 좋고 최대 100장) <b>사진만으로 대본 자동 만들기</b>를 누르면 사진 장수에 맞춰 인트로·전개·마무리 장면이 바로 생깁니다. 자막은 그 자리에서 내 사진에 맞게 고치면 됩니다. 글도 키워드도 필요 없습니다.</p></details>
       <details><summary>키워드만 넣으면 어떻게 되나요?</summary><p>‘강남 브런치 카페’, ‘제주 2박 3일’처럼 단어만 넣어도 요약형·후킹형·상세형 세 가지 스타일의 장면별 자막과 대본이 만들어집니다. 사진이 없으면 임시 배경 카드로 먼저 보여 주고, 나중에 사진을 올리면 그 사진으로 바뀝니다. 초안이므로 실제 가격·영업시간·조건은 확인해서 고쳐 주세요.</p></details>
       <details><summary>쇼핑 쇼츠도 만들 수 있나요?</summary><p>네. 1단계에서 <b>쇼핑 쇼츠</b>를 고르고 상품명·가격·할인·핵심 장점을 넣으면 후킹 → 장점 → 가격·혜택 → 구매 안내 순서로 대본이 만들어집니다. 상품 사진을 올리고 3단계에서 상단 상품 배지와 하단 가격 리본을 켜면 영상 위에 표시됩니다. 적은 내용만 그대로 나오고, 없는 효능이나 최저가 문구를 넣지 않습니다.</p></details>
       <details><summary>쿠팡·네이버쇼핑 상품 URL도 가져오나요?</summary><p>상품 URL을 넣고 가져오기를 누르면 읽기를 시도합니다. 다만 쿠팡·네이버쇼핑은 로그인·로봇 차단이 강해 자주 막힙니다. 막히면 멈추지 않고 안내와 함께 상품 페이지 열기 링크를 보여 주며, 상품명으로 만든 대본은 바로 쓸 수 있습니다. 상품 페이지의 특징·후기를 복사해 붙여넣고 사진을 올리면 같은 결과를 만들 수 있습니다.</p></details>
@@ -1389,6 +1391,6 @@ window.NORI_ADS = {
 })();
 </script>
 
-<script src="./app.js?v=20261212v6" defer></script>
+<script src="./app.js?v=20261212v7" defer></script>
 </body>
 </html>

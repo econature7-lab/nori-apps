@@ -4,7 +4,11 @@
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var MAX_PHOTOS = 12;
+  var MAX_PHOTOS = 100;        // 사진 최대 100장 (모바일은 50장 이하 권장)
+  var PHOTO_EDGE = 1280;       // 올릴 때 긴 변 1280px로 줄여 메모리 절약 (iOS 사파리 대비)
+  var PHOTO_Q = 0.82;          // JPEG 품질
+  var THUMB_EDGE = 360;        // 목록용 작은 썸네일
+  var MAX_TOTAL_SEC = 150;     // 사진이 아주 많아도 영상은 2분 반을 넘기지 않게
   var FONT = '"Pretendard", "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
 
   var state = {
@@ -254,7 +258,7 @@
       return chain.then(function () {
         if (state.photos.length >= MAX_PHOTOS) return;
         setExt('가져온 사진을 준비하는 중… (' + (idx + 1) + '/' + picked.length + ')', '', true);
-        var prox = 'https://wsrv.nl/?url=' + enc(u) + '&w=1440&output=jpg&q=90&we';
+        var prox = 'https://wsrv.nl/?url=' + enc(u) + '&w=1280&output=jpg&q=85&we';
         return withTimeout(fetch(prox, { mode: 'cors', credentials: 'omit' }), 18000)
           .then(function (r) { if (!r.ok) throw new Error('img ' + r.status); return r.blob(); })
           .then(function (b) {
@@ -340,14 +344,68 @@
     });
   }
 
-  function addBlobPhoto(blob, name, kind) {
-    var url = URL.createObjectURL(blob);
+  function canvasJpeg(cv, q) {
+    return new Promise(function (res) {
+      try { cv.toBlob(function (b) { res(b || null); }, 'image/jpeg', q); }
+      catch (e) { res(null); }
+    });
+  }
+
+  /* 폰 원본(4000×3000 등)을 그대로 메모리에 올리면 100장에서 iOS 사파리가 버티지 못합니다.
+     긴 변 1280px JPEG(0.82)로 줄인 본사진 + 360px 목록용 썸네일을 따로 만들어 담습니다.
+     원본은 한 장씩만 잠깐 디코딩하고 바로 놓아 줍니다. */
+  function preparePhoto(file) {
+    var url = URL.createObjectURL(file);
     return loadImage(url).then(function (im) {
-      if (state.photos.length >= MAX_PHOTOS) { URL.revokeObjectURL(url); return null; }
-      var p = { id: ++photoSeq, name: name || 'photo.jpg', url: url, img: im, kind: kind || 'upload' };
-      state.photos.push(p);
-      return p;
-    }).catch(function () { URL.revokeObjectURL(url); return null; });
+      var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+      if (!iw || !ih) throw new Error('size');
+      var edge = Math.max(iw, ih);
+      var small = edge <= PHOTO_EDGE && file.size <= 600 * 1024 && /image\/(jpe?g|webp|png)/i.test(file.type || '');
+      if (small) { URL.revokeObjectURL(url); return { main: file, thumb: null, w: iw, h: ih, small: true }; }
+      var scale = Math.min(1, PHOTO_EDGE / edge);
+      var w = Math.max(1, Math.round(iw * scale)), h = Math.max(1, Math.round(ih * scale));
+      var cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      var c2 = cv.getContext('2d');
+      c2.imageSmoothingEnabled = true;
+      if ('imageSmoothingQuality' in c2) c2.imageSmoothingQuality = 'high';
+      c2.drawImage(im, 0, 0, w, h);
+      var ts = Math.min(1, THUMB_EDGE / Math.max(w, h));
+      var tv = document.createElement('canvas');
+      tv.width = Math.max(1, Math.round(w * ts)); tv.height = Math.max(1, Math.round(h * ts));
+      var tc = tv.getContext('2d');
+      tc.imageSmoothingEnabled = true;
+      if ('imageSmoothingQuality' in tc) tc.imageSmoothingQuality = 'high';
+      tc.drawImage(cv, 0, 0, tv.width, tv.height);
+      return Promise.all([canvasJpeg(cv, PHOTO_Q), canvasJpeg(tv, 0.78)]).then(function (bs) {
+        URL.revokeObjectURL(url);
+        try { im.removeAttribute('src'); } catch (e) { }
+        if (!bs[0]) throw new Error('encode');
+        cv.width = cv.height = 0; tv.width = tv.height = 0;
+        return { main: bs[0], thumb: bs[1], w: w, h: h, small: false };
+      });
+    }, function () { URL.revokeObjectURL(url); throw new Error('decode'); });
+  }
+
+  function addBlobPhoto(blob, name, kind) {
+    if (state.photos.length >= MAX_PHOTOS) return Promise.resolve(null);
+    return preparePhoto(blob).then(function (r) {
+      if (state.photos.length >= MAX_PHOTOS) return null;
+      var url = URL.createObjectURL(r.main);
+      var turl = r.thumb ? URL.createObjectURL(r.thumb) : url;
+      return loadImage(url).then(function (im) {
+        var p = {
+          id: ++photoSeq, name: name || 'photo.jpg', url: url, thumb: turl, img: im,
+          kind: kind || 'upload', w: r.w, h: r.h, bytes: r.main.size, shortened: !r.small
+        };
+        state.photos.push(p);
+        return p;
+      }).catch(function () {
+        URL.revokeObjectURL(url);
+        if (r.thumb) URL.revokeObjectURL(turl);
+        return null;
+      });
+    }).catch(function () { return null; });
   }
 
   function addFiles(files) {
@@ -357,20 +415,37 @@
     if (!list.length) { toast('이미지 파일만 넣을 수 있어요.', true); return; }
     var onlyPlaceholders = state.photos.length > 0 && state.photos.every(function (p) { return p.kind === 'placeholder'; });
     if (onlyPlaceholders) {
-      state.photos.forEach(function (p) { URL.revokeObjectURL(p.url); });
+      state.photos.forEach(function (p) { releasePhoto(p); });
       state.photos = [];
     }
     var room = MAX_PHOTOS - state.photos.length;
     if (room <= 0) { toast('사진은 ' + MAX_PHOTOS + '장까지입니다.', true); return; }
     if (list.length > room) { toast('사진은 ' + MAX_PHOTOS + '장까지라 ' + room + '장만 담았습니다.'); list = list.slice(0, room); }
-    setExt('사진을 불러오는 중…', '', true);
+    var total = list.length, done = 0, failed = 0;
+    setExt('<b>0 / ' + total + '</b>장 · 사진을 줄여 담는 중입니다…', '', true);
     list.reduce(function (chain, f) {
-      return chain.then(function () { return addBlobPhoto(f, f.name, 'upload'); });
+      return chain.then(function () {
+        return addBlobPhoto(f, f.name, 'upload').then(function (p) {
+          done++;
+          if (!p) failed++;
+          if (done === total || done % 2 === 0) {
+            setExt('<b>' + done + ' / ' + total + '</b>장 · 긴 변 1280px로 줄여 담는 중입니다.', '', true);
+          }
+        });
+      });
     }, Promise.resolve()).then(function () {
       renderPhotos();
       $('#extStatus').className = 'ext-status';
-      toast('사진 ' + list.length + '장을 담았습니다.');
+      var msg = '사진 ' + (total - failed) + '장을 담았습니다.';
+      if (failed) msg = '사진 ' + (total - failed) + '장을 담았습니다. ' + failed + '장은 읽지 못했어요(HEIC·용량 확인).';
+      toast(msg, failed > 0);
     });
+  }
+
+  function releasePhoto(p) {
+    if (!p) return;
+    try { URL.revokeObjectURL(p.url); } catch (e) { }
+    if (p.thumb && p.thumb !== p.url) { try { URL.revokeObjectURL(p.thumb); } catch (e) { } }
   }
 
   function renderPhotos() {
@@ -381,7 +456,7 @@
       fig.className = 'ph';
       fig.dataset.id = p.id;
       fig.draggable = true;
-      fig.innerHTML = '<img alt="사진 ' + (i + 1) + '" src="' + p.url + '">' +
+      fig.innerHTML = '<img alt="사진 ' + (i + 1) + '" loading="lazy" src="' + (p.thumb || p.url) + '">' +
         '<span class="num">' + (i + 1) + '</span>' +
         '<span class="src">' + (p.kind === 'demo' ? '예시' : p.kind === 'blog' ? '글에서' : p.kind === 'placeholder' ? '임시' : '직접') + '</span>' +
         '<button type="button" class="del" data-act="del" aria-label="빼기" title="빼기">✕</button>' +
@@ -394,7 +469,15 @@
     grid.innerHTML = '';
     grid.appendChild(frag);
     var n = state.photos.length;
-    $('#photoCount').innerHTML = '<b>' + n + '</b> / ' + MAX_PHOTOS + '장 · ' + (n >= 4 && n <= 10 ? '좋아요' : n === 0 ? '4~10장 권장' : n < 4 ? (4 - n) + '장 더 권장' : '10장 이하 권장');
+    var note = n === 0 ? '4~10장이면 가장 좋아요'
+      : n < 4 ? (4 - n) + '장 더 권장'
+        : n <= 10 ? '좋아요'
+          : n <= 20 ? '많아요 · 2초 남짓으로 넘깁니다'
+            : n <= 35 ? '많아요 · 1.5초 남짓으로 넘깁니다'
+              : n <= 60 ? '많아요 · 1초 남짓으로 넘깁니다'
+                : '아주 많아요 · 폰은 50장 이하 권장';
+    $('#photoCount').innerHTML = '<b>' + n + '</b> / ' + MAX_PHOTOS + '장 · ' + note;
+    grid.classList.toggle('many', n > 24);
     $('#photosBox').classList.toggle('has', n > 0);
     if (state.step === 3) draw(0);
     var tg = $('#tplGrid');
@@ -413,7 +496,7 @@
   function removePhoto(id) {
     var i = state.photos.findIndex(function (p) { return String(p.id) === String(id); });
     if (i < 0) return;
-    URL.revokeObjectURL(state.photos[i].url);
+    releasePhoto(state.photos[i]);
     state.photos.splice(i, 1);
     renderPhotos();
     if (state.step === 3) { draw(0); updateMetaLine(); }
@@ -473,7 +556,7 @@
     setPlatform(d.platform === 'insta' ? 'insta' : 'blog');
     state.title = d.title; $('#titleInput').value = d.title;
     state.body = d.body; $('#bodyInput').value = d.body; updateBodyCount();
-    state.photos.forEach(function (p) { URL.revokeObjectURL(p.url); });
+    state.photos.forEach(releasePhoto);
     state.photos = [];
     renderPhotos();
     setExt('예시 글과 예시 사진을 준비하고 있습니다…', '', true);
@@ -1267,6 +1350,47 @@
     detail: ['첫 번째로 담은 장면', '조금 더 가까이', '발밑에서 눈에 들어온 것', '잠시 서 있던 자리', '멀리서 한 컷', '뒤돌아보며 한 장', '빛이 바뀌는 순간', '마지막으로 남긴 한 장']
   };
 
+  /* 사진 장수에 맞는 한 장당 호흡(초). 사진이 적으면 자막 읽는 시간을 그대로 쓰고,
+     많아질수록 짧게 넘겨 하이라이트처럼 보이게 합니다. */
+  function photoTempo(n) {
+    if (n <= 8) return 2.2;
+    if (n <= 12) return 1.9;
+    if (n <= 20) return 1.8;
+    if (n <= 35) return 1.5;
+    if (n <= 60) return 1.3;
+    return 1.1;
+  }
+
+  /* 사진이 대본 장면보다 많으면 사진 한 장에 장면 하나로 늘리고,
+     자막은 사진들 사이에 고르게 나눠 끼웁니다. (빈 자막 장면은 사진만 조용히 넘어감)
+     전체 길이가 너무 길어지면 2분 반을 넘지 않게 한 장당 길이를 조금 더 조입니다. */
+  function spreadToPhotos(scenes, pc) {
+    if (!scenes || !scenes.length || !pc || pc < 2 || pc <= scenes.length) return scenes;
+    var k = scenes.length, tempo = photoTempo(pc);
+    var at = {};
+    for (var j = 0; j < k; j++) {
+      var pos = k === 1 ? 0 : Math.round(j * (pc - 1) / (k - 1));
+      var guard = 0;
+      while (at[pos] !== undefined && guard++ < pc) { pos = (pos + 1) % pc; }
+      at[pos] = scenes[j];
+    }
+    var out = [];
+    for (var i = 0; i < pc; i++) {
+      var b = at[i];
+      out.push({
+        text: b ? b.text : '',
+        narration: b ? (b.narration || '') : '',
+        dur: Math.max(1, Math.round((b ? Math.max(tempo, Number(b.dur) || tempo) : tempo) * 10) / 10)
+      });
+    }
+    var total = out.reduce(function (a, s) { return a + s.dur; }, 0);
+    if (total > MAX_TOTAL_SEC) {
+      var k2 = MAX_TOTAL_SEC / total;
+      out.forEach(function (s) { s.dur = Math.max(0.9, Math.round(s.dur * k2 * 10) / 10); });
+    }
+    return out;
+  }
+
   function buildPhotoScenes(style, count, title) {
     var n = clamp(count || 6, 3, 10);
     var body = PHOTO_BODY[style] || PHOTO_BODY.summary;
@@ -1367,6 +1491,7 @@
     else if (src === 'photo') state.scenes = buildPhotoScenes(state.style, photos, (state.title || '').trim());
     else state.scenes = [];
     dropTitleDuplicate();
+    state.scenes = spreadToPhotos(state.scenes, photos);
     state.voices = [];
     state.ttsOn = false;
     state.sceneKey = sourceKey();
@@ -1395,17 +1520,20 @@
       row.dataset.i = i;
       row.innerHTML =
         (ph
-          ? '<div class="thumb"><img alt="장면 ' + (i + 1) + ' 사진" src="' + ph.url + '"><span>' + (i + 1) + '</span></div>'
+          ? '<div class="thumb"><img alt="장면 ' + (i + 1) + ' 사진" loading="lazy" src="' + (ph.thumb || ph.url) + '"><span>' + (i + 1) + '</span></div>'
           : '<div class="thumb ph-empty"><span>' + (i + 1) + '</span><b>사진<br>넣기</b></div>') +
         '<div><textarea class="cap" maxlength="120" aria-label="장면 ' + (i + 1) + ' 자막" placeholder="화면에 크게 나올 자막">' + escapeHtml(sc.text) + '</textarea>' +
         '<div class="narr-label">대본 <span style="font-weight:600;color:#a0a8bd">(음성으로 읽을 문장 · 비우면 자막을 읽습니다)</span></div>' +
         '<textarea class="narr" maxlength="200" aria-label="장면 ' + (i + 1) + ' 대본" placeholder="비우면 자막을 그대로 읽습니다">' + escapeHtml(sc.narration || '') + '</textarea>' +
-        '<div class="meta"><span class="dur">' + Math.round(sc.dur * 10) / 10 + '초 · ' + sc.text.length + '자 · 한 줄 ' + Math.max(1, captionCues(sc.text).length) + '큐</span><span>' + (i === 0 ? '첫 장면' : i === state.scenes.length - 1 ? '마지막' : '장면 ' + (i + 1)) + '</span></div></div>' +
+        '<div class="meta"><span class="dur">' + (sc.text
+          ? Math.round(sc.dur * 10) / 10 + '초 · ' + sc.text.length + '자 · 한 줄 ' + Math.max(1, captionCues(sc.text).length) + '큐'
+          : Math.round(sc.dur * 10) / 10 + '초 · 사진만') + '</span><span>' + (i === 0 ? '첫 장면' : i === state.scenes.length - 1 ? '마지막' : '장면 ' + (i + 1)) + '</span></div></div>' +
         '<div class="side"><button type="button" data-move="-1" aria-label="위로">↑</button><button type="button" data-move="1" aria-label="아래로">↓</button><button type="button" class="del" data-del="1" aria-label="장면 빼기">✕</button></div>';
       frag.appendChild(row);
     });
     list.innerHTML = '';
     list.appendChild(frag);
+    list.classList.toggle('many', state.scenes.length > 12);
     updateSceneSum();
   }
 
@@ -1424,6 +1552,7 @@
           : src === 'family' ? buildFamilyScenes(st, state.family, 6, (state.title || '').trim())
             : src === 'photo' ? buildPhotoScenes(st, state.photos.length || 6, (state.title || '').trim())
               : buildScenes(st, state.title, state.body, state.photos.length || 6);
+      arr = spreadToPhotos(arr, state.photos.length);
       if (!arr.length) return '';
       var mid = arr[Math.min(1, arr.length - 1)].text;
       return '<div class="cmp-row"><b>' + names[st] + '</b><span>' + escapeHtml(arr[0].text) + ' → ' + escapeHtml(mid) + ' … ' + escapeHtml(arr[arr.length - 1].text) + ' <span style="color:#8b93a7">(' + arr.length + '장면)</span></span></div>';
@@ -1657,15 +1786,27 @@
   function drawProgress(t, light) {
     var n = state.scenes.length;
     if (!n) return;
-    var gap = 6, x0 = 40, barW = (W - x0 * 2 - gap * (n - 1)) / n;
+    if (n > 30) {
+      /* 장면이 아주 많을 때 — 한 칸씩은 너무 촘촘해서 전체 진행 한 줄로 보여 줍니다. */
+      var x0 = 40, y0 = 30, bw = W - x0 * 2, bh = 7, tot = timelineTotal() || 1;
+      ctx.fillStyle = light ? 'rgba(20,22,30,.15)' : 'rgba(255,255,255,.26)';
+      roundRect(x0, y0, bw, bh, 4); ctx.fill();
+      var f = clamp(t / tot, 0, 1);
+      if (f > 0) {
+        ctx.fillStyle = light ? 'rgba(20,22,30,.62)' : 'rgba(255,255,255,.94)';
+        roundRect(x0, y0, Math.max(6, bw * f), bh, 4); ctx.fill();
+      }
+      return;
+    }
+    var gap = n > 24 ? 3 : 6, x1 = 40, barW = (W - x1 * 2 - gap * (n - 1)) / n;
     for (var i = 0; i < n; i++) {
-      var bx = x0 + i * (barW + gap);
+      var bx = x1 + i * (barW + gap);
       ctx.fillStyle = light ? 'rgba(20,22,30,.15)' : 'rgba(255,255,255,.26)';
       roundRect(bx, 30, barW, 7, 4); ctx.fill();
       var fill = clamp((t - sceneStart(i)) / (Number(state.scenes[i].dur) || 2.5), 0, 1);
       if (fill > 0) {
         ctx.fillStyle = light ? 'rgba(20,22,30,.60)' : 'rgba(255,255,255,.94)';
-        roundRect(bx, 30, Math.max(3, barW * fill), 7, 4); ctx.fill();
+        roundRect(bx, 30, Math.max(2, barW * fill), 7, 4); ctx.fill();
       }
     }
   }
@@ -2417,7 +2558,11 @@
     btn.disabled = true; btn.innerHTML = '영상 준비 중…';
     $('#result').classList.remove('show');
     var c = audioCtx();
-    ensureBgm(total).then(function () {
+    ensureBgm(total).catch(function () {
+      AE.bgm = null; AE.bgmKey = '';
+      toast('배경음악 준비를 건너뜁니다. 영상은 그대로 저장됩니다.');
+      return null;
+    }).then(function () {
       draw(0);
       var vstream = stage.captureStream(30);
       var tracks = vstream.getVideoTracks().slice();
@@ -2526,7 +2671,7 @@
   });
   $('#newVideo').addEventListener('click', function () {
     pause();
-    state.photos.forEach(function (p) { URL.revokeObjectURL(p.url); });
+    state.photos.forEach(releasePhoto);
     state.photos = []; state.scenes = []; state.voices = []; state.ttsOn = false;
     state.title = ''; state.body = ''; state.lastBlob = null;
     state.keyword = ''; state.photoOnly = false; state.sceneKey = '';
@@ -3207,6 +3352,10 @@
     collectInputs();
     fillTitleInputs(false);
     syncVoiceMode();
+    /* 사진을 더 담고 다시 들어와도 고쳐 둔 자막은 그대로 두고, 사진 장수만큼 장면을 늘립니다. */
+    if (state.scenes.length && state.photos.length > state.scenes.length) {
+      state.scenes = spreadToPhotos(state.scenes, state.photos.length);
+    }
     if (state.platform === 'family') {
       if (!state.photos.length && !(state.family.title || '').trim() && !(state.family.note || '').trim()) {
         toast('가족 사진을 올리거나 제목·메모를 먼저 넣어 주세요.', true);
@@ -3363,7 +3512,7 @@
 
   $('#photoOnlyBtn').addEventListener('click', function () {
     if (!state.photos.length) {
-      toast('사진을 먼저 넣어 주세요. 4~10장이면 가장 좋습니다.', true);
+      toast('사진을 먼저 넣어 주세요. 4~10장이면 가장 좋습니다(최대 100장).', true);
       $('#dropzone').classList.add('over');
       try { $('#dropzone').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
       return;
@@ -3615,8 +3764,9 @@
     updateBodyCount();
     drawEmpty();
     renderCompare();
-    dbg.version = '2026-12-12-v6';
+    dbg.version = '2026-12-12-v7';
     dbg.state = state;
+    dbg.draw = draw;
     dbg.captionCues = captionCues;
     dbg.templates = TEMPLATES;
     setExt('주소를 넣고 <b>가져오기</b>를 누르면 글을 읽어 옵니다. 막히면 본문을 붙여넣거나 키워드·사진만으로도 만들 수 있습니다.', '');
