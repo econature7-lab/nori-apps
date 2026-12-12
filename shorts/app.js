@@ -342,7 +342,6 @@
     grid.appendChild(frag);
     var n = state.photos.length;
     $('#photoCount').innerHTML = '<b>' + n + '</b> / ' + MAX_PHOTOS + '장 · ' + (n >= 4 && n <= 10 ? '좋아요' : n === 0 ? '4~10장 권장' : n < 4 ? (4 - n) + '장 더 권장' : '10장 이하 권장');
-    $('#toStep2').disabled = n === 0;
     $('#photosBox').classList.toggle('has', n > 0);
     if (state.step === 3) draw(0);
   }
