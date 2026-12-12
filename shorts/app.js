@@ -2852,7 +2852,7 @@
     var btn = $('#aiScriptBtn');
     btn.disabled = true; btn.textContent = 'AI 작성 중…';
     var styleName = { summary: '요약형(핵심 정보를 빠르게)', hook: '후킹형(첫 2초에 끄는 질문·반전)', detail: '상세형(이야기로 풀기)' }[state.style];
-    var n = clamp(state.photos.length || 6, 3, 10);
+    var n = clamp(state.photos.length || 6, 3, 12);
     var prompt = [
       '너는 한국어 세로 쇼츠(9:16) 작가다. 아래 글을 ' + styleName + ' 대본으로 바꿔라.',
       '규칙: 장면 ' + n + '개. 장면마다 자막 text는 공백 포함 26자 이내 한 줄(화면에서 9~15자씩 끊어 보여 준다). 중학생도 알아듣는 쉬운 말. 이모지·해시태그·따옴표 금지. 글에 없는 사실을 지어내지 말 것. 첫 장면은 바로 궁금증을 만들고, 마지막은 저장을 권하는 한 줄.',
@@ -2894,7 +2894,7 @@
         });
       });
       if (!built.length) throw new Error('AI 대본이 비었습니다. 다시 시도해 주세요.');
-      state.scenes = built.slice(0, 12);
+      state.scenes = spreadToPhotos(built.slice(0, 12), state.photos.length);
       state.voices = []; state.ttsOn = false;
       renderScenes(); renderCompare();
       toast('AI 대본으로 바꿨습니다. 마음에 안 들면 다시 만들 수 있어요.');
