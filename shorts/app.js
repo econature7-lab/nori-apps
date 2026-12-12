@@ -585,7 +585,7 @@
   }
 
   function shopPointsList() {
-    var pts = String(state.shop.points || '').split(/\n|·|,/).map(function (s) {
+    var pts = String(state.shop.points || '').split(/\n+/).map(function (s) {
       return s.replace(/^[-•*\s]+/, '').trim();
     }).filter(function (s) { return s.length > 1; }).slice(0, 3);
     if (!pts.length && String(state.shop.review || '').trim()) {
@@ -621,11 +621,12 @@
     shopBusy = true;
     btn.disabled = true; btn.textContent = '가져오는 중…';
     var tries = /coupang|naver/.test(host) ? 2 : 3;
+    var candidates = /coupang|naver/.test(host) ? [PROXIES[0], PROXIES[2]] : PROXIES;
     setShopStatus('상품 페이지를 읽는 중… <b>' + (PROXIES[0].name) + '</b> 경로로 시도합니다.', '', true);
 
     function attempt(i) {
       if (i >= tries) return Promise.resolve(null);
-      var p = PROXIES[i];
+      var p = candidates[i];
       return withTimeout(fetchText(p.url(raw), 9000), 9500).then(function (txt) {
         var r = p.md ? parseJina(txt, raw) : parseHtml(txt, raw);
         r.text = cleanBody(r.text || '');
@@ -640,6 +641,7 @@
       if (title && !$('#productName').value.trim()) {
         state.shop.name = title;
         $('#productName').value = title;
+        updateShopPreview();
       }
       if (r.text && !$('#shopReview').value.trim()) {
         var txt = r.text.slice(0, 2500);
@@ -706,8 +708,8 @@
     var target = naverBlogSearchUrl(query);
     var list = [
       { md: true, url: 'https://r.jina.ai/' + target },
-      { md: false, url: 'https://api.allorigins.win/raw?url=' + enc(target) },
-      { md: false, url: 'https://api.codetabs.com/v1/proxy?quest=' + target }
+      { md: false, url: 'https://api.codetabs.com/v1/proxy?quest=' + target },
+      { md: false, url: 'https://corsproxy.io/?url=' + enc(target) }
     ];
     function attempt(i) {
       if (i >= list.length) return Promise.resolve(null);
