@@ -1373,7 +1373,7 @@
     state.scenes.forEach(function (sc) { if (!sc.text.trim()) sc.text = ' '; });
     goStep(3);
     audioCtx();
-    ensureBgm(timelineTotal()).then(function () { draw(0); });
+    ensureBgm(timelineTotal()).then(function () { drawingTime = 0.35; draw(drawingTime); updateTime(drawingTime); });
   });
   $('#back2').addEventListener('click', function () { pause(); goStep(2); });
   $('#startOver').addEventListener('click', function () {
