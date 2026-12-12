@@ -19,6 +19,10 @@
     photos: [],
     style: 'summary',
     scenes: [],
+    template: 't01',        // 템플릿 24종 중 선택
+    titleL1: '',            // 상단 고정 제목 1줄(흰색)
+    titleL2: '',            // 상단 고정 제목 2줄(포인트 색)
+    voiceMode: 'nokey',     // 'nokey' = 자막+음악 / 'key' = 내 Gemini 키로 AI 성우·대본
     voices: [],           // { buffer, dur } per scene
     ttsOn: false,
     voice: 'Kore',
@@ -72,7 +76,13 @@
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
     var sb = $('#shopBadges');
     if (sb) sb.classList.toggle('hidden', state.platform !== 'shop');
-    if (n === 3) { updateShopPreview(); layoutStage(); drawingTime = 0.28; draw(drawingTime); updateTime(drawingTime); updateMetaLine(); }
+    if (n === 3) {
+      updateShopPreview();
+      fillTitleInputs(false);
+      syncTemplateUI();
+      drawingTime = 0.28; draw(drawingTime); updateTime(drawingTime); updateMetaLine();
+    }
+    if (n === 2) { fillTitleInputs(false); syncVoiceMode(); }
   }
 
   /* ---------------- platform & url ---------------- */
@@ -387,6 +397,8 @@
     $('#photoCount').innerHTML = '<b>' + n + '</b> / ' + MAX_PHOTOS + '장 · ' + (n >= 4 && n <= 10 ? '좋아요' : n === 0 ? '4~10장 권장' : n < 4 ? (4 - n) + '장 더 권장' : '10장 이하 권장');
     $('#photosBox').classList.toggle('has', n > 0);
     if (state.step === 3) draw(0);
+    var tg = $('#tplGrid');
+    if (tg && tg.dataset.built === '1') paintTemplateThumbs();
   }
 
   function movePhoto(id, delta) {
@@ -839,32 +851,168 @@
       .replace(/\s+/g, ' ')
       .trim();
   }
+  /* 말줄임표로 자르지 않습니다. 넘치면 어절 경계에서 끊고, 남는 조각은 장면을 나눠 담습니다. */
   function shorten(s, max) {
     s = plain(s);
     if (s.length <= max) return s;
     var cut = s.slice(0, max);
     var sp = cut.lastIndexOf(' ');
     if (sp > max * 0.55) cut = cut.slice(0, sp);
-    return cut.replace(/[,.·]$/, '') + '…';
+    return cut.replace(/[,.·…\s]+$/, '');
   }
 
-  function rankSentences(sents, need) {
-    var scored = sents.map(function (s, i) {
-      var v = 0;
-      if (/\d/.test(s)) v += 3;
-      if (/(원|분|시간|시|개|장|곳|명|km|kg|%|박|일차)/.test(s)) v += 2;
-      if (/(추천|주의|팁|중요|필수|결론|정리|방법|순서|비법|포인트)/.test(s)) v += 2;
-      if (s.length >= 18 && s.length <= 72) v += 2;
-      if (s.length < 12) v -= 3;
-      if (/(랑|하고|이고|이며|지만|는데|해서|으로|에서|부터|까지|보다|처럼|라고|다고|면서|거나|든지|면|서|고|며|데|에|은|는|를|가|이|의|와|과|로|만|도|래|려고|려면|니까)$/.test(s.replace(/[.!?。？！]$/, ''))) v -= 4;
-      if (/(다|요|니다|습니다|합니다|해요|예요|이에요|죠|네요|군요|음|함)[.!?。？！]?$/.test(s)) v += 3;
-      if (i < 3) v += 2;
-      if (i === 0) v += 1;
-      return { s: s, i: i, v: v };
+  /* ---------------- 자막 큐 (9~15자 한 줄) ---------------- */
+  var CUE_MIN_CHARS = 9, CUE_MAX_CHARS = 15;
+  var CUE_SEC_PER_CHAR = 0.16, CUE_MIN_SEC = 1.1, CUE_MAX_SEC = 3.0;
+
+  /* 원문 순서를 지키며 어절 경계에서 9~15자 한 줄로 나눕니다. 글자를 잘라 버리지 않습니다. */
+  function captionCues(text) {
+    var s = plain(text).replace(/\s+/g, ' ').trim();
+    if (!s) return [];
+    var words = [];
+    s.split(' ').filter(Boolean).forEach(function (w) {
+      var rest = w;
+      while (rest.length > CUE_MAX_CHARS) { words.push(rest.slice(0, CUE_MAX_CHARS)); rest = rest.slice(CUE_MAX_CHARS); }
+      if (rest) words.push(rest);
     });
-    scored.sort(function (a, b) { return b.v - a.v; });
-    var pick = scored.slice(0, need).sort(function (a, b) { return a.i - b.i; }).map(function (o) { return o.s; });
-    return pick;
+    if (words.length < 2) return [words.join(' ')];
+    var parts = packCues(words, CUE_MAX_CHARS, 12);
+    var out = [];
+    parts.forEach(function (p) {
+      var prev = out[out.length - 1];
+      if (prev && (p.length < 6 || prev.length < 6) && prev.length + 1 + p.length <= CUE_MAX_CHARS) out[out.length - 1] = prev + ' ' + p;
+      else out.push(p);
+    });
+    return out;
+  }
+
+  /* 어절을 몇 개의 큐로 나눌지 정하고, 길이가 고른 어절 경계를 찾습니다. */
+  function packCues(words, maxLen, target) {
+    var N = words.length;
+    var total = words.join(' ').length;
+    if (total <= maxLen) return [words.join(' ')];
+    var pref = [0];
+    for (var i = 0; i < N; i++) pref.push(pref[i] + words[i].length + (i ? 1 : 0));
+    function segLen(a, b) { return pref[b + 1] - pref[a]; }
+    var k = Math.max(2, Math.round(total / target));
+    if (k > N) k = N;
+    var ideal = total / k;
+    var best = null;
+    function rec(start, used, acc, cost) {
+      if (used === k) {
+        if (start === N && (!best || cost < best.cost)) best = { cost: cost, parts: acc.slice() };
+        return;
+      }
+      for (var end = start; end < N; end++) {
+        var L = segLen(start, end);
+        if (L > maxLen) break;
+        if (N - end - 1 < k - used - 1) break;
+        var d = L - ideal;
+        var c = d * d + (L < CUE_MIN_CHARS ? (CUE_MIN_CHARS - L) * (CUE_MIN_CHARS - L) * 1.5 : 0);
+        acc.push(words.slice(start, end + 1).join(' '));
+        rec(end + 1, used + 1, acc, cost + c);
+        acc.pop();
+      }
+    }
+    rec(0, 0, [], 0);
+    return best ? best.parts : [words.join(' ')];
+  }
+  function cueDur(text) {
+    return clamp(String(text || '').length * CUE_SEC_PER_CHAR, CUE_MIN_SEC, CUE_MAX_SEC);
+  }
+  /* 장면 하나의 큐 타임라인(장면 시작 기준 상대 시각) — 글자 수에 비례해 배분합니다. */
+  function sceneCues(sc) {
+    if (!sc) return [];
+    var key = sc.text + '|' + sc.dur;
+    if (sc._cueKey === key && sc._cues) return sc._cues;
+    var texts = captionCues(sc.text);
+    var dur = Number(sc.dur) || 2.5;
+    var weights = texts.map(cueDur);
+    var sum = weights.reduce(function (a, b) { return a + b; }, 0) || 1;
+    var list = [], acc = 0;
+    texts.forEach(function (t, i) {
+      var d = dur * (weights[i] / sum);
+      list.push({ text: t, start: acc, dur: d });
+      acc += d;
+    });
+    sc._cues = list; sc._cueKey = key;
+    return list;
+  }
+
+  /* 46자를 넘는 문장은 어절 경계에서 두 장면으로 나눕니다(… 금지). 두 동강이 비슷한 길이가 되게 끊습니다. */
+  function splitLongSentence(s, max) {
+    var w = plain(s).replace(/\s+/g, ' ').trim();
+    max = max || 46;
+    if (!w) return [];
+    if (w.length <= max) return [w];
+    var words = w.split(' ');
+    var n = Math.max(2, Math.ceil(w.length / max));
+    var targetLen = w.length / n;
+    var parts = [], cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var t = words[i];
+      if (t.length > max) {
+        if (cur) { parts.push(cur); cur = ''; }
+        for (var k = 0; k < t.length; k += max) parts.push(t.slice(k, k + max));
+        continue;
+      }
+      var test = cur ? cur + ' ' + t : t;
+      if (test.length > max) { parts.push(cur); cur = t; continue; }
+      cur = test;
+      var left = words.length - i - 1;
+      var needParts = n - parts.length - 1;
+      if (needParts > 0 && cur.length >= targetLen * 0.9 && left >= needParts) { parts.push(cur); cur = ''; }
+    }
+    if (cur) parts.push(cur);
+    var merged = [];
+    parts.forEach(function (p) {
+      var prev = merged[merged.length - 1];
+      if (prev && (p.length < 8 || prev.length < 8) && prev.length + 1 + p.length <= max + 8) merged[merged.length - 1] = prev + ' ' + p;
+      else merged.push(p);
+    });
+    return merged;
+  }
+
+  function scoreSentence(s) {
+    var v = 0;
+    if (/\d/.test(s)) v += 3;
+    if (/(원|분|시간|시|개|장|곳|명|km|kg|%|박|일차)/.test(s)) v += 2;
+    if (/(추천|주의|팁|중요|필수|결론|정리|방법|순서|비법|포인트)/.test(s)) v += 2;
+    if (s.length >= 18 && s.length <= 72) v += 2;
+    if (s.length < 12) v -= 3;
+    if (/(랑|하고|이고|이며|지만|는데|해서|으로|에서|부터|까지|보다|처럼|라고|다고|면서|거나|든지)$/.test(s.replace(/[.!?。？！]$/, ''))) v -= 4;
+    if (/(다|요|니다|습니다|합니다|해요|예요|이에요|죠|네요|군요)[.!?。？！]?$/.test(s)) v += 3;
+    return v;
+  }
+  /* 원문 순서를 지킵니다. 중간에 빠지는 문장은 한 번에 하나까지만 허용합니다. */
+  function pickSequential(sents, need) {
+    if (!sents.length) return [];
+    need = clamp(need, 1, sents.length);
+    if (need >= sents.length) return sents.slice(0, need);
+    var scores = sents.map(scoreSentence);
+    var best = null;
+    for (var start = 0; start < sents.length; start++) {
+      var picks = [], skipRun = 0, i = 0;
+      while (picks.length < need && i < sents.length) {
+        var idx = (start + i) % sents.length;
+        var remaining = sents.length - i - 1;
+        var canSkip = skipRun < 1 && remaining >= (need - picks.length);
+        if (canSkip && scores[idx] < 1) { skipRun++; i++; continue; }
+        picks.push(idx); skipRun = 0; i++;
+      }
+      if (picks.length < need) continue;
+      var total = picks.reduce(function (a, idx) { return a + scores[idx]; }, 0);
+      if (!best || total > best.total) best = { picks: picks, total: total };
+    }
+    if (!best) return sents.slice(0, need);
+    return best.picks.sort(function (a, b) { return a - b; }).map(function (idx) { return sents[idx]; });
+  }
+
+  function toScenes(texts, style) {
+    return texts.filter(Boolean).map(function (text) {
+      var t = plain(text);
+      return { text: t, narration: '', dur: durationFor(t, style) };
+    });
   }
 
   function hookLines(title, body) {
@@ -881,37 +1029,43 @@
   function buildScenes(style, title, body, photoCount) {
     var sents = splitSentences(body);
     var n = clamp(photoCount || 6, 3, 10);
-    var ttl = shorten(title || (sents[0] || '오늘의 이야기'), 40);
-    var scenes = [];
-    var need = Math.max(1, n - 2);
-    var picks = rankSentences(sents, need);
+    var ttl = plain(title || (sents[0] || '')).trim();
+    if (!sents.length && !ttl) return [];
+    if (!sents.length) sents = [ttl];
+
+    var bodyLines = [];
+    pickSequential(sents, Math.max(1, n - 1)).forEach(function (s) {
+      splitLongSentence(s, 46).forEach(function (p) { bodyLines.push(p); });
+    });
+    if (bodyLines.length > n - 1) bodyLines = bodyLines.slice(0, n - 1);
+
+    var out = [];
     if (style === 'hook') {
       var h = hookLines(title, body);
-      scenes.push(h[0]);
-      scenes.push(h[1]);
-      picks.slice(0, Math.max(1, n - 3)).forEach(function (s) { scenes.push(shorten(s, 46)); });
-      scenes.push('필요할 때 다시 보려고 저장해 두세요');
+      out.push(h[0]);
+      bodyLines.slice(0, Math.max(1, n - 2)).forEach(function (s) { out.push(s); });
+      out.push(bodyLines.length ? '저장해 두고 필요할 때 다시 보세요' : h[1]);
     } else if (style === 'detail') {
-      scenes.push(ttl);
-      rankSentences(sents, n - 2).forEach(function (s) { scenes.push(shorten(s, 52)); });
-      scenes.push('끝까지 봐주셔서 고맙습니다');
+      bodyLines.forEach(function (s) { out.push(s); });
+      out.push('끝까지 봐주셔서 고맙습니다');
     } else {
-      scenes.push(ttl);
-      picks.forEach(function (s) { scenes.push(shorten(s, 46)); });
-      scenes.push('저장해 두고 필요할 때 다시 보세요');
+      bodyLines.forEach(function (s) { out.push(s); });
+      out.push('저장해 두고 필요할 때 다시 보세요');
     }
-    scenes = scenes.slice(0, Math.max(3, n));
-    while (scenes.length < 3) scenes.push(shorten(sents[scenes.length] || ttl, 40));
-    return scenes.map(function (text) {
-      return { text: text, dur: durationFor(text, style) };
-    });
+    if (!out.length) out = [ttl];
+    return toScenes(out.slice(0, Math.max(3, n)), style);
   }
 
+  /* 장면 길이는 표시될 큐(9~15자)의 호흡으로 정합니다. */
   function durationFor(text, style) {
-    var base = 2.2 + Math.min(3.4, plain(text).length * 0.052);
-    if (style === 'hook') base -= 0.2;
-    if (style === 'detail') base += 0.25;
-    return Math.round(clamp(base, 2.4, 7) * 10) / 10;
+    var cues = captionCues(text);
+    if (!cues.length) return 2.4;
+    var sum = 0;
+    cues.forEach(function (t) { sum += cueDur(t); });
+    var base = sum + 0.25;
+    if (style === 'hook') base -= 0.15;
+    if (style === 'detail') base += 0.2;
+    return Math.round(clamp(base, 2.0, 6.5) * 10) / 10;
   }
 
   /* ---------------- keyword · photo storyboard ---------------- */
@@ -1074,12 +1228,15 @@
   }
 
   function pairScenes(pairs, style) {
-    return pairs.map(function (p) {
-      var text = shorten(p[0], 46);
+    var out = [];
+    pairs.forEach(function (p) {
       var narr = String(p[1] || '').trim();
-      if (narr.length > 120) narr = narr.slice(0, 120);
-      return { text: text, narration: narr, dur: durationFor(text, style) };
+      if (narr.length > 200) narr = narr.slice(0, 200);
+      splitLongSentence(p[0], 46).forEach(function (text) {
+        out.push({ text: text, narration: narr, dur: durationFor(text, style) });
+      });
     });
+    return out;
   }
 
   function buildKeywordScenes(style, keyword, photoCount, title) {
@@ -1209,11 +1366,22 @@
     else if (src === 'text') state.scenes = buildScenes(state.style, state.title || $('#titleInput').value, state.body || $('#bodyInput').value, photos);
     else if (src === 'photo') state.scenes = buildPhotoScenes(state.style, photos, (state.title || '').trim());
     else state.scenes = [];
+    dropTitleDuplicate();
     state.voices = [];
     state.ttsOn = false;
     state.sceneKey = sourceKey();
     renderScenes();
     renderCompare();
+  }
+
+  /* 상단 제목과 첫 장면 자막이 같은 말이면 자막을 하나 줄입니다. */
+  function dropTitleDuplicate() {
+    if (state.scenes.length < 2) return;
+    var t = (titleLines().join(' ') || defaultTitle() || '').replace(/\s+/g, ' ').trim();
+    if (!t) return;
+    var first = plain(state.scenes[0].text).replace(/\s+/g, ' ').trim();
+    if (!first) return;
+    if (first === t || (first.length >= 6 && t.indexOf(first) >= 0) || (t.length >= 6 && first.indexOf(t) >= 0)) state.scenes.shift();
   }
 
   function renderScenes() {
@@ -1232,7 +1400,7 @@
         '<div><textarea class="cap" maxlength="120" aria-label="장면 ' + (i + 1) + ' 자막" placeholder="화면에 크게 나올 자막">' + escapeHtml(sc.text) + '</textarea>' +
         '<div class="narr-label">대본 <span style="font-weight:600;color:#a0a8bd">(음성으로 읽을 문장 · 비우면 자막을 읽습니다)</span></div>' +
         '<textarea class="narr" maxlength="200" aria-label="장면 ' + (i + 1) + ' 대본" placeholder="비우면 자막을 그대로 읽습니다">' + escapeHtml(sc.narration || '') + '</textarea>' +
-        '<div class="meta"><span class="dur">' + Math.round(sc.dur * 10) / 10 + '초 · ' + sc.text.length + '자</span><span>' + (i === 0 ? '첫 장면' : i === state.scenes.length - 1 ? '마지막' : '장면 ' + (i + 1)) + '</span></div></div>' +
+        '<div class="meta"><span class="dur">' + Math.round(sc.dur * 10) / 10 + '초 · ' + sc.text.length + '자 · 한 줄 ' + Math.max(1, captionCues(sc.text).length) + '큐</span><span>' + (i === 0 ? '첫 장면' : i === state.scenes.length - 1 ? '마지막' : '장면 ' + (i + 1)) + '</span></div></div>' +
         '<div class="side"><button type="button" data-move="-1" aria-label="위로">↑</button><button type="button" data-move="1" aria-label="아래로">↓</button><button type="button" class="del" data-del="1" aria-label="장면 빼기">✕</button></div>';
       frag.appendChild(row);
     });
@@ -1293,67 +1461,189 @@
   var stage = $('#stage');
   var ctx = stage.getContext('2d');
   var W = 1080, H = 1920;
+  var SERIF = '"Nanum Myeongjo", "Noto Serif KR", Georgia, "Times New Roman", serif';
+  var dbg = (window.__shortsPick = window.__shortsPick || {});
+
+  /* ── 프레임 5종 — 사진 자리와 여백만 다릅니다 ───────────────── */
+  var FRAMES = {
+    full: { id: 'full', name: '풀스크린 9:16', photo: null, bg: '#0a0c14', light: false, titleY: 132, titleSize: 84 },
+    cine: { id: 'cine', name: '시네마 와이드 4:5', photo: [0, 96, 1080, 1350], bg: '#06070c', light: false, titleY: 128, titleSize: 82, scrimTop: true },
+    mag: { id: 'mag', name: '매거진 화이트', photo: [60, 392, 960, 1040], bg: '#f6f3ec', light: true, titleY: 132, titleSize: 82 },
+    dark: { id: 'dark', name: '다크 에디토리얼', photo: [70, 322, 940, 1120], bg: '#0d0f12', light: false, titleY: 132, titleSize: 80, radius: 26, hairline: true },
+    card: { id: 'card', name: '폴라로이드 카드', photo: [116, 300, 848, 780], bg: '#e9e2d6', light: true, titleY: 1112, titleSize: 60, card: [92, 246, 896, 1080], radius: 6 }
+  };
+
+  /* ── 자막 스타일 8종 — 한 줄 자막의 모양만 바꿉니다 ─────────── */
+  var CAPS = {
+    clean: { id: 'clean', name: '클린 섀도우', ink: '#ffffff', lightInk: '#15161d', accent: '#ffd54a', lightAccent: '#c8552e', box: null, shadow: true },
+    strip: { id: 'strip', name: '다크 스트립', ink: '#ffffff', accent: '#ffd54a', box: 'strip' },
+    yellow: { id: 'yellow', name: '옐로우 하이라이트', ink: '#1b1403', accent: '#ff9f43', box: '#ffd84d' },
+    coral: { id: 'coral', name: '코랄 팝', ink: '#ff6b8a', lightInk: '#e33a5f', accent: '#ffd54a', lightAccent: '#c8552e', box: null, shadow: true },
+    mint: { id: 'mint', name: '네온 민트', ink: '#5ff2c4', lightInk: '#0f9c76', accent: '#5ff2c4', lightAccent: '#0f8f6c', box: null, glow: '#3fe8b0' },
+    memo: { id: 'memo', name: '크림 메모', ink: '#2a2620', accent: '#c8552e', box: 'rgba(255,250,238,.96)' },
+    sunset: { id: 'sunset', name: '선셋 오렌지', ink: '#ffb15c', lightInk: '#d2721f', accent: '#ff8a3d', lightAccent: '#c8552e', box: 'rgba(26,12,2,.66)' },
+    gold: { id: 'gold', name: '골드 세리프', ink: '#f3d79a', lightInk: '#9c7420', accent: '#e8c37a', lightAccent: '#9c7420', box: null, serif: true, shadow: true }
+  };
+
+  /* ── 쇼츠픽 자체 제작 템플릿 24종 (이름·디자인 자체 제작) ──── */
+  var TEMPLATES = [
+    { id: 't01', name: '새벽 브이로그', frame: 'full', cap: 'clean' },
+    { id: 't02', name: '정오 뉴스룸', frame: 'full', cap: 'strip' },
+    { id: 't03', name: '옐로 체크', frame: 'full', cap: 'yellow' },
+    { id: 't04', name: '민트 나이트', frame: 'full', cap: 'mint' },
+    { id: 't05', name: '노을 한 줄', frame: 'full', cap: 'sunset' },
+    { id: 't06', name: '시네마 나이트', frame: 'cine', cap: 'clean' },
+    { id: 't07', name: '필름 스트립', frame: 'cine', cap: 'strip' },
+    { id: 't08', name: '코랄 시네마', frame: 'cine', cap: 'coral' },
+    { id: 't09', name: '골드 스크린', frame: 'cine', cap: 'gold' },
+    { id: 't10', name: '크림 필름', frame: 'cine', cap: 'memo' },
+    { id: 't11', name: '매거진 데이', frame: 'mag', cap: 'clean' },
+    { id: 't12', name: '옐로 매거진', frame: 'mag', cap: 'yellow' },
+    { id: 't13', name: '코랄 매거진', frame: 'mag', cap: 'coral' },
+    { id: 't14', name: '크림 매거진', frame: 'mag', cap: 'memo' },
+    { id: 't15', name: '골드 매거진', frame: 'mag', cap: 'gold' },
+    { id: 't16', name: '다크 에디토리얼', frame: 'dark', cap: 'strip' },
+    { id: 't17', name: '네온 다크', frame: 'dark', cap: 'mint' },
+    { id: 't18', name: '선셋 다크', frame: 'dark', cap: 'sunset' },
+    { id: 't19', name: '골드 다크', frame: 'dark', cap: 'gold' },
+    { id: 't20', name: '코랄 다크', frame: 'dark', cap: 'coral' },
+    { id: 't21', name: '폴라로이드 크림', frame: 'card', cap: 'memo' },
+    { id: 't22', name: '폴라로이드 데이', frame: 'card', cap: 'clean' },
+    { id: 't23', name: '폴라로이드 옐로', frame: 'card', cap: 'yellow' },
+    { id: 't24', name: '폴라로이드 노을', frame: 'card', cap: 'sunset' }
+  ];
+  var FRAME_TABS = [
+    { id: 'all', name: '전체' },
+    { id: 'full', name: '풀스크린' },
+    { id: 'cine', name: '시네마' },
+    { id: 'mag', name: '매거진' },
+    { id: 'dark', name: '다크' },
+    { id: 'card', name: '카드' }
+  ];
+
+  function tplDef() {
+    for (var i = 0; i < TEMPLATES.length; i++) if (TEMPLATES[i].id === state.template) return TEMPLATES[i];
+    return TEMPLATES[0];
+  }
+  function frameDef() { return FRAMES[tplDef().frame] || FRAMES.full; }
+  function capDef() { return CAPS[tplDef().cap] || CAPS.clean; }
+
+  /* ── 제목 두 줄 ─────────────────────────────────────────────── */
+  function defaultTitle() {
+    var t = plain(state.title || '').trim();
+    if (t) return t;
+    if (state.platform === 'shop' && plain(state.shop.name || '').trim()) return plain(state.shop.name);
+    if (state.platform === 'family' && plain(state.family.title || '').trim()) return plain(state.family.title);
+    if (state.platform === 'keyword' && plain(state.keyword || '').trim()) return plain(state.keyword);
+    if (state.scenes.length) return plain(state.scenes[0].text);
+    return '오늘의 기록';
+  }
+  function splitTitle(t) {
+    t = String(t || '').replace(/\s+/g, ' ').trim();
+    if (!t) return ['', ''];
+    if (t.length <= 14) return [t, ''];
+    var words = t.split(' ');
+    if (words.length < 2) return [t.slice(0, 14), t.slice(14)];
+    var mid = t.length / 2, best = 0, bestDiff = 1e9, acc = 0;
+    for (var i = 0; i < words.length - 1; i++) {
+      acc += words[i].length + (i ? 1 : 0);
+      var d = Math.abs(acc - mid);
+      if (d < bestDiff) { bestDiff = d; best = i; }
+    }
+    var l1 = words.slice(0, best + 1).join(' ');
+    var l2 = words.slice(best + 1).join(' ');
+    if (l1.length > 16) l1 = l1.slice(0, 16).replace(/[\s,]+$/, '');
+    if (l2.length > 16) l2 = l2.slice(0, 16).replace(/[\s,]+$/, '');
+    return [l1, l2];
+  }
+  function titleLines() {
+    var l1 = plain(state.titleL1 || '').trim();
+    var l2 = plain(state.titleL2 || '').trim();
+    if (!l1 && !l2) { var s = splitTitle(defaultTitle()); return [s[0], s[1]]; }
+    return [l1, l2];
+  }
+  function fillTitleInputs(force) {
+    if (!state.titleL1 && !state.titleL2 || force) {
+      var s = splitTitle(defaultTitle());
+      state.titleL1 = s[0]; state.titleL2 = s[1];
+      if ($('#titleL1')) $('#titleL1').value = s[0];
+      if ($('#titleL2')) $('#titleL2').value = s[1];
+    }
+  }
 
   function layoutStage() {
     // CSS keeps 9:16; nothing to compute, but repaint for clarity
     if (state.scenes.length) draw(0);
   }
 
-  function drawPhoto(img, p, i) {
+  function drawPhotoIn(img, p, i, rect, radius) {
     var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
     if (!iw || !ih) return;
-    var zoom = 1.06 + 0.115 * ease(p);
-    var base = Math.max(W / iw, H / ih) * zoom;
+    var x = rect ? rect[0] : 0, y = rect ? rect[1] : 0, w = rect ? rect[2] : W, h = rect ? rect[3] : H;
+    var zoom = (rect ? 1.02 : 1.06) + (rect ? 0.06 : 0.115) * ease(p);
+    var base = Math.max(w / iw, h / ih) * zoom;
     var dw = iw * base, dh = ih * base;
     var dir = i % 2 === 0 ? 1 : -1;
-    var panX = dir * (p - 0.5) * 44;
-    var panY = (p - 0.5) * 22;
-    ctx.drawImage(img, (W - dw) / 2 + panX, (H - dh) / 2 + panY, dw, dh);
+    var panX = dir * (p - 0.5) * (rect ? 26 : 44);
+    var panY = (p - 0.5) * (rect ? 14 : 22);
+    ctx.save();
+    if (rect) {
+      ctx.beginPath();
+      if (radius && ctx.roundRect) ctx.roundRect(x, y, w, h, radius); else ctx.rect(x, y, w, h);
+      ctx.clip();
+    }
+    ctx.drawImage(img, x + (w - dw) / 2 + panX, y + (h - dh) / 2 + panY, dw, dh);
+    ctx.restore();
   }
 
   function roundRect(x, y, w, h, r) {
+    r = Math.max(0, Math.min(r || 0, w / 2, h / 2));
     ctx.beginPath();
     if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
     ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
-  function wrapChars(text, maxW) {
-    var tokens = String(text || '').split(/(\s+)/).filter(function (t) { return t !== ''; });
-    var lines = [], cur = '';
-    function push() { if (cur.trim()) lines.push(cur.trim()); cur = ''; }
-    function charSplit(word) {
-      var chunk = '';
-      for (var i = 0; i < word.length; i++) {
-        if (ctx.measureText(chunk + word[i]).width > maxW && chunk) { lines.push(chunk); chunk = word[i]; }
-        else chunk += word[i];
-      }
-      cur = chunk;
+  function drawFrameBase(fr) {
+    ctx.fillStyle = fr.bg; ctx.fillRect(0, 0, W, H);
+    if (fr.light) {
+      var g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, 'rgba(255,255,255,.55)');
+      g.addColorStop(1, 'rgba(0,0,0,.06)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    } else if (fr.id === 'dark' || fr.id === 'cine') {
+      var vg = ctx.createRadialGradient(W / 2, H * 0.42, 120, W / 2, H * 0.5, H * 0.85);
+      vg.addColorStop(0, 'rgba(255,255,255,.05)');
+      vg.addColorStop(1, 'rgba(0,0,0,.55)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     }
-    for (var i = 0; i < tokens.length; i++) {
-      var tk = tokens[i];
-      if (/^\s+$/.test(tk)) { if (cur) cur += ' '; continue; }
-      var test = cur ? cur + tk : tk;
-      if (ctx.measureText(test).width <= maxW) { cur = test; }
-      else if (!cur) { charSplit(tk); }
-      else { push(); if (ctx.measureText(tk).width <= maxW) cur = tk; else charSplit(tk); }
-    }
-    push();
-    return lines;
+  }
+
+  function drawCardPlate(fr) {
+    var c = fr.card;
+    ctx.save();
+    ctx.shadowColor = 'rgba(40,30,18,.30)';
+    ctx.shadowBlur = 46; ctx.shadowOffsetY = 18;
+    ctx.fillStyle = '#fffdf8';
+    roundRect(c[0], c[1], c[2], c[3], 10); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(60,50,40,.10)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(c[0] + 44, fr.titleY - 30); ctx.lineTo(c[0] + c[2] - 44, fr.titleY - 30); ctx.stroke();
   }
 
   function draw(t) {
     drawingT = typeof t === 'number' ? t : drawingT;
     var total = timelineTotal();
     if (!state.photos.length || !total) return drawEmpty();
-    if (total <= 0.01) return drawEmpty();
-    var tt = clamp(drawingT, 0, total - 0.001);
+    var tt = clamp(drawingT, 0, Math.max(0, total - 0.001));
     var sc = sceneAt(tt);
     var photo = state.photos[sc.i % state.photos.length];
+    var fr = frameDef(), cp = capDef();
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#0b0d17'; ctx.fillRect(0, 0, W, H);
-    if (photo && photo.img) drawPhoto(photo.img, sc.p, sc.i);
-    drawOverlays(tt, sc);
+    drawFrameBase(fr);
+    if (fr.card) drawCardPlate(fr);
+    if (photo && photo.img) drawPhotoIn(photo.img, sc.p, sc.i, fr.photo, fr.radius);
+    drawChrome(tt, sc, fr, cp);
   }
   function drawEmpty() {
     ctx.clearRect(0, 0, W, H);
@@ -1361,15 +1651,145 @@
     ctx.fillStyle = 'rgba(255,255,255,.55)';
     ctx.font = '700 44px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('사진을 넣으면 여기에 미리보기가 나옵니다', W / 2, H / 2);
-    drawWatermark();
+    drawWatermark(FRAMES.full);
   }
+
+  function drawProgress(t, light) {
+    var n = state.scenes.length;
+    if (!n) return;
+    var gap = 6, x0 = 40, barW = (W - x0 * 2 - gap * (n - 1)) / n;
+    for (var i = 0; i < n; i++) {
+      var bx = x0 + i * (barW + gap);
+      ctx.fillStyle = light ? 'rgba(20,22,30,.15)' : 'rgba(255,255,255,.26)';
+      roundRect(bx, 30, barW, 7, 4); ctx.fill();
+      var fill = clamp((t - sceneStart(i)) / (Number(state.scenes[i].dur) || 2.5), 0, 1);
+      if (fill > 0) {
+        ctx.fillStyle = light ? 'rgba(20,22,30,.60)' : 'rgba(255,255,255,.94)';
+        roundRect(bx, 30, Math.max(3, barW * fill), 7, 4); ctx.fill();
+      }
+    }
+  }
+
+  function drawBrandTag(light) {
+    ctx.save();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = '800 22px ' + FONT;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
+    ctx.fillStyle = light ? 'rgba(24,26,34,.52)' : 'rgba(255,255,255,.80)';
+    ctx.fillText('SHORTS PICK', 42, 84);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    ctx.restore();
+  }
+
+  /* 영상 내내 같은 자리에 남는 제목 — 1줄 흰색, 2줄 포인트 색 */
+  function drawTitle(fr, cp) {
+    var lines = titleLines();
+    if (!lines[0] && !lines[1]) return;
+    var size = fr.titleSize || 82;
+    var weight = cp.serif ? '700' : '900';
+    var fam = cp.serif ? SERIF : FONT;
+    var maxW = fr.card ? fr.card[2] - 110 : 950;
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = weight + ' ' + size + 'px ' + fam;
+    [lines[0], lines[1]].forEach(function (l) {
+      if (!l) return;
+      while (ctx.measureText(l).width > maxW && size > 32) { size -= 2; ctx.font = weight + ' ' + size + 'px ' + fam; }
+    });
+    var lineH = Math.round(size * 1.16);
+    var top = fr.titleY + lineH / 2;
+    var ink1 = fr.light ? '#15161d' : '#ffffff';
+    var ink2 = (fr.light && cp.lightAccent) ? cp.lightAccent : (cp.accent || '#ffd54a');
+    [lines[0], lines[1]].forEach(function (l, i) {
+      if (!l) return;
+      ctx.font = weight + ' ' + size + 'px ' + fam;
+      ctx.fillStyle = i === 0 ? ink1 : ink2;
+      if (fr.light) { ctx.shadowColor = 'rgba(255,255,255,.55)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 0; }
+      else { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 4; }
+      ctx.fillText(l, W / 2, top + i * lineH);
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    });
+    ctx.restore();
+    dbg.titleBox = { y: fr.titleY, size: size, lines: [lines[0], lines[1]] };
+  }
+
+  /* 하단 안전 영역(77~81%)의 한 줄 자막 — 큐 하나만 그립니다 */
+  function drawCaption(t, sc, fr, cp) {
+    var scene = state.scenes[sc.i] || null;
+    var cues = scene ? sceneCues(scene) : [];
+    if (!cues.length) { dbg.captionBox = null; dbg.cueCount = 0; return; }
+    var rel = t - sc.start;
+    var cue = cues[cues.length - 1];
+    for (var i = 0; i < cues.length; i++) { if (rel < cues[i].start + cues[i].dur) { cue = cues[i]; break; } }
+    var onLight = !!fr.light;
+    var ink = (onLight && cp.lightInk) ? cp.lightInk : cp.ink;
+    if (cp.id === 'strip') ink = '#ffffff';
+    var weight = cp.serif ? '700' : '900';
+    var fam = cp.serif ? SERIF : FONT;
+    var size = 78;
+    ctx.save();
+    ctx.font = weight + ' ' + size + 'px ' + fam;
+    while (ctx.measureText(cue.text).width > 880 && size > 38) { size -= 2; ctx.font = weight + ' ' + size + 'px ' + fam; }
+    var lh = Math.round(size * 1.22);
+    var cy = 1520;
+    var appear = clamp((rel - cue.start) / 0.10, 0, 1);
+    var slide = (1 - appear) * 6;
+    ctx.globalAlpha = appear;
+    var box = null;
+    if (cp.box === 'strip') {
+      box = { x: 0, y: cy - lh / 2 - 20, w: W, h: lh + 40, r: 0, fill: 'rgba(8,9,14,.76)' };
+    } else if (cp.box) {
+      var tw = ctx.measureText(cue.text).width;
+      var bw = Math.min(W - 80, tw + 76);
+      box = { x: (W - bw) / 2, y: cy - lh / 2 - 16, w: bw, h: lh + 32, r: 20, fill: cp.box };
+    }
+    if (box) {
+      ctx.fillStyle = box.fill;
+      roundRect(box.x, box.y + slide, box.w, box.h, box.r); ctx.fill();
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = weight + ' ' + size + 'px ' + fam;
+    if (cp.glow) { ctx.shadowColor = cp.glow; ctx.shadowBlur = 26; ctx.shadowOffsetY = 0; }
+    else if (cp.shadow) { ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 3; }
+    ctx.fillStyle = ink;
+    ctx.fillText(cue.text, W / 2, cy + slide);
+    ctx.restore();
+    dbg.captionBox = { y: cy, size: size, text: cue.text, box: box ? { y: box.y, h: box.h } : null };
+    dbg.cueCount = cues.length;
+  }
+
+  function drawChrome(t, sc, fr, cp) {
+    var light = !!fr.light;
+    if (!fr.photo || fr.scrimTop) {
+      var gTop = ctx.createLinearGradient(0, 0, 0, 470);
+      gTop.addColorStop(0, 'rgba(6,8,16,.64)');
+      gTop.addColorStop(1, 'rgba(6,8,16,0)');
+      ctx.fillStyle = gTop; ctx.fillRect(0, 0, W, 470);
+    }
+    if (!fr.photo) {
+      var gBot = ctx.createLinearGradient(0, H * 0.44, 0, H);
+      gBot.addColorStop(0, 'rgba(5,7,14,0)');
+      gBot.addColorStop(0.52, 'rgba(5,7,14,.42)');
+      gBot.addColorStop(0.78, 'rgba(5,7,14,.80)');
+      gBot.addColorStop(1, 'rgba(5,7,14,.94)');
+      ctx.fillStyle = gBot; ctx.fillRect(0, H * 0.44, W, H * 0.56);
+    }
+    drawProgress(t, light);
+    drawBrandTag(light);
+    drawTitle(fr, cp);
+    drawShopTop();
+    drawShopBottom();
+    drawCaption(t, sc, fr, cp);
+    drawWatermark(fr);
+  }
+
   function drawShopTop() {
     if (state.platform !== 'shop' || !state.shop.topOn) return;
     var name = (state.shop.name || '').trim();
     var brand = (state.shop.brand || '').trim();
     if (!name && !brand) return;
     var label = brand || 'SHOP';
-    var x = 40, y = 116, h = 58, pad = 18;
+    var x = 40, y = 344, h = 58, pad = 18;
     ctx.save();
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     ctx.font = '800 26px ' + FONT;
@@ -1400,7 +1820,7 @@
     if (state.platform !== 'shop' || !state.shop.bottomOn) return;
     var price = (state.shop.price || '').trim(), deal = (state.shop.deal || '').trim();
     if (!price && !deal) return;
-    var x = 40, y = H - 520, w = W - 80, h = 88;
+    var x = 40, y = 1318, w = W - 80, h = 88;
     var g = ctx.createLinearGradient(x, y, x + w, y + h);
     g.addColorStop(0, 'rgba(255,213,112,.97)'); g.addColorStop(1, 'rgba(255,178,40,.97)');
     ctx.save();
@@ -1424,81 +1844,11 @@
     ctx.restore();
   }
 
-  function drawOverlays(t, sc) {
-    var gTop = ctx.createLinearGradient(0, 0, 0, 300);
-    gTop.addColorStop(0, 'rgba(6,8,16,.6)'); gTop.addColorStop(1, 'rgba(6,8,16,0)');
-    ctx.fillStyle = gTop; ctx.fillRect(0, 0, W, 300);
-    var gBot = ctx.createLinearGradient(0, H * 0.42, 0, H);
-    gBot.addColorStop(0, 'rgba(5,7,14,0)'); gBot.addColorStop(0.55, 'rgba(5,7,14,.5)'); gBot.addColorStop(1, 'rgba(5,7,14,.92)');
-    ctx.fillStyle = gBot; ctx.fillRect(0, H * 0.42, W, H * 0.58);
-
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = 'rgba(255,255,255,.86)';
-    ctx.font = '800 26px ' + FONT;
-    ctx.fillText('SHORTS PICK', 54, 98);
-
-    var n = state.scenes.length;
-    var gap = 6, x0 = 40, barW = (W - x0 * 2 - gap * (n - 1)) / n;
-    for (var i = 0; i < n; i++) {
-      var bx = x0 + i * (barW + gap);
-      ctx.fillStyle = 'rgba(255,255,255,.26)';
-      roundRect(bx, 36, barW, 7, 4); ctx.fill();
-      var fill = clamp((t - sceneStart(i)) / (Number(state.scenes[i].dur) || 2.5), 0, 1);
-      if (fill > 0) {
-        ctx.fillStyle = 'rgba(255,255,255,.94)';
-        roundRect(bx, 36, Math.max(3, barW * fill), 7, 4); ctx.fill();
-      }
-    }
-
-    drawShopTop();
-    drawShopBottom();
-
-    var text = state.scenes[sc.i] ? state.scenes[sc.i].text : '';
-    if (!text) { drawWatermark(); return; }
-    var size = text.length <= 12 ? 92 : text.length <= 20 ? 84 : text.length <= 32 ? 74 : text.length <= 46 ? 66 : 60;
-    ctx.font = '850 ' + size + 'px ' + FONT;
-    var lines = wrapChars(text, 900);
-    if (lines.length > 4) {
-      size = Math.max(50, size - 10);
-      ctx.font = '850 ' + size + 'px ' + FONT;
-      lines = wrapChars(text, 900);
-    }
-    var lineH = Math.round(size * 1.3);
-    var maxLineW = 0;
-    lines.forEach(function (l) { maxLineW = Math.max(maxLineW, ctx.measureText(l).width); });
-    var padX = 34, padY = 26;
-    var blockW = Math.min(W - 90, maxLineW + padX * 2);
-    var blockH = lines.length * lineH + padY * 2;
-    var bx = (W - blockW) / 2;
-    var by = 1290 - blockH + 40;
-
-    var appear = clamp((t - sc.start + 0.3) / 0.22, 0, 1);
-    ctx.save();
-    ctx.globalAlpha = appear;
-    ctx.translate(0, (1 - appear) * 26);
-    ctx.fillStyle = 'rgba(9,11,20,.66)';
-    roundRect(bx, by, blockW, blockH, 26); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (var k = 0; k < lines.length; k++) {
-      var t0 = sc.start - 0.2 + k * 0.14;
-      var a = clamp((t - t0) / 0.16, 0, 1);
-      if (a <= 0) continue;
-      ctx.globalAlpha = appear * a;
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '850 ' + size + 'px ' + FONT;
-      var ly = by + padY + lineH * k + lineH / 2 + (1 - a) * 14;
-      ctx.fillText(lines[k], W / 2, ly);
-    }
-    ctx.restore();
-
-    drawWatermark();
-  }
-
   /* 영상 하단 안전 영역의 워터마크 — 입력한 채널명이 있을 때만 그립니다. */
-  function drawWatermark() {
+  function drawWatermark(fr) {
     var name = String(state.watermark || '').trim();
     if (!name) return;
+    var light = !!(fr && fr.light);
     var size = 34, letterGap = 1.5;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1516,12 +1866,12 @@
     var px = (W - pw) / 2, py = H - 196;
 
     ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 6;
-    ctx.fillStyle = 'rgba(10,12,22,.34)';
+    ctx.fillStyle = light ? 'rgba(255,255,255,.72)' : 'rgba(10,12,22,.34)';
     roundRect(px, py, pw, ph, ph / 2); ctx.fill();
     ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-    ctx.strokeStyle = 'rgba(255,255,255,.26)'; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = light ? 'rgba(30,30,40,.22)' : 'rgba(255,255,255,.26)'; ctx.lineWidth = 1.5;
     roundRect(px, py, pw, ph, ph / 2); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.93)';
+    ctx.fillStyle = light ? 'rgba(24,24,32,.82)' : 'rgba(255,255,255,.93)';
     ctx.fillText(name, W / 2, py + ph / 2 + 1);
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     ctx.restore();
@@ -1861,7 +2211,7 @@
       s.start(when, Math.min(off, Math.max(0, AE.bgm.duration - 0.05)));
       AE.sources.push(s);
     }
-    if (state.ttsOn) {
+    if (voiceActive()) {
       var rate = clamp(state.speed || 1, 0.8, 1.4);
       state.voices.forEach(function (v, i) {
         if (!v || !v.buffer) return;
@@ -2004,15 +2354,23 @@
     var total = timelineTotal();
     var bgmName = bgmLabel(state.audio.style);
     var vName = VOICES[state.voice] ? VOICES[state.voice].name : state.voice;
+    var vTag = voiceActive()
+      ? '목소리 ' + escapeHtml(vName) + ' · ' + state.speed.toFixed(1) + 'x'
+      : '목소리 없음 · 자막+음악';
     $('#metaLine').innerHTML =
+      '<span class="tag">' + escapeHtml(tplDef().name) + '</span>' +
       '<span class="tag">장면 ' + state.scenes.length + '</span>' +
       '<span class="tag">' + fmtTime(total) + '</span>' +
       '<span class="tag">사진 ' + state.photos.length + '장</span>' +
       '<span class="tag">음악 ' + escapeHtml(bgmName) + '</span>' +
-      '<span class="tag">목소리 ' + escapeHtml(vName) + ' · ' + state.speed.toFixed(1) + 'x' + (state.ttsOn ? '' : ' (미생성)') + '</span>' +
+      '<span class="tag">' + vTag + '</span>' +
       (state.platform === 'shop' ? '<span class="tag">쇼핑</span>' : '') +
       (state.platform === 'family' ? '<span class="tag">가족 추억</span>' : '');
     $('#resTxt').textContent = '1080×1920 · ' + fmtTime(total);
+    var warn = $('#voiceWarn');
+    if (warn) warn.classList.toggle('hidden', voiceActive());
+    var sp3 = $('#speed3Row');
+    if (sp3) sp3.classList.toggle('hidden', !voiceActive());
   }
 
   function updateShopPreview() {
@@ -2178,6 +2536,9 @@
     ['#badgeTop', '#badgeBottom'].forEach(function (sel) { var el = $(sel); if (el) el.checked = true; });
     setPlatform('blog');
     $('#titleInput').value = ''; $('#bodyInput').value = '';
+    state.titleL1 = ''; state.titleL2 = ''; state.titleLinesEdited = false;
+    if ($('#titleL1')) $('#titleL1').value = '';
+    if ($('#titleL2')) $('#titleL2').value = '';
     $('#result').classList.remove('show');
     $('#extStatus').className = 'ext-status';
     renderPhotos(); updateBodyCount(); goStep(1);
@@ -2189,7 +2550,9 @@
     if (state.geminiKey) { try { localStorage.setItem('sp_key', state.geminiKey); } catch (e) { } }
     return state.geminiKey;
   }
-  function gemini(payload, model) {
+  /* 2026-12-18 종료 대비: 2.5 preview 모델 대신 3.8 세대로 올렸습니다. */
+  var AI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+  function geminiCall(model, payload) {
     var key = getKey();
     if (!key) return Promise.reject(new Error('Gemini API 키를 넣어 주세요.'));
     var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + enc(key);
@@ -2204,9 +2567,22 @@
       });
     });
   }
+  /* 모델명이 바뀜·종료된 경우에만 다음 모델로 한 번 더 시도합니다. */
+  function geminiText(payload) {
+    var i = 0;
+    function attempt() {
+      return geminiCall(AI_MODELS[i], payload).catch(function (e) {
+        var msg = String(e && e.message || '');
+        i++;
+        if (i < AI_MODELS.length && /not found|not supported|deprecat|invalid|404|400/i.test(msg)) return attempt();
+        throw e;
+      });
+    }
+    return attempt();
+  }
   function aiScript() {
     var key = getKey();
-    if (!key) { toast('Gemini API 키를 먼저 넣어 주세요. (없어도 기본 대본은 나옵니다)', true); $('#geminiKey').focus(); return; }
+    if (!key) { toast('AI 대본은 내 Gemini 키를 켰을 때 쓸 수 있어요. 키 없이도 기본 대본은 그대로 나옵니다.', true); $('#geminiKey').focus(); return; }
     if (!state.body && !state.title) { toast('글을 먼저 넣어 주세요.', true); return; }
     var btn = $('#aiScriptBtn');
     btn.disabled = true; btn.textContent = 'AI 작성 중…';
@@ -2214,29 +2590,48 @@
     var n = clamp(state.photos.length || 6, 3, 10);
     var prompt = [
       '너는 한국어 세로 쇼츠(9:16) 작가다. 아래 글을 ' + styleName + ' 대본으로 바꿔라.',
-      '규칙: 장면 ' + n + '개. 장면마다 자막 text는 40자 이내, 줄바꿈 없이 한 줄. 중학생도 알아듣는 쉬운 말. 이모지·해시태그 금지. 글에 없는 사실을 지어내지 말 것. 첫 장면은 제목 역할, 마지막은 저장을 권하는 한 줄.',
-      '출력은 JSON만: {"title":"영상 제목(30자 이내)","scenes":[{"text":"자막","narration":"읽을 문장"}]}',
+      '규칙: 장면 ' + n + '개. 장면마다 자막 text는 공백 포함 26자 이내 한 줄(화면에서 9~15자씩 끊어 보여 준다). 중학생도 알아듣는 쉬운 말. 이모지·해시태그·따옴표 금지. 글에 없는 사실을 지어내지 말 것. 첫 장면은 바로 궁금증을 만들고, 마지막은 저장을 권하는 한 줄.',
+      '내레이션 narration은 자막보다 조금 길어도 되지만 70자 이내로 자연스럽게 읽히게 써라.',
+      '출력은 JSON만: {"title":"영상 제목(30자 이내)","title2":"제목 둘째 줄(12자 이내, 없으면 빈 문자열)","scenes":[{"text":"자막","narration":"읽을 문장"}]}',
       '제목: ' + (state.title || '(없음)'),
       '본문:',
       state.body.slice(0, 4000)
     ].join('\n');
-    gemini({
+    geminiText({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.85, responseMimeType: 'application/json' }
-    }, 'gemini-2.5-flash').then(function (j) {
+    }).then(function (j) {
       var txt = '';
       try {
         txt = j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('');
       } catch (e) { }
       var obj = parseJson(txt);
       if (!obj || !obj.scenes || !obj.scenes.length) throw new Error('AI 응답을 읽지 못했습니다. 다시 시도해 주세요.');
-      if (obj.title) { state.title = obj.title; $('#titleInput').value = obj.title; }
-      state.scenes = obj.scenes.slice(0, 10).map(function (s) {
-        var tx = String(s.text || s.narration || '').slice(0, 80);
-        return { text: tx, dur: durationFor(tx, state.style), narration: s.narration || tx };
+      if (obj.title) {
+        state.title = plain(obj.title).slice(0, 40);
+        $('#titleInput').value = state.title;
+        var sp = obj.title2 ? [plain(obj.title).slice(0, 24), plain(obj.title2).slice(0, 16)] : splitTitle(state.title);
+        state.titleL1 = sp[0]; state.titleL2 = sp[1];
+        if ($('#titleL1')) $('#titleL1').value = sp[0];
+        if ($('#titleL2')) $('#titleL2').value = sp[1];
+        state.titleLinesEdited = true;
+      }
+      var built = [];
+      obj.scenes.slice(0, 10).forEach(function (s) {
+        var tx = plain(String(s.text || s.narration || ''));
+        var narr = plain(String(s.narration || ''));
+        splitLongSentence(tx || narr, 46).forEach(function (part, k) {
+          built.push({
+            text: part,
+            narration: k === 0 ? (narr.length > 200 ? narr.slice(0, 200) : narr) : '',
+            dur: durationFor(part, state.style)
+          });
+        });
       });
+      if (!built.length) throw new Error('AI 대본이 비었습니다. 다시 시도해 주세요.');
+      state.scenes = built.slice(0, 12);
       state.voices = []; state.ttsOn = false;
-      renderScenes();
+      renderScenes(); renderCompare();
       toast('AI 대본으로 바꿨습니다. 마음에 안 들면 다시 만들 수 있어요.');
     }).catch(function (e) {
       toast('AI 대본 실패: ' + (e.message || '').slice(0, 100), true);
@@ -2253,14 +2648,139 @@
   }
 
   var VOICES = {
-    Kore:   { name: '코레',   desc: '차분한 여성 · 기본', pitch: 1.02, rate: 0.98 },
-    Aoede:  { name: '아이오디', desc: '밝은 여성', pitch: 1.18, rate: 1.02 },
-    Leda:   { name: '레다',   desc: '부드러운 여성', pitch: 1.08, rate: 0.96 },
-    Puck:   { name: '펙',     desc: '경쾌한 남성', pitch: 1.22, rate: 1.05 },
-    Charon: { name: '카론',   desc: '묵직한 남성', pitch: 0.82, rate: 0.92 },
-    Fenrir: { name: '펜리르', desc: '힘 있는 남성', pitch: 0.92, rate: 1.0 }
+    Kore: { name: '코레', desc: '차분한 여성 · 기본', pitch: 1.02, rate: 0.98, style: '차분하고 따뜻하게, 또렷한 발음으로' },
+    Aoede: { name: '아이오디', desc: '밝은 여성', pitch: 1.18, rate: 1.02, style: '밝고 경쾌하게, 친구에게 말하듯이' },
+    Leda: { name: '레다', desc: '부드러운 여성', pitch: 1.08, rate: 0.96, style: '부드럽고 편안하게, 천천히' },
+    Puck: { name: '펙', desc: '경쾌한 남성', pitch: 1.22, rate: 1.05, style: '경쾌하고 생기 있게' },
+    Charon: { name: '카론', desc: '묵직한 남성', pitch: 0.82, rate: 0.92, style: '묵직하고 신뢰감 있게, 낮은 톤으로' },
+    Fenrir: { name: '펜리르', desc: '힘 있는 남성', pitch: 0.92, rate: 1.0, style: '힘 있고 자신감 있게, 리듬감 있게' }
   };
   var VOICE_SAMPLE = '안녕하세요. 지금 고른 목소리로 이렇게 읽어 드립니다.';
+
+  /* 음성 서비스 — 브라우저에 저장된 내 키로만 부릅니다.
+     (나중에 Cloudflare Worker 같은 프록시를 붙이려면 window.NORI_VOICE.endpoint 에
+      주소를 넣고 enabled 를 true 로 바꾸면 됩니다. 응답은 { audio_base64, mime_type }.) */
+  var VOICE_SERVICE = {
+    model: 'gemini-3.8-flash-tts',   // 2026-12-18 종료되는 2.5 preview 대신 3.8 세대
+    rate: 24000,
+    endpoint: function () {
+      var cfg = window.NORI_VOICE || {};
+      return cfg.enabled && cfg.endpoint ? String(cfg.endpoint) : '';
+    },
+    request: function (text, voiceId) {
+      var body = String(text || '').replace(/\s+/g, ' ').trim();
+      if (!body) return Promise.reject(new Error('읽을 문장이 없습니다.'));
+      var voice = VOICES[voiceId] || VOICES.Kore;
+      var ep = VOICE_SERVICE.endpoint();
+      if (ep) {
+        return fetch(ep, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: body, voice: voiceId, style: voice.style, mime: 'audio/l16', rate: VOICE_SERVICE.rate })
+        }).then(function (r) {
+          if (!r.ok) throw new Error('음성 서버 ' + r.status);
+          return r.json();
+        }).then(function (j) {
+          if (!j || !j.audio_base64) throw new Error('음성 응답이 비었습니다.');
+          return decodeAudio(j.audio_base64, j.mime_type || 'audio/wav');
+        });
+      }
+      if (!getKey()) return Promise.reject(new Error('Gemini API 키를 넣어 주세요.'));
+      var payload = {
+        contents: [{ role: 'user', parts: [{ text: body, speechMetadata: { style: voice.style } }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          responseFormat: [{ audio: { mimeType: 'AUDIO_L16', sampleRate: VOICE_SERVICE.rate } }],
+          speechConfig: { voiceConfig: { voice: voiceId } }
+        }
+      };
+      return geminiCall(VOICE_SERVICE.model, payload).catch(function (e) {
+        var msg = String(e && e.message || '');
+        /* 예전 voiceConfig 형식만 받는 환경이면 한 번만 다시 시도합니다. */
+        if (!/voice|speechConfig|Unknown name/i.test(msg)) throw e;
+        payload.generationConfig.speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceId } } };
+        return geminiCall(VOICE_SERVICE.model, payload);
+      }).then(function (j) {
+        var part = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0];
+        var inline = part && (part.inlineData || part.inline_data);
+        if (!inline || !inline.data) throw new Error('음성 데이터가 없습니다.');
+        return decodeAudio(inline.data, inline.mimeType || inline.mime_type || 'audio/l16');
+      });
+    }
+  };
+
+  /* 3.8은 WAV(RIFF)로 돌아옵니다. PCM·WAV 둘 다 안전하게 풀어 넣습니다. */
+  function decodeAudio(b64, mime) {
+    var c = audioCtx();
+    var bin = atob(String(b64 || ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (bytes.length > 44 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) {
+      return wavToBuffer(c, bytes);
+    }
+    var rate = VOICE_SERVICE.rate;
+    var m = /rate=(\d+)/i.exec(mime || '');
+    if (m) rate = Number(m[1]);
+    return pcm16ToBuffer(c, bytes, rate);
+  }
+  function pcm16ToBuffer(c, bytes, rate) {
+    var n = Math.floor(bytes.length / 2);
+    var buf = c.createBuffer(1, n, rate);
+    var ch = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) {
+      var v = (bytes[i * 2] | (bytes[i * 2 + 1] << 8));
+      if (v & 0x8000) v -= 0x10000;
+      ch[i] = v / 32768;
+    }
+    return buf;
+  }
+  function wavToBuffer(c, bytes) {
+    var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    var pos = 12, fmt = null, dataOff = -1, dataLen = 0;
+    while (pos + 8 <= bytes.length) {
+      var id = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]);
+      var size = dv.getUint32(pos + 4, true);
+      var body = pos + 8;
+      if (id === 'fmt ') {
+        fmt = { channels: dv.getUint16(body + 2, true), rate: dv.getUint32(body + 4, true), bits: dv.getUint16(body + 14, true) };
+      } else if (id === 'data') {
+        dataOff = body; dataLen = Math.min(size, bytes.length - body); break;
+      }
+      pos = body + size + (size % 2);
+    }
+    if (!fmt || dataOff < 0) throw new Error('음성(WAV) 형식을 읽지 못했습니다.');
+    if ((fmt.bits || 16) !== 16) throw new Error('지원하지 않는 음성 형식입니다.');
+    var chn = fmt.channels || 1;
+    var frames = Math.floor(dataLen / (2 * chn));
+    var buf = c.createBuffer(1, Math.max(1, frames), fmt.rate || VOICE_SERVICE.rate);
+    var out = buf.getChannelData(0);
+    for (var i = 0; i < frames; i++) {
+      var sum = 0;
+      for (var k = 0; k < chn; k++) sum += dv.getInt16(dataOff + i * 2 * chn + k * 2, true);
+      out[i] = (sum / chn) / 32768;
+    }
+    return buf;
+  }
+
+  /* ── 음성 사용 방식: 키 없이(기본) / 내 키로 AI ── */
+  function voiceActive() { return state.voiceMode === 'key' && state.ttsOn; }
+  function setVoiceMode(m) {
+    state.voiceMode = (m === 'key') ? 'key' : 'nokey';
+    try { localStorage.setItem('sp_vmode', state.voiceMode); } catch (e) { }
+    syncVoiceMode();
+  }
+  function syncVoiceMode() {
+    var key = state.voiceMode === 'key';
+    var off = $('#modeNoKey'), on = $('#modeKey');
+    if (off) off.setAttribute('aria-pressed', key ? 'false' : 'true');
+    if (on) on.setAttribute('aria-pressed', key ? 'true' : 'false');
+    var panel = $('#aiPanel');
+    if (panel) panel.classList.toggle('hidden', !key);
+    var note = $('#noKeyNote');
+    if (note) note.classList.toggle('hidden', key);
+    updateMetaLine();
+    if (state.step === 3) draw(drawingTime);
+  }
 
   function setVoice(id) {
     if (!VOICES[id]) return;
@@ -2273,6 +2793,7 @@
   }
   function retimeVoices() {
     if (!state.ttsOn) return;
+    if (!voiceActive()) return;
     state.scenes.forEach(function (sc, i) {
       var v = state.voices[i];
       if (v && v.buffer) sc.dur = Math.round(Math.max(2.2, v.buffer.duration / state.speed + 0.45) * 10) / 10;
@@ -2315,40 +2836,17 @@
   }
 
   function makeVoice(text) {
-    var voice = VOICES[state.voice] ? state.voice : 'Kore';
-    var prompt = '다음 문장을 한국어 성우처럼 또렷하고 자연스럽게 읽어 주세요. 감정은 밝고 편안하게, 2초 안에 시작하세요:\n' + text;
-    return gemini({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        responseModalities: ['AUDIO'],
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
-      }
-    }, 'gemini-2.5-flash-preview-tts').then(function (j) {
-      var part = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0];
-      var inline = part && (part.inlineData || part.inline_data);
-      if (!inline || !inline.data) throw new Error('음성 데이터가 없습니다.');
-      var rate = 24000;
-      var m = /rate=(\d+)/.exec(inline.mimeType || inline.mime_type || '');
-      if (m) rate = Number(m[1]);
-      return pcmToBuffer(inline.data, rate);
-    });
-  }
-  function pcmToBuffer(b64, rate) {
-    var c = audioCtx();
-    var bin = atob(b64);
-    var len = bin.length - (bin.length % 2);
-    var bytes = new Uint8Array(len);
-    for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
-    var samples = new Int16Array(bytes.buffer);
-    var buf = c.createBuffer(1, samples.length, rate);
-    var ch = buf.getChannelData(0);
-    for (var k = 0; k < samples.length; k++) ch[k] = samples[k] / 32768;
-    return buf;
+    /* 3.8 TTS는 본문을 그대로 읽습니다. 지시문을 본문에 붙이지 않고 speechMetadata.style로 넘깁니다. */
+    return VOICE_SERVICE.request(text, VOICES[state.voice] ? state.voice : 'Kore');
   }
   function makeAllVoices() {
-    var key = getKey();
-    if (!key) { toast('음성은 Gemini API 키가 있어야 만들 수 있어요. 미리듣기(브라우저 음성)는 키 없이도 됩니다.', true); return; }
+    if (!getKey() && !VOICE_SERVICE.endpoint()) {
+      toast('AI 성우는 내 Gemini 키를 켰을 때 만들 수 있어요. 「키 없이」 모드는 자막 + 음악으로 저장됩니다.', true);
+      setVoiceMode('key');
+      return;
+    }
     if (!state.scenes.length) { toast('대본을 먼저 만들어 주세요.', true); return; }
+    if (state.voiceMode !== 'key') setVoiceMode('key');
     var btn = $('#ttsBtn');
     btn.disabled = true;
     state.voices = [];
@@ -2359,6 +2857,7 @@
         return makeVoice(sc.narration || sc.text).then(function (buf) {
           state.voices[i] = { buffer: buf, dur: buf.duration };
           sc.dur = Math.round(Math.max(2.2, buf.duration / state.speed + 0.45) * 10) / 10;
+          sc._cueKey = '';
           ok++;
         }).catch(function () { fail++; });
       });
@@ -2420,6 +2919,141 @@
     toast('내 음악을 뺐습니다.');
   }
 
+  /* ---------------- 템플릿 24종 갤러리 ---------------- */
+  var tplTab = 'all';
+  function buildTemplateGrid() {
+    var grid = $('#tplGrid');
+    if (!grid || grid.dataset.built === '1') return;
+    var frag = document.createDocumentFragment();
+    TEMPLATES.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tpl-card';
+      b.dataset.tpl = t.id;
+      b.dataset.frame = t.frame;
+      b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = '<canvas class="tpl-th" width="96" height="171" aria-hidden="true"></canvas>' +
+        '<b>' + escapeHtml(t.name) + '</b><small>' + escapeHtml(FRAMES[t.frame].name) + '</small>';
+      frag.appendChild(b);
+    });
+    grid.appendChild(frag);
+    grid.dataset.built = '1';
+    paintTemplateThumbs();
+  }
+  function paintTemplateThumbs() {
+    $$('.tpl-card').forEach(function (b) {
+      var t = null;
+      for (var i = 0; i < TEMPLATES.length; i++) if (TEMPLATES[i].id === b.dataset.tpl) t = TEMPLATES[i];
+      var cv = b.querySelector('canvas');
+      if (t && cv) drawTplThumb(cv, t);
+    });
+  }
+  function drawTplThumb(cv, t) {
+    var c = cv.getContext('2d');
+    var w = cv.width, h = cv.height;
+    var fr = FRAMES[t.frame], cp = CAPS[t.cap];
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = fr.bg; c.fillRect(0, 0, w, h);
+    if (fr.light) { c.fillStyle = 'rgba(0,0,0,.05)'; c.fillRect(0, h * .6, w, h * .4); }
+    if (fr.card) {
+      c.fillStyle = 'rgba(40,30,18,.18)'; c.fillRect(6, 14, w - 12, h * .74);
+      c.fillStyle = '#fffdf8'; c.fillRect(4, 10, w - 8, h * .74);
+    }
+    var rect = fr.photo ? [fr.photo[0] / W * w, fr.photo[1] / H * h, fr.photo[2] / W * w, fr.photo[3] / H * h] : [0, 0, w, h];
+    var img = state.photos[0] && state.photos[0].img;
+    c.save();
+    c.beginPath(); c.rect(rect[0], rect[1], rect[2], rect[3]); c.clip();
+    if (img) {
+      var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+      var base = Math.max(rect[2] / iw, rect[3] / ih);
+      c.drawImage(img, rect[0] + (rect[2] - iw * base) / 2, rect[1] + (rect[3] - ih * base) / 2, iw * base, ih * base);
+    } else {
+      var g = c.createLinearGradient(rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3]);
+      g.addColorStop(0, '#3c4a6b'); g.addColorStop(.6, '#7e6b9c'); g.addColorStop(1, '#1b2236');
+      c.fillStyle = g; c.fillRect(rect[0], rect[1], rect[2], rect[3]);
+    }
+    c.restore();
+    /* 제목 두 줄 */
+    var ty = fr.titleY / H * h;
+    c.fillStyle = fr.light ? 'rgba(20,22,30,.86)' : 'rgba(255,255,255,.92)';
+    c.fillRect(w * .18, ty, w * .64, 4);
+    c.fillStyle = (fr.light && cp.lightAccent) ? cp.lightAccent : (cp.accent || '#ffd54a');
+    c.fillRect(w * .26, ty + 7, w * .48, 4);
+    /* 자막 한 줄 */
+    var cy = 1520 / H * h, cbw = w * .66, cbx = (w - cbw) / 2, cbh = 9;
+    if (cp.box === 'strip') { c.fillStyle = 'rgba(8,9,14,.8)'; c.fillRect(0, cy - cbh / 2, w, cbh); c.fillStyle = '#fff'; }
+    else if (cp.box) { c.fillStyle = cp.box; c.fillRect(cbx, cy - cbh / 2, cbw, cbh); c.fillStyle = (fr.light && cp.lightInk) ? cp.lightInk : cp.ink; }
+    else { c.fillStyle = (fr.light && cp.lightInk) ? cp.lightInk : cp.ink; }
+    if (cp.box === 'strip') c.fillStyle = '#fff';
+    c.fillRect(cbx + 6, cy - 1.5, cbw - 12, 3);
+  }
+  function syncTemplateUI() {
+    buildTemplateGrid();
+    var cur = tplDef();
+    $$('.tpl-tab').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tab === tplTab ? 'true' : 'false'); });
+    $$('.tpl-card').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.tpl === cur.id ? 'true' : 'false');
+      b.classList.toggle('hidden', tplTab !== 'all' && b.dataset.frame !== tplTab);
+    });
+    var now = $('#tplNow');
+    if (now) now.textContent = cur.name + ' · ' + FRAMES[cur.frame].name + ' · ' + CAPS[cur.cap].name;
+    paintTemplateThumbs();
+  }
+  function applyTemplate(id, quiet) {
+    var t = null;
+    for (var i = 0; i < TEMPLATES.length; i++) if (TEMPLATES[i].id === id) t = TEMPLATES[i];
+    if (!t) return;
+    state.template = t.id;
+    try { localStorage.setItem('sp_tpl', t.id); } catch (e) { }
+    syncTemplateUI();
+    updateMetaLine();
+    if (state.step === 3) { draw(drawingTime); updateTime(drawingTime); }
+    if (!quiet) toast('「' + t.name + '」 템플릿으로 바꿨습니다.');
+  }
+  function randomTemplate() {
+    var pool = TEMPLATES.filter(function (t) { return t.id !== state.template && (tplTab === 'all' || t.frame === tplTab); });
+    if (!pool.length) pool = TEMPLATES.filter(function (t) { return t.id !== state.template; });
+    var t = pool[Math.floor(Math.random() * pool.length)];
+    applyTemplate(t.id, true);
+    toast('🎲 「' + t.name + '」 으로 바꿨어요.');
+    var card = $('.tpl-card[data-tpl="' + t.id + '"]');
+    if (card && card.scrollIntoView) { try { card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { } }
+  }
+
+  /* ---------------- 샘플 2종 (방문자용 데모) ---------------- */
+  var SAMPLE = {
+    who: '① 키 없이 (자막 + 음악)',
+    key: '② 내 Gemini 키 (AI 대본 + 성우)'
+  };
+  function openSamples() {
+    var m = $('#sampleModal');
+    if (!m) return;
+    m.classList.add('show');
+    document.body.classList.add('modal-open');
+  }
+  function closeSamples() {
+    var m = $('#sampleModal');
+    if (!m) return;
+    m.classList.remove('show');
+    document.body.classList.remove('modal-open');
+    $$('#sampleModal video').forEach(function (v) { try { v.pause(); } catch (e) { } });
+    try { window.speechSynthesis.cancel(); } catch (e) { }
+  }
+  /* 샘플 ②의 목소리: 방문자 기기의 한국어 음성으로 읽어 들려드립니다. */
+  function speakSample(sel) {
+    if (!('speechSynthesis' in window)) { toast('이 브라우저는 음성 미리듣기를 지원하지 않습니다.', true); return; }
+    var text = $(sel) ? $(sel).textContent : '';
+    try {
+      window.speechSynthesis.cancel();
+      var p = VOICES[state.voice] || VOICES.Kore;
+      var u = new SpeechSynthesisUtterance(text.slice(0, 220));
+      u.lang = 'ko-KR'; u.rate = clamp(state.speed * p.rate, 0.5, 2); u.pitch = p.pitch;
+      var vs = window.speechSynthesis.getVoices().filter(function (v) { return /^ko/i.test(v.lang || ''); });
+      if (vs.length) u.voice = vs[0];
+      window.speechSynthesis.speak(u);
+    } catch (e) { toast('미리듣기를 시작하지 못했습니다.', true); }
+  }
+
   /* ---------------- events ---------------- */
   function collectInputs() {
     state.title = $('#titleInput').value;
@@ -2451,6 +3085,8 @@
   }
   function enterStep2(fromKeyword) {
     collectInputs();
+    fillTitleInputs(false);
+    syncVoiceMode();
     if (state.platform === 'family') {
       if (!state.photos.length && !(state.family.title || '').trim() && !(state.family.note || '').trim()) {
         toast('가족 사진을 올리거나 제목·메모를 먼저 넣어 주세요.', true);
@@ -2570,10 +3206,13 @@
   $('#titleInput').addEventListener('input', function (e) {
     state.title = e.target.value;
     state.photoOnly = false;
-    if (state.scenes.length && state.title.trim()) {
-      state.scenes[0].text = shorten(state.title, 40);
-      renderScenes();
+    if (!state.titleLinesEdited) {
+      var s = splitTitle(defaultTitle());
+      state.titleL1 = s[0]; state.titleL2 = s[1];
+      if ($('#titleL1')) $('#titleL1').value = s[0];
+      if ($('#titleL2')) $('#titleL2').value = s[1];
     }
+    if (state.step === 3) draw(drawingTime);
     scheduleCompare();
   });
   $('#bodyInput').addEventListener('input', function (e) {
@@ -2694,6 +3333,45 @@
   $('#aiScriptBtn').addEventListener('click', aiScript);
   $('#ttsBtn').addEventListener('click', makeAllVoices);
 
+  /* 음성 방식 선택 */
+  if ($('#modeNoKey')) $('#modeNoKey').addEventListener('click', function () { setVoiceMode('nokey'); toast('자막 + 배경음악으로 영상을 만듭니다.'); });
+  if ($('#modeKey')) $('#modeKey').addEventListener('click', function () { setVoiceMode('key'); });
+
+  /* 템플릿 24종 */
+  if ($('#tplGrid')) $('#tplGrid').addEventListener('click', function (e) {
+    var b = e.target.closest('.tpl-card');
+    if (b) applyTemplate(b.dataset.tpl);
+  });
+  if ($('#tplTabs')) $('#tplTabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.tpl-tab');
+    if (!b) return;
+    tplTab = b.dataset.tab;
+    syncTemplateUI();
+  });
+  if ($('#tplRandom')) $('#tplRandom').addEventListener('click', randomTemplate);
+
+  /* 샘플 2종 */
+  $$('[data-samples]').forEach(function (b) { b.addEventListener('click', openSamples); });
+  if ($('#sampleClose')) $('#sampleClose').addEventListener('click', closeSamples);
+  if ($('#sampleModal')) $('#sampleModal').addEventListener('click', function (e) {
+    if (e.target.id === 'sampleModal') closeSamples();
+  });
+  $$('[data-sample-voice]').forEach(function (b) {
+    b.addEventListener('click', function () { speakSample(b.dataset.sampleVoice); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSamples(); });
+
+  /* 상단 고정 제목 두 줄 */
+  ['#titleL1', '#titleL2'].forEach(function (sel) {
+    var el = $(sel);
+    if (!el) return;
+    el.addEventListener('input', function (e) {
+      if (sel === '#titleL1') state.titleL1 = e.target.value; else state.titleL2 = e.target.value;
+      state.titleLinesEdited = true;
+      if (state.step === 3) draw(drawingTime);
+    });
+  });
+
   $('#voiceList').addEventListener('click', function (e) {
     var prev = e.target.closest('[data-prev]');
     if (prev) {
@@ -2752,6 +3430,10 @@
   /* ---------------- init ---------------- */
   function init() {
     try {
+      var tp = localStorage.getItem('sp_tpl');
+      if (tp) { for (var ti = 0; ti < TEMPLATES.length; ti++) if (TEMPLATES[ti].id === tp) state.template = tp; }
+      var vm = localStorage.getItem('sp_vmode');
+      if (vm === 'key') state.voiceMode = 'key';
       var v = localStorage.getItem('sp_vol');
       if (v) { $('#vol').value = String(Math.round(Number(v) * 100)); setVolume(Number(v)); }
       var k = localStorage.getItem('sp_key');
@@ -2777,10 +3459,16 @@
     try { setVoice(state.voice); } catch (e) { }
     try { setSpeed(state.speed, true); } catch (e) { }
     try { syncBgmUI(); } catch (e) { }
+    try { buildTemplateGrid(); syncTemplateUI(); } catch (e) { }
+    try { syncVoiceMode(); } catch (e) { }
     renderPhotos();
     updateBodyCount();
     drawEmpty();
     renderCompare();
+    dbg.version = '2026-12-12-v4';
+    dbg.state = state;
+    dbg.captionCues = captionCues;
+    dbg.templates = TEMPLATES;
     setExt('주소를 넣고 <b>가져오기</b>를 누르면 글을 읽어 옵니다. 막히면 본문을 붙여넣거나 키워드·사진만으로도 만들 수 있습니다.', '');
 
   }
