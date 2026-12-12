@@ -1170,7 +1170,10 @@
       : style === 'detail' ? (title || '오늘 하루를 사진으로 남깁니다')
         : title;
     var pairs = [[shorten(open, 40), '']];
-    var info = [place, date].filter(Boolean).join(' · ');
+    var infoParts = [];
+    if (place && style !== 'hook') infoParts.push(place);
+    if (date) infoParts.push(date);
+    var info = infoParts.join(' · ');
     if (info && n > 3) pairs.push([shorten(info, 40), '']);
     var body = FAMILY_BODY[style] || FAMILY_BODY.summary;
     var i = 0;
