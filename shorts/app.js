@@ -1761,10 +1761,11 @@
   function drawChrome(t, sc, fr, cp) {
     var light = !!fr.light;
     if (!fr.photo || fr.scrimTop) {
-      var gTop = ctx.createLinearGradient(0, 0, 0, 470);
-      gTop.addColorStop(0, 'rgba(6,8,16,.64)');
+      var gTop = ctx.createLinearGradient(0, 0, 0, 500);
+      gTop.addColorStop(0, 'rgba(6,8,16,.76)');
+      gTop.addColorStop(0.45, 'rgba(6,8,16,.34)');
       gTop.addColorStop(1, 'rgba(6,8,16,0)');
-      ctx.fillStyle = gTop; ctx.fillRect(0, 0, W, 470);
+      ctx.fillStyle = gTop; ctx.fillRect(0, 0, W, 500);
     }
     if (!fr.photo) {
       var gBot = ctx.createLinearGradient(0, H * 0.44, 0, H);
