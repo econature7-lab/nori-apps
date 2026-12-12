@@ -1401,7 +1401,7 @@
     updateBodyCount();
     drawEmpty();
     setExt('주소를 넣고 <b>가져오기</b>를 누르면 글을 읽어 옵니다. 막히면 본문을 붙여넣고 사진을 직접 넣으세요.', '');
-    var fb = $('#adFallback'); if (fb) fb.style.display = 'none';
+
   }
   init();
 })();
