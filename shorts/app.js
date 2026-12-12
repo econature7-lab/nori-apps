@@ -25,6 +25,7 @@
     speed: 1,
     userBuffer: null,
     userName: '',
+    watermark: '',        // 내 채널명·이니셜 (비우면 영상에 아무것도 그리지 않음)
     audio: { style: 'bright', vol: 0.65 },
     geminiKey: '',
     lastBlob: null,
@@ -1360,6 +1361,7 @@
     ctx.fillStyle = 'rgba(255,255,255,.55)';
     ctx.font = '700 44px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('사진을 넣으면 여기에 미리보기가 나옵니다', W / 2, H / 2);
+    drawWatermark();
   }
   function drawShopTop() {
     if (state.platform !== 'shop' || !state.shop.topOn) return;
@@ -1452,7 +1454,7 @@
     drawShopBottom();
 
     var text = state.scenes[sc.i] ? state.scenes[sc.i].text : '';
-    if (!text) return;
+    if (!text) { drawWatermark(); return; }
     var size = text.length <= 12 ? 92 : text.length <= 20 ? 84 : text.length <= 32 ? 74 : text.length <= 46 ? 66 : 60;
     ctx.font = '850 ' + size + 'px ' + FONT;
     var lines = wrapChars(text, 900);
@@ -1490,11 +1492,38 @@
     }
     ctx.restore();
 
+    drawWatermark();
+  }
+
+  /* 영상 하단 안전 영역의 워터마크 — 입력한 채널명이 있을 때만 그립니다. */
+  function drawWatermark() {
+    var name = String(state.watermark || '').trim();
+    if (!name) return;
+    var size = 34, letterGap = 1.5;
     ctx.save();
-    ctx.globalAlpha = 0.62;
-    ctx.textAlign = 'right'; ctx.fillStyle = '#fff';
-    ctx.font = '800 30px ' + FONT;
-    ctx.fillText('쇼츠픽', W - 46, H - 150);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if ('letterSpacing' in ctx) ctx.letterSpacing = letterGap + 'px';
+    ctx.font = '800 ' + size + 'px ' + FONT;
+    var tw = ctx.measureText(name).width;
+    var maxW = W - 260;
+    while (tw > maxW && size > 19) {
+      size -= 2;
+      ctx.font = '800 ' + size + 'px ' + FONT;
+      tw = ctx.measureText(name).width;
+    }
+    var padX = 30, ph = size + 30;
+    var pw = Math.min(W - 120, tw + padX * 2);
+    var px = (W - pw) / 2, py = H - 196;
+
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 6;
+    ctx.fillStyle = 'rgba(10,12,22,.34)';
+    roundRect(px, py, pw, ph, ph / 2); ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,.26)'; ctx.lineWidth = 1.5;
+    roundRect(px, py, pw, ph, ph / 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.93)';
+    ctx.fillText(name, W / 2, py + ph / 2 + 1);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     ctx.restore();
   }
   var drawingT = 0;
@@ -1958,6 +1987,18 @@
     if (b) applyBgm(b.dataset.bgm);
   });
   $('#vol').addEventListener('input', function (e) { setVolume(Number(e.target.value) / 100); });
+  $('#wmInput').addEventListener('input', function (e) {
+    var v = String(e.target.value || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    state.watermark = v;
+    try { localStorage.setItem('sp_wm', v); } catch (err) { }
+    var note = $('#wmNote');
+    if (note) {
+      note.innerHTML = v
+        ? '<b>' + escapeHtml(v) + '</b> — 영상 하단에 작게 표시됩니다.'
+        : '입력하면 영상 <b>하단에 작게</b> 표시됩니다. 비워두면 워터마크 없이 저장됩니다.';
+    }
+    if (state.step === 3) draw(drawingTime);
+  });
 
   function updateMetaLine() {
     var total = timelineTotal();
@@ -2723,6 +2764,14 @@
       if (bg && bg !== 'user' && (bg === 'off' || BGM_INFO[bg])) {
         state.audio.style = bg;
         $('#bgmSel').value = bg;
+      }
+      var wm = localStorage.getItem('sp_wm');
+      if (wm) {
+        state.watermark = String(wm).slice(0, 24);
+        var wmEl = $('#wmInput');
+        if (wmEl) wmEl.value = state.watermark;
+        var wmNote = $('#wmNote');
+        if (wmNote) wmNote.innerHTML = '<b>' + escapeHtml(state.watermark) + '</b> — 영상 하단에 작게 표시됩니다.';
       }
     } catch (e) { }
     try { setVoice(state.voice); } catch (e) { }

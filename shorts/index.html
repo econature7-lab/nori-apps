@@ -12,12 +12,18 @@
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4573835949367886" crossorigin="anonymous"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="쇼츠픽 SHORTS PICK">
-<meta property="og:title" content="쇼츠픽 — 글과 사진으로 9:16 쇼츠 만들기">
-<meta property="og:description" content="사진만, 키워드 한 줄, 상품 후기, 가족 사진으로 대본·자막이 자동으로. 배경 음악 16종과 목소리 6종·속도 조절, 쇼핑 배지까지 붙은 세로 쇼츠가 바로 나옵니다. 무료, 회원가입 없음.">
+<meta property="og:title" content="쇼츠픽 — 사진·블로그 1분 만에 9:16 쇼츠 무료 제작">
+<meta property="og:description" content="사진·글만 넣으면 1분 만에 자막·음악까지 붙은 9:16 쇼츠가 완성됩니다. 블로그·카페·인스타·쇼핑·가족영상, 배경음악 16종·목소리 6종. 100% 무료, 회원가입 없음.">
 <meta property="og:url" content="https://everylab.kr/shorts/">
-<meta property="og:image" content="https://everylab.kr/shorts/og.png">
+<meta property="og:image" content="https://everylab.kr/shorts/og.png?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="쇼츠픽 — 사진·글만 넣으면 1분 만에 쇼츠 완성">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="쇼츠픽 — 사진·블로그 1분 만에 9:16 쇼츠 무료 제작">
+<meta name="twitter:description" content="사진·글만 넣으면 1분 만에 자막·음악까지 붙은 9:16 쇼츠가 완성됩니다. 100% 무료, 회원가입 없음.">
+<meta name="twitter:image" content="https://everylab.kr/shorts/og.png?v=2">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23FF3D6E'/><stop offset='1' stop-color='%237A4DFF'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='url(%23g)'/><path d='M25 19.5v25l20-12.5z' fill='%23fff'/></svg>">
 <style>
 :root{
@@ -349,9 +355,28 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#8f79ff;box-sh
 .checklist p{font-size:11.8px;color:var(--muted);margin-top:8px;line-height:1.6}
 
 /* ad slot */
-.ad-slot{margin:20px 0 0;padding:12px;border:1px dashed #dfe3ee;border-radius:14px;background:#fbfbfe;text-align:center}
-.ad-slot .lbl{display:block;font-size:10.5px;letter-spacing:.14em;color:#9aa2b6;font-weight:800;margin-bottom:6px}
-.ad-slot .fallback{font-size:12px;color:#9aa2b6;padding:14px 0}
+/* 광고 — 쿠팡 파트너스 다이나믹 배너 */
+.ad-wrap{margin:28px 0 0}
+.ad-slot{display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;padding:12px;border:1px dashed #dfe3ee;border-radius:14px;background:#fbfbfe;text-align:center}
+.ad-slot .lbl{font-size:10.5px;letter-spacing:.14em;color:#9aa2b6;font-weight:800;flex:none}
+.ad-slot .fallback{font-size:12px;color:#9aa2b6;padding:10px 0}
+.ad-slot[data-state="live"],.ad-slot[data-state="loading"]{display:block;background:transparent;border-color:transparent;padding:0;min-height:0;overflow:hidden}
+.ad-slot[data-state="off"],.ad-wrap[hidden]{display:none!important}
+.ad-slot .cp-ad{width:100%;max-width:680px;margin:0 auto}
+.ad-slot .cp-ad ins{display:block;margin:0 auto;max-width:100%;overflow:hidden}
+.ad-slot .cp-ad iframe{max-width:100%;border:0}
+.cp-note{margin:8px 0 0;font-size:11px;line-height:1.6;color:var(--muted);text-align:center;word-break:keep-all}
+.ad-slot[data-state="fallback"]{display:block;background:transparent;border-color:transparent;padding:0;min-height:0}
+.cp-fallback{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;max-width:680px;margin:0 auto;padding:9px 12px;font-size:12.5px;font-weight:700;color:var(--muted);text-align:center}
+.cp-fallback-link{font-weight:800;color:#b4164a;text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:1px}
+
+/* 3단계 · 워터마크(내 채널명) */
+.wm-block{margin-top:14px;border-top:1px solid var(--line2);padding-top:12px}
+.wm-block > label{display:block;font-size:12px;font-weight:800;color:#4a5266;margin-bottom:6px}
+.wm-block .opt{font-weight:700;font-size:11px;color:var(--muted);margin-left:4px}
+.wm-block input{min-height:44px;font-size:14px;padding:9px 12px}
+.wm-note{margin-top:6px;font-size:11.5px;color:var(--muted);line-height:1.5}
+.wm-note b{color:#3b4256}
 
 /* info content */
 .info{margin-top:34px}
@@ -766,6 +791,12 @@ footer a{color:#4a5266;font-weight:600}
           </div>
         </div>
 
+        <div class="wm-block">
+          <label for="wmInput">✍️ 내 채널명 · 이니셜 <span class="opt">선택</span></label>
+          <input type="text" id="wmInput" maxlength="24" placeholder="예: 노리짱 · @norizzang" autocomplete="off">
+          <div class="wm-note" id="wmNote">입력하면 영상 <b>하단에 작게</b> 표시됩니다. 비워두면 워터마크 없이 저장됩니다.</div>
+        </div>
+
         <div class="shop-badges hidden" id="shopBadges">
           <div class="sb-head"><b>🛍 쇼핑 배지</b><span>적은 내용만 나옵니다</span></div>
           <label class="shop-check"><input type="checkbox" id="badgeTop" checked> 상단 상품 배지 (상품명·배지 이름)</label>
@@ -874,9 +905,12 @@ footer a{color:#4a5266;font-weight:600}
     </div>
   </section>
 
-  <div class="ad-slot" aria-label="광고">
-    <span class="lbl">광고</span>
-    <div class="fallback" id="adFallback">광고가 표시되는 자리입니다 · 쇼츠픽은 화면 광고로 운영됩니다</div>
+  <!-- 광고 · 쿠팡 파트너스 다이나믹 배너 (ID 1061761 · AF2392399) -->
+  <div class="ad-wrap">
+    <div class="ad-slot" data-ad-slot="bottom" aria-label="광고">
+      <span class="lbl">광고</span>
+      <div class="fallback">광고가 표시되는 자리입니다 · 쇼츠픽은 광고로 무료로 운영됩니다</div>
+    </div>
   </div>
 
   <section class="info" id="how">
@@ -914,6 +948,7 @@ footer a{color:#4a5266;font-weight:600}
       <details><summary>쿠팡·네이버쇼핑 상품 URL도 가져오나요?</summary><p>상품 URL을 넣고 가져오기를 누르면 읽기를 시도합니다. 다만 쿠팡·네이버쇼핑은 로그인·로봇 차단이 강해 자주 막힙니다. 막히면 멈추지 않고 안내와 함께 상품 페이지 열기 링크를 보여 주며, 상품명으로 만든 대본은 바로 쓸 수 있습니다. 상품 페이지의 특징·후기를 복사해 붙여넣고 사진을 올리면 같은 결과를 만들 수 있습니다.</p></details>
       <details><summary>블로그 후기에서 장점을 찾아 주나요?</summary><p>쇼핑 쇼츠에서 <b>블로그 후기 가져오기</b>를 누르면 상품명으로 네이버 블로그 검색 결과의 제목·요약 문장을 읽어 후기 칸에 담습니다. 검색이 막히면 네이버 블로그 후기 검색 열기 링크를 보여 주고, 상품명으로 만든 대본은 그대로 쓸 수 있습니다. 담긴 문장에서 장점 3개와 가격·할인을 뽑아 주며, 없는 내용은 만들지 않습니다.</p></details>
       <details><summary>가족 영상도 만들 수 있나요?</summary><p>네. 1단계에서 <b>가족 추억</b>을 고르고 가족 사진과 제목·장소·날짜·한 줄 메모를 넣으면 오프닝 → 사진별 추억 자막 → 따뜻한 마무리 순서로 대본이 만들어집니다. 음악은 잔잔한 피아노를 기본으로 골라 드리고, 16종 중에서 바꿀 수 있습니다.</p></details>
+      <details><summary>영상 아래에 내 채널명을 넣을 수 있나요?</summary><p>네. 3단계 <b>내 채널명·이니셜</b> 칸에 이름을 넣으면 미리보기와 저장 영상 하단에 작고 반투명한 배지로 표시됩니다. 입력한 값은 이 브라우저에만 저장되고, 칸을 비우면 워터마크 없이 깨끗하게 저장됩니다.</p></details>
       <details><summary>배경 음악은 몇 가지인가요?</summary><p>브라우저에서 직접 합성하는 음악이 16종입니다. 밝은 브이로그, 톡톡 팝비트, 신나는 댄스, 펑키 그루브, 트로피컬 하우스, 빠른 숏폼 훅, 트렌디 신스, 뉴스·정보 / 잔잔한 피아노, 감성 로파이, 새벽 어쿠스틱, 차분한 재즈, 보사노바, 앰비언트, 따뜻한 기타, 시네마틱입니다. 4×4로 한눈에 보고 눌러서 바꿀 수 있으며, 직접 가진 MP3·WAV·M4A·AAC 파일을 첨부해 배경 음악으로 쓸 수도 있습니다.</p></details>
       <details><summary>목소리는 어떤 게 있나요?</summary><p>한국어로 자연스럽게 읽는 목소리 6종(코레·아이오디·레다·펙·카론·펜리르)을 고를 수 있습니다. 속도는 0.8배에서 1.4배까지 0.1 단위로 조절되고, 미리듣기와 영상 저장에 모두 반영됩니다. 미리듣기는 폰의 한국어 음성으로 들려 주며, 영상 파일에는 Gemini 키로 만든 음성만 들어갑니다.</p></details>
       <details><summary>음악 저작권은 괜찮나요?</summary><p>기본 배경 음악 16종은 브라우저에서 직접 합성합니다. 외부 음원을 내려받지 않으므로 유튜브·인스타 수익화 심사에서 음악 저작권 문제가 생기지 않습니다. 내가 올린 음악 파일의 저작권은 올린 사람이 책임지고 확인해야 합니다. 성우 음성은 내가 넣은 Gemini 키로 만든 경우에만 사용됩니다.</p></details>
@@ -928,7 +963,8 @@ footer a{color:#4a5266;font-weight:600}
     <p>· 회원가입·로그인 없이 동작하며, 글과 사진은 서버로 전송되지 않습니다.</p>
     <p>· 자동으로 글을 읽어 오는 기능은 공개된 주소만 대상으로 하며, 실패하면 직접 입력으로 안내합니다.</p>
     <p>· 배경 음악 16종과 화면은 모두 브라우저에서 직접 만들며, 외부 음원·폰트를 불러오지 않습니다. 내가 올린 음악 파일은 브라우저에서만 읽고 서버로 보내지 않습니다.</p>
-    <p>· 화면의 광고는 Google AdSense로 제공되며, 광고 자리는 항상 ‘광고’로 표시합니다.</p>
+    <p>· 화면의 광고는 Google AdSense와 쿠팡 파트너스로 제공되며, 광고 자리는 항상 ‘광고’로 표시합니다.</p>
+    <p>· 이 페이지는 쿠팡 파트너스 활동의 일환으로, 배너를 통해 구매가 이뤄지면 운영자가 일정액의 수수료를 받습니다. 상품 가격은 구매자에게 동일합니다.</p>
   </div>
 
 </main>
@@ -946,6 +982,157 @@ footer a{color:#4a5266;font-weight:600}
 </footer>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="./app.js?v=20261212c" defer></script>
+
+<script>
+/* ══════════ 광고 설정 ══════════
+   1순위: 쿠팡 파트너스 다이나믹 배너(AF2392399) — 심사 없이 바로 노출
+   2순위: 카카오 애드핏(승인되면 slots 에 광고단위 ID 입력 + mode "live")
+   둘 다 없으면 광고 자리는 화면에서 완전히 숨겨집니다. */
+window.NORI_ADS = {
+  mode: "off",
+  slots: { top: "", bottom: "" },
+  coupang: {
+    enabled: true,
+    id: "1061761",              // 쿠팡 파트너스 다이나믹 배너 ID
+    template: "carousel",
+    trackingCode: "AF2392399",
+    width: "680",
+    height: "140",
+    notice: "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+  },
+  fallback: {
+    label: "다른 무료 앱 둘러보기",
+    href: "../"
+  }
+};
+(function () {
+  "use strict";
+  var CP_SRC = "https://ads-partners.coupang.com/g.js";
+  var cpPromise = null;
+
+  /* g.js 는 광고차단·에러 페이지에서도 onload 가 뜹니다.
+     그래서 "로드됨"이 아니라 "PartnersCoupang.G 가 실제로 생겼는지"로 성공을 판정합니다. */
+  function loadCoupangScript() {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = CP_SRC;
+      s.async = true;
+      s.onload = function () {
+        if (window.PartnersCoupang && window.PartnersCoupang.G) resolve();
+        else reject(new Error("PartnersCoupang missing"));
+      };
+      s.onerror = function () { reject(new Error("coupang g.js network error")); };
+      document.head.appendChild(s);
+    });
+  }
+  function ensureCoupang() {
+    if (window.PartnersCoupang && window.PartnersCoupang.G) return Promise.resolve();
+    if (cpPromise) return cpPromise;
+    cpPromise = loadCoupangScript().catch(function () {
+      return new Promise(function (r) { setTimeout(r, 900); }).then(loadCoupangScript);
+    }).catch(function (e) { cpPromise = null; throw e; });
+    return cpPromise;
+  }
+  function isVisible(el) { return !!(el.getClientRects().length && el.offsetParent !== null); }
+  function hideWrap(el) {
+    el.setAttribute("data-state", "off");
+    var wrap = el.closest(".ad-wrap");
+    if (wrap) wrap.hidden = true;
+  }
+  function showFallback(el) {
+    var fb = (window.NORI_ADS && window.NORI_ADS.fallback) || {};
+    el.innerHTML = "";
+    el.setAttribute("data-state", "fallback");
+    var box = document.createElement("div");
+    box.className = "cp-fallback";
+    var txt = document.createElement("span");
+    txt.textContent = "🍀 이 앱 말고 다른 무료 앱도 있어요";
+    box.appendChild(txt);
+    if (fb.href && fb.label) {
+      var a = document.createElement("a");
+      a.className = "cp-fallback-link";
+      a.href = fb.href;
+      a.textContent = fb.label + " →";
+      box.appendChild(a);
+    }
+    el.appendChild(box);
+  }
+  function mountCoupang(el, cp) {
+    if (el.getAttribute("data-mounted") === "1") return;
+    el.setAttribute("data-mounted", "1");
+    el.setAttribute("data-state", "loading");
+
+    var box = document.createElement("div");
+    box.className = "cp-ad";
+    var host = document.createElement("div");
+    host.className = "cp-host";
+    box.appendChild(host);
+    var note = document.createElement("p");
+    note.className = "cp-note";
+    note.textContent = cp.notice;
+    box.appendChild(note);
+    el.innerHTML = "";
+    el.appendChild(box);
+
+    ensureCoupang().then(function () {
+      var base = parseInt(cp.width, 10) || 680;
+      var wide = Math.max(280, Math.min(base, el.clientWidth || base));
+      try {
+        new window.PartnersCoupang.G({
+          id: cp.id,
+          template: cp.template || "carousel",
+          trackingCode: cp.trackingCode || "AF2392399",
+          width: String(wide),
+          height: String(parseInt(cp.height, 10) || 140),
+          container: host,
+          onLoaded: function (hasAd) { if (hasAd === false) showFallback(el); }
+        });
+      } catch (e) { showFallback(el); return; }
+      watchRender(el, host);
+    }).catch(function () { showFallback(el); });
+  }
+  /* 위젯은 iframe 이 자기 크기를 알려오면 ins 를 inline 으로 바꿉니다.
+     8초 안에 그 신호가 없으면 빈 자리를 남기지 않고 대체 카드로 바꿉니다. */
+  function watchRender(el, host) {
+    var t0 = Date.now();
+    (function tick() {
+      var ins = host.querySelector("ins");
+      var ifr = host.querySelector("iframe");
+      var sized = !!(ifr && (parseInt(ifr.getAttribute("width"), 10) > 0 || ifr.clientWidth > 0));
+      var shown = !!(ins && ins.style && ins.style.display && ins.style.display !== "none");
+      if (sized || shown) { el.setAttribute("data-state", "live"); return; }
+      if (Date.now() - t0 > 8000) { showFallback(el); return; }
+      setTimeout(tick, 250);
+    })();
+  }
+  function mountWhenVisible(el, cp) {
+    if (isVisible(el)) { mountCoupang(el, cp); return; }
+    if (!("IntersectionObserver" in window)) {
+      setTimeout(function () { mountWhenVisible(el, cp); }, 1000);
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting) { io.disconnect(); mountCoupang(el, cp); return; }
+      }
+    });
+    io.observe(el);
+  }
+  function mountAds() {
+    var cfg = window.NORI_ADS || {};
+    var cp = cfg.coupang || {};
+    var useCp = !!(cp.enabled && cp.id);
+    var slots = document.querySelectorAll("[data-ad-slot]");
+    Array.prototype.forEach.call(slots, function (el) {
+      if (!useCp) { hideWrap(el); return; }
+      mountWhenVisible(el, cp);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountAds);
+  else mountAds();
+})();
+</script>
+
+<script src="./app.js?v=20261212d" defer></script>
 </body>
 </html>
