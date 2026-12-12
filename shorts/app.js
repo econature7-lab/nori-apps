@@ -331,10 +331,10 @@
       fig.innerHTML = '<img alt="사진 ' + (i + 1) + '" src="' + p.url + '">' +
         '<span class="num">' + (i + 1) + '</span>' +
         '<span class="src">' + (p.kind === 'demo' ? '예시' : p.kind === 'blog' ? '글에서' : '직접') + '</span>' +
+        '<button type="button" class="del" data-act="del" aria-label="빼기" title="빼기">✕</button>' +
         '<div class="ph-acts">' +
         '<button type="button" data-act="left" aria-label="앞으로 옮기기" title="앞으로">◀</button>' +
         '<button type="button" data-act="right" aria-label="뒤로 옮기기" title="뒤로">▶</button>' +
-        '<button type="button" class="del" data-act="del" aria-label="빼기" title="빼기">✕</button>' +
         '</div>';
       frag.appendChild(fig);
     });
