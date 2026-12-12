@@ -571,7 +571,7 @@
     });
     scored.sort(function (a, b) { return b.v - a.v; });
     var points = scored.slice(0, 3).map(function (o) { return shorten(o.s, 34); });
-    var priceM = raw.match(/(?:상품|판매|할인)\s*가격\s*([\d,]{3,})\s*원/) || raw.match(/(\d{1,3}(?:,\d{3})+|\d{3,6})\s*원/);
+    var priceM = raw.match(/(?:상품|판매|할인)\s*가격\s*([\d,]{3,})\s*원/) || raw.match(/(?:판매가|할인가|상품가)\s*([\d,]{3,})\s*원/) || raw.match(/([\d,]{3,})\s*원/);
     var priceVal = priceM ? (priceM[1] ? priceM[1] + '원' : priceM[0]) : '';
     var dealM = raw.match(/\d{1,2}\s*%\s*(?:할인|off)?/i);
     var ship = /로켓배송/.test(raw) ? '로켓배송' : (/무료\s*배송/.test(raw) ? '무료배송' : '');

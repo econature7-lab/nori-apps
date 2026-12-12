@@ -413,6 +413,8 @@ footer a{color:#4a5266;font-weight:600}
   .chip{justify-content:flex-start;padding:0 10px}
   .scene textarea.narr{font-size:16px}
   .scene .narr-label span{display:none}
+  .hero .mini{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .hero .mini span{display:flex;align-items:center;justify-content:flex-start;line-height:1.35;padding:7px 10px}
   .bgm-grid{grid-template-columns:repeat(2,1fr);gap:8px}
   .bgm-card{min-height:64px;padding:10px}
   .bgm-card b{font-size:13px}
@@ -457,8 +459,8 @@ footer a{color:#4a5266;font-weight:600}
 <main class="wrap">
 
   <section class="hero">
-    <span class="kicker">글·사진·키워드 → 9:16 쇼츠 · 무료</span>
-    <h1>글·사진·키워드 하나로<br><span class="grad">1분 만에 세로 쇼츠</span></h1>
+    <span class="kicker">사진·키워드·쇼핑·가족 → 9:16 쇼츠 · 무료</span>
+    <h1>사진·키워드·쇼핑·가족<br><span class="grad">1분 만에 세로 쇼츠</span></h1>
     <p>글을 붙여넣거나, <b>사진만</b> 고르거나, <b>키워드 한 줄</b>만 넣으면 대본·자막·음악이 붙은 1080×1920 세로 영상이 바로 만들어집니다. <b>쇼핑 쇼츠</b>는 상품 후기로 가격 배지까지, <b>가족 추억</b>은 사진과 한 줄 메모로 따뜻한 영상을 만듭니다. 회원가입도, 서버 업로드도 없습니다.</p>
     <div class="mini">
       <span>✓ 사진만으로 대본 자동</span>
@@ -574,7 +576,7 @@ footer a{color:#4a5266;font-weight:600}
 
     <div class="field hidden" id="familyField">
       <label for="familyTitle">제목·기념 문구 <span class="hint" style="font-weight:500">(첫 장면에 나옵니다)</span></label>
-      <input type="text" id="familyTitle" maxlength="60" autocomplete="off" placeholder="예) 채니 생일, 우리 가족">
+      <input type="text" id="familyTitle" maxlength="60" autocomplete="off" placeholder="예) 우리 가족 생일">
       <div class="shop-row">
         <div>
           <label for="familyPlace">장소 <span class="hint" style="font-weight:500">(선택)</span></label>
