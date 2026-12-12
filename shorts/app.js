@@ -244,9 +244,12 @@
       return fetchText(p.url(target.url), 17000).then(function (txt) {
         var r = p.md ? parseJina(txt, target.url) : parseHtml(txt, target.url);
         r.text = cleanBody(r.text);
+        var junk = /(link to this photo or video may be broken|post may have been removed|페이지를 사용할 수 없|게시물이 삭제|Sorry, this page|CAPTCHA|로그인이 필요합니다|카페 이용약관|회원만 볼 수|접근이 제한)/i;
+        if (junk.test(r.text) && r.text.length < 1500) throw new Error('차단된 페이지');
         if (target.platform === 'cafe' && /카페\s*이용약관|로그인이 필요|회원만|접근이 제한/.test(r.text) && r.text.length < 600) {
           throw new Error('로그인 필요');
         }
+        if (target.platform === 'insta' && r.images.length === 0 && r.text.length < 140) throw new Error('인스타 본문 없음');
         if (r.text.length < 80) throw new Error('본문이 비어 있음');
         return r;
       }).catch(function () { return attempt(i + 1); });
@@ -715,7 +718,7 @@
     var bx = (W - blockW) / 2;
     var by = 1290 - blockH + 40;
 
-    var appear = clamp((t - sc.start + 0.2) / 0.22, 0, 1);
+    var appear = clamp((t - sc.start + 0.3) / 0.22, 0, 1);
     ctx.save();
     ctx.globalAlpha = appear;
     ctx.translate(0, (1 - appear) * 26);
@@ -724,7 +727,7 @@
     ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 2; ctx.stroke();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (var k = 0; k < lines.length; k++) {
-      var t0 = sc.start + 0.14 + k * 0.16;
+      var t0 = sc.start - 0.2 + k * 0.14;
       var a = clamp((t - t0) / 0.16, 0, 1);
       if (a <= 0) continue;
       ctx.globalAlpha = appear * a;
@@ -1109,7 +1112,8 @@
     $('#resultInfo').innerHTML = '1080×1920 · ' + fmtTime(timelineTotal()) + ' · ' + mb + 'MB · ' + (ext === 'mp4' ? 'MP4' : 'WebM') +
       (recHasAudio ? ' · 오디오 트랙 있음' : ' · 오디오 없음') + '<br>아래에서 미리 보고, 저장되지 않았다면 <b>다시 저장</b>을 누르세요.';
     v.onloadedmetadata = function () {
-      $('#resultInfo').innerHTML = '1080×1920 · ' + fmtTime(isFinite(v.duration) && v.duration > 0 ? v.duration : timelineTotal()) + ' · ' + mb + 'MB · ' + (ext === 'mp4' ? 'MP4' : 'WebM') +
+      var dur = (ext === 'mp4' && isFinite(v.duration) && v.duration > 0) ? v.duration : timelineTotal();
+      $('#resultInfo').innerHTML = '1080×1920 · ' + fmtTime(dur) + ' · ' + mb + 'MB · ' + (ext === 'mp4' ? 'MP4' : 'WebM') +
         (recHasAudio ? ' · 오디오 트랙 있음' : ' · 오디오 없음') + '<br>아래에서 미리 보고, 저장되지 않았다면 <b>다시 저장</b>을 누르세요.';
     };
     $('#stageBadge').textContent = '🔊 저장 완료';
