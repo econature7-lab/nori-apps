@@ -246,6 +246,8 @@
         r.text = cleanBody(r.text);
         var junk = /(link to this photo or video may be broken|post may have been removed|페이지를 사용할 수 없|게시물이 삭제|Sorry, this page|CAPTCHA|로그인이 필요합니다|카페 이용약관|회원만 볼 수|접근이 제한)/i;
         if (junk.test(r.text) && r.text.length < 1500) throw new Error('차단된 페이지');
+        if (/^(sign in|log in|로그인)\s*[-–|:]/i.test(r.title || '')) throw new Error('로그인 페이지');
+        if (/(아이디 또는 전화번호|비밀번호 찾기|로그인 상태 유지|다른 방법으로 로그인|NAVER 로그인)/.test(r.text)) throw new Error('로그인 페이지');
         if (target.platform === 'cafe' && /카페\s*이용약관|로그인이 필요|회원만|접근이 제한/.test(r.text) && r.text.length < 600) {
           throw new Error('로그인 필요');
         }
