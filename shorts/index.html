@@ -365,6 +365,9 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#8f79ff;box-sh
 .result .info{font-size:12.5px;color:#22674d;margin-top:5px;line-height:1.6}
 .result video{width:100%;max-height:420px;border-radius:12px;margin-top:10px;background:#000}
 .result .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.result .rec-stat{margin-top:7px;font-size:11.5px;color:#2f6e56;line-height:1.55;font-weight:700}
+.result .warn{margin-top:8px;border:1px solid #f0c9a4;background:#fff5ea;border-radius:11px;padding:9px 11px;font-size:12px;color:#8a4b00;line-height:1.55}
+.result .warn b{color:#8a4b00;font-size:12.5px;display:block;margin-bottom:3px}
 
 .checklist{margin-top:14px;border:1px solid var(--line);background:#fbfbfe;border-radius:14px;padding:14px 15px}
 .checklist b{font-size:13.5px;display:block;margin-bottom:6px}
@@ -396,6 +399,20 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#8f79ff;box-sh
 .wm-block input{min-height:44px;font-size:14px;padding:9px 12px}
 .wm-note{margin-top:6px;font-size:11.5px;color:var(--muted);line-height:1.5}
 .wm-note b{color:#3b4256}
+.wm-toggles{margin-top:6px}
+.wm-toggles .shop-check{font-size:12.5px;min-height:42px}
+
+/* 3단계 · 사진 맞춤(전체 보기 · 꽉 채우기) */
+.fit-block{margin-top:12px;border-top:1px solid var(--line2);padding-top:12px}
+.fit-block > label{display:block;font-size:12px;font-weight:800;color:#4a5266;margin-bottom:7px}
+.fit-block .opt{font-weight:700;font-size:11px;color:var(--muted);margin-left:4px}
+.fit-seg{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.fit-btn{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:12.5px;font-weight:850;color:var(--sub);cursor:pointer;line-height:1.3;padding:7px 8px}
+.fit-btn[aria-pressed="true"]{border-color:#ffc9d8;background:var(--brand-soft);color:#b4164a;box-shadow:inset 0 0 0 1px #ffc9d8}
+.fit-btn small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);margin-top:2px}
+.fit-btn[aria-pressed="true"] small{color:#b4164a;opacity:.85}
+.fit-note{margin-top:7px;font-size:11.5px;color:var(--muted);line-height:1.55}
+.fit-note b{color:#3b4256}
 
 /* info content */
 .info{margin-top:34px}
@@ -770,13 +787,13 @@ footer a{color:#4a5266;font-weight:600}
     <!-- photos -->
     <div class="photos-box" id="photosBox">
       <div class="photos-head">
-        <h3>사진 <span class="badge">최대 100장</span></h3>
-        <span class="photo-count" id="photoCount"><b>0</b> / 100장 · 4~10장이면 가장 좋아요</span>
+        <h3>사진 <span class="badge">최대 50장</span></h3>
+        <span class="photo-count" id="photoCount"><b>0</b> / 50장 · 4~10장이면 가장 좋아요</span>
       </div>
       <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="사진 고르기">
         <div class="dz-ico" aria-hidden="true">🖼</div>
         <b>폰 갤러리·PC에서 사진 한 번에 고르기</b>
-        <p>여러 장을 한 번에 고를 수 있어요(한 번에 최대 100장). 끌어다 놓아도 됩니다.</p>
+        <p>여러 장을 한 번에 고를 수 있어요(한 번에 최대 50장). 끌어다 놓아도 됩니다.</p>
         <button class="btn btn-primary" type="button" id="pickBtn">사진 고르기</button>
         <input type="file" id="fileInput" accept="image/*" multiple class="sr">
       </div>
@@ -991,6 +1008,19 @@ footer a{color:#4a5266;font-weight:600}
           <label for="wmInput">✍️ 내 채널명 · 이니셜 <span class="opt">선택</span></label>
           <input type="text" id="wmInput" maxlength="24" placeholder="예: 내 채널명 · @my_channel" autocomplete="off">
           <div class="wm-note" id="wmNote">입력하면 영상 <b>하단에 작게</b> 표시됩니다. 비워두면 워터마크 없이 저장됩니다.</div>
+          <div class="wm-toggles">
+            <label class="shop-check"><input type="checkbox" id="brandOn" checked> 상단 <b>SHORTS PICK</b> 로고 표시</label>
+          </div>
+          <div class="wm-note" id="brandNote">체크를 끄면 영상 위쪽 <b>SHORTS PICK</b> 글자 없이 깔끔하게 저장됩니다.</div>
+        </div>
+
+        <div class="fit-block" id="fitBlock">
+          <label>🖼️ 사진 맞춤 <span class="opt">9:16에 어떻게 담을까요</span></label>
+          <div class="fit-seg" id="fitSeg" role="group" aria-label="사진 맞춤">
+            <button class="fit-btn" type="button" data-fit="contain" aria-pressed="true">전체 보기<small>흐린 배경 위에 원본 그대로</small></button>
+            <button class="fit-btn" type="button" data-fit="cover" aria-pressed="false">꽉 채우기<small>가득 채우고 가장자리 잘림</small></button>
+          </div>
+          <div class="fit-note" id="fitNote">4:3·가로 사진은 <b>전체 보기</b>가 얼굴·정수리가 잘리지 않습니다. 세로 사진만 있으면 <b>꽉 채우기</b>도 좋습니다.</div>
         </div>
 
         <div class="shop-badges hidden" id="shopBadges">
@@ -1063,8 +1093,8 @@ footer a{color:#4a5266;font-weight:600}
         </div>
         <div class="vol">
           <span class="hint" style="font-weight:800">음량</span>
-          <input type="range" id="vol" min="0" max="100" value="65" aria-label="음량">
-          <span class="hint" id="volTxt">65%</span>
+          <input type="range" id="vol" min="0" max="100" value="85" aria-label="음량">
+          <span class="hint" id="volTxt">85%</span>
         </div>
         <div class="meta-line" id="metaLine"></div>
 
@@ -1082,7 +1112,7 @@ footer a{color:#4a5266;font-weight:600}
           <ul>
             <li><span>1</span> 장면이 3초 안팎인지 — 길면 끝까지 보는 비율이 떨어집니다.</li>
             <li><span>2</span> 자막은 9~15자 한 줄로 자동으로 끊깁니다. 길게 느껴지면 장면 자막을 짧게 고쳐 보세요.</li>
-            <li><span>3</span> 음량이 65% 근처인지 — 인스타·유튜브는 소리가 작으면 묻힙니다.</li>
+            <li><span>3</span> 음량이 85% 근처인지 — 인스타·유튜브는 소리가 작으면 묻힙니다.</li>
           </ul>
           <p>올릴 곳이 정해져 있다면 세로 9:16 그대로 올리면 됩니다. 유튜브 쇼츠·릴스·틱톡 모두 같은 비율입니다.</p>
         </div>
@@ -1090,6 +1120,8 @@ footer a{color:#4a5266;font-weight:600}
         <div class="result" id="result">
           <b id="resultTitle">영상이 만들어졌습니다</b>
           <div class="info" id="resultInfo"></div>
+          <div class="rec-stat" id="resultStat"></div>
+          <div class="warn hidden" id="resultWarn"></div>
           <video id="resultVideo" controls playsinline preload="metadata"></video>
           <div class="acts">
             <button class="btn btn-sm" type="button" id="dlAgain">다시 저장</button>
@@ -1120,7 +1152,7 @@ footer a{color:#4a5266;font-weight:600}
       <div class="info-card">
         <span class="no">STEP 01</span>
         <h3>글은 붙이고, 사진은 직접</h3>
-        <p>블로그·카페·인스타 주소는 자동으로 읽어 옵니다. 쇼핑은 상품 URL·후기 텍스트, 가족 영상은 사진과 한 줄 메모로 시작합니다. 로그인이 걸린 글은 본문만 복사해 붙이고, 사진은 갤러리에서 4~10장 골라 넣으세요(최대 100장). 사진만 있어도 장수에 맞춰 대본이 자동으로 만들어집니다.</p>
+        <p>블로그·카페·인스타 주소는 자동으로 읽어 옵니다. 쇼핑은 상품 URL·후기 텍스트, 가족 영상은 사진과 한 줄 메모로 시작합니다. 로그인이 걸린 글은 본문만 복사해 붙이고, 사진은 갤러리에서 4~10장 골라 넣으세요(최대 50장). 사진만 있어도 장수에 맞춰 대본이 자동으로 만들어집니다.</p>
       </div>
       <div class="info-card">
         <span class="no">STEP 02</span>
@@ -1139,10 +1171,10 @@ footer a{color:#4a5266;font-weight:600}
     <h2>자주 묻는 질문</h2>
     <div class="faq">
       <details><summary>네이버 카페·인스타그램 글도 자동으로 가져오나요?</summary><p>공개 글은 시도합니다. 다만 카페와 인스타그램은 로그인·차단 정책 때문에 자동 읽기가 막히는 경우가 많습니다. 그때는 글 본문을 길게 눌러 복사해 붙여넣고, 사진은 저장해서 직접 올리면 똑같이 만들 수 있습니다. 쇼츠픽은 이 경우를 기본 흐름으로 잡아 두었습니다.</p></details>
-      <details><summary>사진은 몇 장이 좋은가요?</summary><p>4~10장이면 가장 좋습니다. 장면 하나에 사진 한 장이 쓰이고, 3초 안팎으로 넘어갑니다. <b>최대 100장</b>까지 넣을 수 있고, 20장을 넘으면 한 장당 1~2초로 빠르게 넘어가는 하이라이트가 됩니다(100장이면 2분 안팎). 말이 붙은 장면은 사진 사이사이에 고르게 들어갑니다. <b>모바일에서는 50장 이하</b>를 권합니다 — 아이폰 사파리는 100장을 한꺼번에 올리면 무거워질 수 있어, 많은 사진은 PC나 맥에서 올리는 편이 안전합니다. 사진이 적으면 같은 사진을 돌려 쓰며 자막만 바뀝니다.</p></details>
+      <details><summary>사진은 몇 장이 좋은가요?</summary><p>4~10장이면 가장 좋습니다. 장면 하나에 사진 한 장이 쓰이고, 3초 안팎으로 넘어갑니다. <b>최대 50장</b>까지 넣을 수 있고, 20장을 넘으면 한 장당 1~2초로 빠르게 넘어가는 하이라이트가 됩니다(50장이면 1분 안팎). 말이 붙은 장면은 사진 사이사이에 고르게 들어갑니다. 폰·PC 모두 같은 50장 상한입니다 — 사진이 턍 많으면 50장까지만 담기고, 그 안에서 한 장당 길이가 자동으로 조절됩니다. 사진이 적으면 같은 사진을 돌려 쓰며 자막만 바뀝니다.</p></details>
       <details><summary>사진이 서버로 올라가나요?</summary><p>아니요. 사진과 글은 브라우저 안에서만 처리되고 어디에도 저장되지 않습니다. 새로고침하면 사라집니다. 자동으로 가져온 사진만 공개 이미지 주소를 읽어 오는 과정을 거칩니다.</p></details>
       <details><summary>영상 저장이 안 되고 멈춰요</summary><p>아이폰은 사파리 16.4 이상, 안드로이드는 크롬 최신 버전에서 가장 잘 됩니다. 인스타그램·카카오톡 안의 브라우저는 녹화를 막는 경우가 있으니, 사파리나 크롬으로 주소를 열어 주세요. 저장 중에는 화면을 끄거나 다른 앱으로 전환하지 마세요.</p></details>
-      <details><summary>사진만 있어도 대본이 나오나요?</summary><p>네. 사진을 넣고(4~10장이면 가장 좋고 최대 100장) <b>사진만으로 대본 자동 만들기</b>를 누르면 사진 장수에 맞춰 인트로·전개·마무리 장면이 바로 생깁니다. 자막은 그 자리에서 내 사진에 맞게 고치면 됩니다. 글도 키워드도 필요 없습니다.</p></details>
+      <details><summary>사진만 있어도 대본이 나오나요?</summary><p>네. 사진을 넣고(4~10장이면 가장 좋고 최대 50장) <b>사진만으로 대본 자동 만들기</b>를 누르면 사진 장수에 맞춰 인트로·전개·마무리 장면이 바로 생깁니다. 자막은 그 자리에서 내 사진에 맞게 고치면 됩니다. 글도 키워드도 필요 없습니다.</p></details>
       <details><summary>키워드만 넣으면 어떻게 되나요?</summary><p>‘강남 브런치 카페’, ‘제주 2박 3일’처럼 단어만 넣어도 요약형·후킹형·상세형 세 가지 스타일의 장면별 자막과 대본이 만들어집니다. 사진이 없으면 임시 배경 카드로 먼저 보여 주고, 나중에 사진을 올리면 그 사진으로 바뀝니다. 초안이므로 실제 가격·영업시간·조건은 확인해서 고쳐 주세요.</p></details>
       <details><summary>쇼핑 쇼츠도 만들 수 있나요?</summary><p>네. 1단계에서 <b>쇼핑 쇼츠</b>를 고르고 상품명·가격·할인·핵심 장점을 넣으면 후킹 → 장점 → 가격·혜택 → 구매 안내 순서로 대본이 만들어집니다. 상품 사진을 올리고 3단계에서 상단 상품 배지와 하단 가격 리본을 켜면 영상 위에 표시됩니다. 적은 내용만 그대로 나오고, 없는 효능이나 최저가 문구를 넣지 않습니다.</p></details>
       <details><summary>쿠팡·네이버쇼핑 상품 URL도 가져오나요?</summary><p>상품 URL을 넣고 가져오기를 누르면 읽기를 시도합니다. 다만 쿠팡·네이버쇼핑은 로그인·로봇 차단이 강해 자주 막힙니다. 막히면 멈추지 않고 안내와 함께 상품 페이지 열기 링크를 보여 주며, 상품명으로 만든 대본은 바로 쓸 수 있습니다. 상품 페이지의 특징·후기를 복사해 붙여넣고 사진을 올리면 같은 결과를 만들 수 있습니다.</p></details>
@@ -1391,6 +1423,6 @@ window.NORI_ADS = {
 })();
 </script>
 
-<script src="./app.js?v=20261212v7" defer></script>
+<script src="./app.js?v=20261212v10" defer></script>
 </body>
 </html>

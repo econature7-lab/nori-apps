@@ -4,7 +4,7 @@
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var MAX_PHOTOS = 100;        // 사진 최대 100장 (모바일은 50장 이하 권장)
+  var MAX_PHOTOS = 50;         // 사진 최대 50장 (폰·PC 같은 상한)
   var PHOTO_EDGE = 1280;       // 올릴 때 긴 변 1280px로 줄여 메모리 절약 (iOS 사파리 대비)
   var PHOTO_Q = 0.82;          // JPEG 품질
   var THUMB_EDGE = 360;        // 목록용 작은 썸네일
@@ -34,7 +34,9 @@
     userBuffer: null,
     userName: '',
     watermark: '',        // 내 채널명·이니셜 (비우면 영상에 아무것도 그리지 않음)
-    audio: { style: 'bright', vol: 0.65 },
+    photoFit: 'contain',  // 'contain' = 흐린 배경 + 원본 전체 보기 / 'cover' = 꽉 채우기
+    brandOn: true,        // 상단 SHORTS PICK 로고 표시
+    audio: { style: 'bright', vol: 0.85 },
     geminiKey: '',
     lastBlob: null,
     lastName: ''
@@ -351,7 +353,7 @@
     });
   }
 
-  /* 폰 원본(4000×3000 등)을 그대로 메모리에 올리면 100장에서 iOS 사파리가 버티지 못합니다.
+  /* 폰 원본(4000×3000 등)을 그대로 메모리에 올리면 50장에서도 iOS 사파리가 버티지 못합니다.
      긴 변 1280px JPEG(0.82)로 줄인 본사진 + 360px 목록용 썸네일을 따로 만들어 담습니다.
      원본은 한 장씩만 잠깐 디코딩하고 바로 놓아 줍니다. */
   function preparePhoto(file) {
@@ -449,6 +451,7 @@
   }
 
   function renderPhotos() {
+    try { syncFitUI(); } catch (e) { }
     var grid = $('#photoGrid');
     var frag = document.createDocumentFragment();
     state.photos.forEach(function (p, i) {
@@ -474,8 +477,7 @@
         : n <= 10 ? '좋아요'
           : n <= 20 ? '많아요 · 2초 남짓으로 넘깁니다'
             : n <= 35 ? '많아요 · 1.5초 남짓으로 넘깁니다'
-              : n <= 60 ? '많아요 · 1초 남짓으로 넘깁니다'
-                : '아주 많아요 · 폰은 50장 이하 권장';
+            : '아주 많아요 · 1초 남짓으로 넘깁니다';
     $('#photoCount').innerHTML = '<b>' + n + '</b> / ' + MAX_PHOTOS + '장 · ' + note;
     grid.classList.toggle('many', n > 24);
     $('#photosBox').classList.toggle('has', n > 0);
@@ -1705,10 +1707,11 @@
     if (state.scenes.length) draw(0);
   }
 
-  function drawPhotoIn(img, p, i, rect, radius) {
+  function drawPhotoIn(img, p, i, rect, radius, fit) {
     var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
     if (!iw || !ih) return;
     var x = rect ? rect[0] : 0, y = rect ? rect[1] : 0, w = rect ? rect[2] : W, h = rect ? rect[3] : H;
+    if ((fit || state.photoFit) === 'contain') { drawPhotoContain(img, p, i, x, y, w, h, rect, radius); return; }
     var zoom = (rect ? 1.02 : 1.06) + (rect ? 0.06 : 0.115) * ease(p);
     var base = Math.max(w / iw, h / ih) * zoom;
     var dw = iw * base, dh = ih * base;
@@ -1722,6 +1725,95 @@
       ctx.clip();
     }
     ctx.drawImage(img, x + (w - dw) / 2 + panX, y + (h - dh) / 2 + panY, dw, dh);
+    ctx.restore();
+  }
+
+  /* 흐린 배경 — 작은 캔버스로 줄였다가 크게 그려서 흐리게 만듭니다(iOS 사파리에서도 동작) */
+  var blurCanvas = null, blurCtx = null;
+  var fitLayer = null;   /* { key, cv } — 사진·크기가 바뀔 때만 다시 만드는 배경+그림자 레이어 */
+
+  function rr(g, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r || 0, w / 2, h / 2));
+    g.beginPath();
+    if (g.roundRect) { g.roundRect(x, y, w, h, r); return; }
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+
+  function drawBlurBackdrop(g, img, x, y, w, h) {
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    if (!iw || !ih) return;
+    var bw = 96, bh = Math.max(2, Math.round(bw * h / w));
+    if (!blurCanvas) { blurCanvas = document.createElement('canvas'); blurCtx = blurCanvas.getContext('2d'); }
+    if (blurCanvas.width !== bw || blurCanvas.height !== bh) { blurCanvas.width = bw; blurCanvas.height = bh; }
+    blurCtx.clearRect(0, 0, bw, bh);
+    blurCtx.imageSmoothingEnabled = true;
+    var s = Math.max(bw / iw, bh / ih) * 1.18;
+    blurCtx.drawImage(img, (bw - iw * s) / 2, (bh - ih * s) / 2, iw * s, ih * s);
+    g.save();
+    g.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in g) g.imageSmoothingQuality = 'high';
+    g.drawImage(blurCanvas, x, y, w, h);
+    g.fillStyle = 'rgba(9,11,18,.30)';
+    g.fillRect(x, y, w, h);
+    g.restore();
+  }
+
+  /* 배경 + 사진 그림자를 한 장으로 합성해 둡니다(매 프레임 다시 그리지 않아 프레임이 빨라집니다) */
+  var fitIdSeq = 0;
+  function containLayerFor(img, x, y, w, h, iw, ih) {
+    if (!img.__fitId) { try { img.__fitId = ++fitIdSeq; } catch (e) { img.__fitId = 0; } }
+    var key = (img.__fitId || 0) + '|' + Math.round(x) + ',' + Math.round(y) + ',' + Math.round(w) + ',' + Math.round(h) + '|' + iw + 'x' + ih;
+    if (fitLayer && fitLayer.key === key) return fitLayer.cv;
+    var cv = document.createElement('canvas');
+    cv.width = Math.max(2, Math.round(w));
+    cv.height = Math.max(2, Math.round(h));
+    var g = cv.getContext('2d');
+    drawBlurBackdrop(g, img, 0, 0, cv.width, cv.height);
+    var s = Math.min(cv.width / iw, cv.height / ih);
+    var dw = iw * s, dh = ih * s;
+    var fx = (cv.width - dw) / 2, fy = (cv.height - dh) / 2;
+    var rad = 26;
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,.46)';
+    g.shadowBlur = 44; g.shadowOffsetY = 16;
+    g.fillStyle = 'rgba(6,8,14,.55)';
+    rr(g, fx, fy, dw, dh, rad); g.fill();
+    g.restore();
+    fitLayer = { key: key, cv: cv };
+    return cv;
+  }
+
+  /* 전체 보기 — 배경은 같은 사진을 확대·블러, 가운데는 원본 비율 그대로 깨끗하게 */
+  function drawPhotoContain(img, p, i, x, y, w, h, rect, radius) {
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    if (!iw || !ih) return;
+    var inRect = !!(rect && (x || y || w !== W || h !== H));
+    ctx.save();
+    if (inRect) {
+      ctx.beginPath();
+      if (radius && ctx.roundRect) ctx.roundRect(x, y, w, h, radius); else ctx.rect(x, y, w, h);
+      ctx.clip();
+    }
+    var layer = containLayerFor(img, x, y, w, h, iw, ih);
+    ctx.drawImage(layer, x, y);
+    var zoom = 1 + 0.026 * ease(p);
+    var s = Math.min(w / iw, h / ih) * zoom;
+    var dw = iw * s, dh = ih * s;
+    var dir = i % 2 === 0 ? 1 : -1;
+    var cx = x + w / 2 + dir * (p - 0.5) * 8;
+    var cy = y + h / 2 + (p - 0.5) * 6;
+    var fx = cx - dw / 2, fy = cy - dh / 2;
+    var rad = rect ? Math.max(0, Math.min(radius || 14, 30)) : 26;
+    ctx.save();
+    rr(ctx, fx, fy, dw, dh, rad); ctx.clip();
+    ctx.drawImage(img, fx, fy, dw, dh);
+    ctx.restore();
+    /* 아주 얇은 밝은 테두리 — 흐린 배경 위에서 사진 경계를 깔끔하게 */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,.20)'; ctx.lineWidth = 2;
+    rr(ctx, fx + 1, fy + 1, dw - 2, dh - 2, Math.max(0, rad - 1)); ctx.stroke();
+    ctx.restore();
     ctx.restore();
   }
 
@@ -1917,7 +2009,7 @@
       ctx.fillStyle = gBot; ctx.fillRect(0, H * 0.44, W, H * 0.56);
     }
     drawProgress(t, light);
-    drawBrandTag(light);
+    if (state.brandOn !== false) drawBrandTag(light);
     drawTitle(fr, cp);
     drawShopTop();
     drawShopBottom();
@@ -2313,12 +2405,49 @@
     master.gain.linearRampToValueAtTime(0.95, 0.12);
     master.gain.setValueAtTime(0.95, Math.max(0.13, total - 0.9));
     master.gain.linearRampToValueAtTime(0.0001, total + 0.25);
-    master.connect(off.destination);
+    /* 예전에는 -30dB 수준으로 너무 작았습니다 — 컴프레서로 피크를 눌러 평균 음량을 올리고
+       리미터로 찢어짐만 막은 뒤, 렌더 결과의 피크를 다시 정규화합니다. */
+    var comp = off.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 2;
+    comp.attack.value = 0.006; comp.release.value = 0.3;
+    var drive = off.createGain(); drive.gain.value = 1.5;
+    var limiter = off.createDynamicsCompressor();
+    limiter.threshold.value = -0.8; limiter.knee.value = 0; limiter.ratio.value = 6;
+    limiter.attack.value = 0.001; limiter.release.value = 0.08;
+    master.connect(comp); comp.connect(drive); drive.connect(limiter); limiter.connect(off.destination);
     scheduleBgm(off, master, total + 0.25, style);
     return off.startRendering().then(function (buf) {
+      normalizeBuffer(buf, 0.106, 0.93);
       AE.bgm = buf; AE.bgmKey = key;
       return buf;
     });
+  }
+
+  /* 렌더가 끝난 배경음악을 "작은 소리" 지적에 맞춰 정규화합니다.
+     평균(RMS)을 -19.5dBFS 근처로 맞춰 16종이 서로 비슷한 음량이 되게 하고,
+     피크가 0.93을 넘지 않게 막아 찢어짐을 방지합니다. */
+  function normalizeBuffer(buf, rmsTarget, peakCeil) {
+    var pk = 0, sum = 0, n = 0, i, ch, d, a;
+    for (ch = 0; ch < buf.numberOfChannels; ch++) {
+      d = buf.getChannelData(ch);
+      for (i = 0; i < d.length; i++) {
+        a = d[i] < 0 ? -d[i] : d[i];
+        if (a > pk) pk = a;
+        sum += d[i] * d[i];
+      }
+      n += d.length;
+    }
+    if (!n || !pk || !isFinite(pk)) return buf;
+    var rms = Math.sqrt(sum / n);
+    var g = rms > 0.00001 ? rmsTarget / rms : 1;
+    if (pk * g > peakCeil) g = peakCeil / pk;
+    if (g > 32) g = 32;
+    if (Math.abs(g - 1) < 0.02) return buf;
+    for (ch = 0; ch < buf.numberOfChannels; ch++) {
+      d = buf.getChannelData(ch);
+      for (i = 0; i < d.length; i++) d[i] = d[i] * g;
+    }
+    return buf;
   }
 
   function stopAudio() {
@@ -2332,6 +2461,7 @@
     stopAudio();
     var when = c.currentTime + 0.07;
     var total = timelineTotal();
+    applyBgmLevel(c, when, from);
     if (state.audio.style === 'user' && state.userBuffer) {
       var us = c.createBufferSource();
       us.buffer = state.userBuffer;
@@ -2370,6 +2500,31 @@
         AE.sources.push(src);
       });
     }
+  }
+
+  /* 배경음악 음량 — 목소리(AI 성우)가 나오는 구간에서는 자동으로 줄이는 덕킹 */
+  function applyBgmLevel(c, when, from) {
+    var g = AE.bgmGain.gain, vol = state.audio.vol;
+    try { g.cancelScheduledValues(c.currentTime); } catch (e) { }
+    g.setValueAtTime(vol, when);
+    if (!voiceActive()) return;
+    var rate = clamp(state.speed || 1, 0.8, 1.4);
+    var duck = Math.max(0.02, vol * 0.40);
+    var cursor = when;
+    state.voices.forEach(function (v, i) {
+      if (!v || !v.buffer) return;
+      var st = sceneStart(i) - from;
+      var en = st + v.buffer.duration / rate;
+      if (en <= 0.02) return;
+      var s = Math.max(cursor, when + Math.max(0, st) - 0.10);
+      var e = Math.max(s + 0.06, when + en);
+      var down = Math.min(s + 0.14, e);
+      g.setValueAtTime(vol, s);
+      g.linearRampToValueAtTime(duck, down);
+      if (e > down) g.setValueAtTime(duck, e);
+      cursor = Math.max(e, down) + 0.30;
+      g.linearRampToValueAtTime(vol, cursor);
+    });
   }
 
   function setVolume(v) {
@@ -2492,6 +2647,42 @@
     if (state.step === 3) draw(drawingTime);
   });
 
+  /* 사진 맞춤 — 전체 보기(흐린 배경) / 꽉 채우기 */
+  function syncFitUI() {
+    var fit = state.photoFit === 'cover' ? 'cover' : 'contain';
+    $$('#fitSeg .fit-btn').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.fit === fit ? 'true' : 'false'); });
+    var note = $('#fitNote');
+    if (!note) return;
+    var wide = 0;
+    state.photos.forEach(function (ph) {
+      var im = ph && ph.img;
+      if (!im) return;
+      var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+      if (iw && ih && iw / ih > 1.05) wide++;
+    });
+    var auto = wide ? '<b>가로 사진 ' + wide + '장</b>이 있어 <b>전체 보기</b>를 추천합니다. ' : '';
+    note.innerHTML = auto + (fit === 'contain'
+      ? '원본이 잘리지 않게 흐린 배경 위에 담깁니다.'
+      : '화면을 가득 채우는 대신 사진 가장자리(머리·발)가 잘릴 수 있습니다.');
+  }
+  function setPhotoFit(v) {
+    state.photoFit = v === 'cover' ? 'cover' : 'contain';
+    try { localStorage.setItem('sp_fit', state.photoFit); } catch (e) { }
+    syncFitUI();
+    if (state.scenes.length) draw(drawingTime);
+  }
+  var fitSeg = $('#fitSeg');
+  if (fitSeg) fitSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.fit-btn');
+    if (b) setPhotoFit(b.dataset.fit);
+  });
+  var brandEl = $('#brandOn');
+  if (brandEl) brandEl.addEventListener('change', function (e) {
+    state.brandOn = !!e.target.checked;
+    try { localStorage.setItem('sp_brand', state.brandOn ? '1' : '0'); } catch (err) { }
+    if (state.step === 3) draw(drawingTime);
+  });
+
   function updateMetaLine() {
     var total = timelineTotal();
     var bgmName = bgmLabel(state.audio.style);
@@ -2530,6 +2721,8 @@
 
   /* ---------------- recording ---------------- */
   var recorder = null, chunks = [], recMime = '', recHasAudio = false;
+  var recTimer = 0, recFrames = 0, recLastDraw = 0, recBigGap = 0, recHidden = 0, recHiddenAt = 0;
+  var recExpect = 0, recStartWall = 0, recWall = 0, recTrack = null, finishing = false;
 
   function pickMime() {
     if (typeof MediaRecorder === 'undefined') return '';
@@ -2564,7 +2757,22 @@
       return null;
     }).then(function () {
       draw(0);
-      var vstream = stage.captureStream(30);
+      /* 프레임 공급 방식
+         · requestFrame을 지원하는 브라우저(크롬·엣지): captureStream(0) + 매 틱 requestFrame()
+           → 창이 가려지거나 다른 앱으로 전환해도 화면을 직접 밀어 넣어 영상이 멈추지 않습니다.
+         · 사파리 등: captureStream(30)으로 기존과 같이 자동 캡처 */
+      var vstream = null, vtrack = null, manual = false;
+      try {
+        vstream = stage.captureStream(0);
+        vtrack = vstream.getVideoTracks()[0];
+        manual = !!(vtrack && typeof vtrack.requestFrame === 'function');
+      } catch (e) { manual = false; }
+      if (!manual) {
+        try { if (vstream) vstream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+        vstream = stage.captureStream(30);
+        vtrack = vstream.getVideoTracks()[0];
+      }
+      recTrack = manual ? vtrack : null;
       var tracks = vstream.getVideoTracks().slice();
       var audioTrack = (AE.dest && AE.dest.stream) ? AE.dest.stream.getAudioTracks()[0] : null;
       if (audioTrack) tracks.push(audioTrack);
@@ -2575,11 +2783,17 @@
       recorder = new MediaRecorder(stream, opts);
       recMime = mime;
       chunks = [];
+      recFrames = 0; recLastDraw = 0; recBigGap = 0; recHidden = 0; recHiddenAt = 0;
+      recExpect = total; recWall = 0; finishing = false;
       recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       recorder.onstop = function () {
+        stopRecPump();
         try { vstream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
         stopAudio();
+        if (recHiddenAt) { recHidden += (performance.now() - recHiddenAt) / 1000; recHiddenAt = 0; }
+        recWall = Math.max(0.1, (performance.now() - recStartWall) / 1000);
         recording = false;
+        finishing = false;
         playing = false;
         $('#recOverlay').classList.remove('show');
         $('#playBtn').textContent = '▶';
@@ -2589,7 +2803,7 @@
         if (!blob.size) { toast('영상 저장에 실패했습니다. 한 번 더 시도해 주세요.', true); $('#stageBadge').textContent = '미리보기'; return; }
         state.lastBlob = blob;
         state.lastName = 'shortspick-' + stamp() + '.' + ext;
-        showResult(blob, ext);
+        showResult(blob, ext, { frames: recFrames, wall: recWall, fps: recFrames / recWall, bigGap: recBigGap / 1000, hidden: recHidden, expect: recExpect });
         download(blob, state.lastName);
         $('#stageBadge').textContent = recHasAudio ? '🔊 소리 포함' : '⚠️ 소리 없음';
       };
@@ -2601,45 +2815,119 @@
       $('#recordBtn').innerHTML = '● 저장 중…';
       recorder.start(250);
       draw(0);
+      pushRecFrame();
       startAudio(0);
       playing = true;
       startedAt = performance.now() + 70;
+      recStartWall = performance.now();
       drawingTime = 0;
       $('#playBtn').textContent = '❚❚';
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(recTick);
+      startRecPump();
     }).catch(function (err) {
-      recording = false; playing = false;
+      recording = false; playing = false; finishing = false;
+      stopRecPump();
       $('#recOverlay').classList.remove('show');
       btn.disabled = false; btn.innerHTML = '⬇ 영상 저장 (MP4·WebM)';
       toast('녹화를 시작하지 못했습니다: ' + (err && err.message || '브라우저 제한'), true);
     });
   }
 
-  function recTick() {
-    var total = timelineTotal();
-    var t = (performance.now() - startedAt) / 1000;
-    if (t < 0) { raf = requestAnimationFrame(recTick); return; }
+  /* 화면을 한 장 캡처해 영상 트랙에 직접 넣습니다(requestFrame 지원 시) */
+  function pushRecFrame() {
+    if (recTrack && typeof recTrack.requestFrame === 'function') {
+      try { recTrack.requestFrame(); } catch (e) { }
+    }
+  }
+
+  function recDraw() {
+    if (!recording) return;
+    var now = performance.now();
+    var t = (now - startedAt) / 1000;
+    if (t < 0) return;
+    if (recLastDraw && now - recLastDraw < 26) return;   /* 최대 30fps로 제한 */
+    if (recLastDraw) {
+      var gap = now - recLastDraw;
+      if (gap > recBigGap) recBigGap = gap;
+    }
+    recLastDraw = now;
+    var total = recExpect || timelineTotal();
     if (t >= total) {
-      draw(total - 0.02);
+      drawingTime = Math.max(0, total - 0.02);
+      draw(drawingTime);
+      pushRecFrame();
+      recFrames++;
       $('#recPct').textContent = '100%';
       finishRecording();
       return;
     }
     drawingTime = t;
     draw(t);
+    pushRecFrame();
+    recFrames++;
     $('#recPct').textContent = Math.round((t / total) * 100) + '%';
     $('#recMsg').textContent = '영상 길이 ' + fmtTime(total) + ' · 남은 시간 ' + fmtTime(total - t);
-    raf = requestAnimationFrame(recTick);
   }
-  function finishRecording() {
+
+  /* requestAnimationFrame은 창이 가려지면 멈춥니다.
+     타이머로도 같이 그려서 다른 앱으로 전환해도 프레임이 끊기지 않게 합니다. */
+  function startRecPump() {
+    stopRecPump();
+    var loop = function () {
+      if (!recording) return;
+      recDraw();
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    recTimer = setInterval(function () { if (recording) recDraw(); }, 33);
+  }
+  function stopRecPump() {
+    if (recTimer) { clearInterval(recTimer); recTimer = 0; }
     cancelAnimationFrame(raf);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!recording) return;
+    if (document.hidden) {
+      recHiddenAt = performance.now();
+      $('#recMsg').textContent = '⚠️ 화면이 가려졌습니다 — 이대로 두면 영상이 끊길 수 있습니다. 이 화면으로 돌아와 주세요.';
+    } else if (recHiddenAt) {
+      recHidden += (performance.now() - recHiddenAt) / 1000;
+      recHiddenAt = 0;
+    }
+  });
+
+  function finishRecording() {
+    if (finishing) return;
+    finishing = true;
+    stopRecPump();
     stopAudio();
     $('#recMsg').textContent = '파일을 마무리하고 있습니다…';
     setTimeout(function () {
       if (recorder && recorder.state !== 'inactive') { try { recorder.stop(); } catch (e) { } }
     }, 220);
   }
+
+  /* 저장된 파일의 실제 영상 길이를 읽어 옵니다(WebM은 끝으로 점프시켜 확인) */
+  function probeDuration(blob) {
+    return new Promise(function (res) {
+      var v = document.createElement('video');
+      var url = URL.createObjectURL(blob);
+      var done = function (d) {
+        clearTimeout(to);
+        try { URL.revokeObjectURL(url); } catch (e) { }
+        res(isFinite(d) && d > 0 ? d : 0);
+      };
+      var to = setTimeout(function () { done(0); }, 7000);
+      v.muted = true; v.preload = 'metadata'; v.setAttribute('playsinline', '');
+      v.onloadedmetadata = function () {
+        if (isFinite(v.duration) && v.duration > 0) return done(v.duration);
+        v.onseeked = function () { done(isFinite(v.duration) ? v.duration : 0); };
+        try { v.currentTime = 1e101; } catch (e) { done(0); }
+      };
+      v.onerror = function () { done(0); };
+      v.src = url;
+    });
+  }
+
   function download(blob, name) {
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -2647,21 +2935,140 @@
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
   }
-  function showResult(blob, ext) {
+  /* EBML 가변길이 정수 */
+  function ebmlVint(u8, p) {
+    var b = u8[p], L = 1, m = 0x80;
+    while (L <= 8 && !(b & m)) { L++; m >>= 1; }
+    if (L > 8 || p + L > u8.length) return null;
+    var val = b & (0xFF >> L);
+    for (var k = 1; k < L; k++) val = val * 256 + u8[p + k];
+    return { len: L, val: val };
+  }
+
+  /* 저장된 파일에서 '영상 트랙이 실제로 어디까지 담겼는지' 확인합니다.
+     WebM의 마지막 비디오 블록 시간을 읽어 봅니다(영상만 중간에 멈춘 경우는
+     소리 길이·컨테이너 길이로는 알 수 없기 때문). */
+  function webmVideoEnd(blob) {
+    var win = Math.min(blob.size, 4194304);
+    return blob.slice(blob.size - win).arrayBuffer().then(function (ab) {
+      var u8 = new Uint8Array(ab), best = -1, i;
+      for (i = 0; i + 12 < u8.length; i++) {
+        if (!(u8[i] === 0x1F && u8[i + 1] === 0x43 && u8[i + 2] === 0xB6 && u8[i + 3] === 0x75)) continue;
+        var end = readWebmCluster(u8, i);
+        if (end > best) best = end;
+      }
+      return best > 0 ? best / 1000 : 0;
+    }).catch(function () { return 0; });
+  }
+
+  /* Cluster 하나를 앞에서부터 걸어가며 비디오(트랙 1) 블록의 마지막 시간(ms)을 구합니다 */
+  function readWebmCluster(u8, i) {
+    var sz = ebmlVint(u8, i + 4);
+    if (!sz) return -1;
+    var p = i + 4 + sz.len, base = -1, best = -1, guard = 0, ts, v, k, trk, rel, q, end, g, cid, cs, cpay;
+    while (p + 4 < u8.length && guard++ < 8000) {
+      var id = u8[p];
+      if (id === 0x1F && u8[p + 1] === 0x43 && u8[p + 2] === 0xB6 && u8[p + 3] === 0x75) break;
+      if (id === 0xE7) {                       /* Timecode */
+        ts = ebmlVint(u8, p + 1);
+        if (!ts || ts.val < 1 || ts.val > 8) return best;
+        v = 0;
+        for (k = 0; k < ts.val; k++) v = v * 256 + u8[p + 1 + ts.len + k];
+        base = v;
+        p = p + 1 + ts.len + ts.val;
+        continue;
+      }
+      if (id !== 0xA3 && id !== 0xA0 && id !== 0xEC && id !== 0xBF) return best;  /* 모르는 요소면 중단 */
+      var es = ebmlVint(u8, p + 1);
+      if (!es) return best;
+      var pay = p + 1 + es.len;
+      if (id === 0xA3) {                       /* SimpleBlock */
+        trk = ebmlVint(u8, pay);
+        if (!trk || pay + trk.len + 2 > u8.length) return best;
+        rel = (u8[pay + trk.len] << 8) | u8[pay + trk.len + 1];
+        if (rel > 32767) rel -= 65536;
+        if (trk.val === 1 && base >= 0) {
+          var t1 = base + rel;
+          if (t1 > best) best = t1;
+        }
+      } else if (id === 0xA0) {                /* BlockGroup 안의 Block */
+        end = pay + es.val; g = 0; q = pay;
+        while (q + 3 < end && q + 3 < u8.length && g++ < 300) {
+          cid = u8[q];
+          cs = ebmlVint(u8, q + 1);
+          if (!cs) break;
+          cpay = q + 1 + cs.len;
+          if (cid === 0xA1) {
+            trk = ebmlVint(u8, cpay);
+            if (trk && cpay + trk.len + 2 <= u8.length) {
+              rel = (u8[cpay + trk.len] << 8) | u8[cpay + trk.len + 1];
+              if (rel > 32767) rel -= 65536;
+              if (trk.val === 1 && base >= 0) {
+                var t2 = base + rel;
+                if (t2 > best) best = t2;
+              }
+            }
+          }
+          q = cpay + cs.val;
+        }
+      }
+      if (es.val <= 0 || es.val > 20000000) return best;
+      p = pay + es.val;
+    }
+    return best;
+  }
+
+  function probeTrackEnds(blob, ext) {
+    return probeDuration(blob).then(function (dur) {
+      if (ext !== 'webm') return { video: dur, sound: dur };
+      return webmVideoEnd(blob).then(function (ve) {
+        return { video: ve > 0.2 ? ve : dur, sound: dur };
+      });
+    }).catch(function () { return { video: 0, sound: 0 }; });
+  }
+
+  function showResult(blob, ext, stats) {
     var box = $('#result');
     var url = URL.createObjectURL(blob);
     var v = $('#resultVideo');
     v.src = url;
     box.classList.add('show');
-    $('#resultTitle').textContent = '영상이 만들어졌습니다' + (recHasAudio ? ' · 소리 포함' : '');
     var mb = (blob.size / 1048576).toFixed(1);
-    $('#resultInfo').innerHTML = '1080×1920 · ' + fmtTime(timelineTotal()) + ' · ' + mb + 'MB · ' + (ext === 'mp4' ? 'MP4' : 'WebM') +
-      (recHasAudio ? ' · 오디오 트랙 있음' : ' · 오디오 없음') + '<br>아래에서 미리 보고, 저장되지 않았다면 <b>다시 저장</b>을 누르세요.';
-    v.onloadedmetadata = function () {
-      var dur = (ext === 'mp4' && isFinite(v.duration) && v.duration > 0) ? v.duration : timelineTotal();
-      $('#resultInfo').innerHTML = '1080×1920 · ' + fmtTime(dur) + ' · ' + mb + 'MB · ' + (ext === 'mp4' ? 'MP4' : 'WebM') +
-        (recHasAudio ? ' · 오디오 트랙 있음' : ' · 오디오 없음') + '<br>아래에서 미리 보고, 저장되지 않았다면 <b>다시 저장</b>을 누르세요.';
-    };
+    var expect = (stats && stats.expect) ? stats.expect : timelineTotal();
+    var fps = stats ? stats.fps : 0;
+    var fmtTxt = ext === 'mp4' ? 'MP4' : 'WebM';
+    function fill(tracks) {
+      var vEnd = tracks ? tracks.video : 0;
+      var sEnd = tracks ? tracks.sound : 0;
+      $('#resultInfo').innerHTML = '1080×1920 · ' + (sEnd > 0.2 ? fmtTime(sEnd) : fmtTime(expect)) + ' · ' + mb + 'MB · ' + fmtTxt +
+        (recHasAudio ? ' · 오디오 트랙 있음' : ' · 오디오 없음') +
+        '<br>아래에서 미리 보고, 저장되지 않았다면 <b>다시 저장</b>을 누르세요.';
+      $('#resultStat').innerHTML = '예상 길이 ' + fmtTime(expect) +
+        ' · 실제 영상 ' + (vEnd > 0.2 ? fmtTime(vEnd) : '확인 중') +
+        (sEnd > 0.2 ? ' · 소리 ' + fmtTime(sEnd) : '') +
+        (stats ? ' · 화면 ' + Math.max(1, Math.round(fps)) + 'fps' : '');
+      if (!vEnd) { $('#resultWarn') && $('#resultWarn').classList.add('hidden'); return; }
+      var short = vEnd > 0.2 && vEnd < expect * 0.85;
+      var jerky = !!stats && (stats.fps < 15 || stats.bigGap > 1.5);
+      var warn = $('#resultWarn');
+      if (!warn) return;
+      if (short || jerky) {
+        var why = [];
+        if (short) why.push('영상이 ' + fmtTime(vEnd) + '까지만 담겼습니다(예상 ' + fmtTime(expect) + '). 영상 트랙이 중간에 멈춘 것 같습니다');
+        if (jerky) why.push('녹화 중 프레임이 ' + Math.max(1, Math.round(stats.fps)) + 'fps까지 떨어졌습니다' + (stats.bigGap > 1.5 ? ' (' + stats.bigGap.toFixed(1) + '초 동안 멈춤)' : ''));
+        warn.innerHTML = '<b>영상이 끊겼을 수 있습니다</b>' + why.join('. ') + '. ' +
+          '저장 중에는 <b>화면을 닫거나 다른 앱으로 전환하지 마세요</b>. 폰 화면을 켜 둔 채로 기다리고, 그래도 짧게 담긴다면 <b>다시 저장</b>을 눌러 주세요.' +
+          (stats && stats.hidden > 0.5 ? ' (이번에 화면이 ' + Math.round(stats.hidden) + '초 가려졌습니다)' : '');
+        warn.classList.remove('hidden');
+        $('#resultTitle').textContent = '영상은 저장했지만 끊김 확인이 필요합니다';
+      } else {
+        warn.classList.add('hidden');
+        warn.innerHTML = '';
+        $('#resultTitle').textContent = '영상이 만들어졌습니다' + (recHasAudio ? ' · 소리 포함' : '');
+      }
+    }
+    fill(null);
+    probeTrackEnds(blob, ext).then(function (r) { fill(r); });
     $('#stageBadge').textContent = '🔊 저장 완료';
     toast('영상 저장 완료 · ' + mb + 'MB' + (recHasAudio ? ' · 소리 포함' : ''));
   }
@@ -3512,7 +3919,7 @@
 
   $('#photoOnlyBtn').addEventListener('click', function () {
     if (!state.photos.length) {
-      toast('사진을 먼저 넣어 주세요. 4~10장이면 가장 좋습니다(최대 100장).', true);
+      toast('사진을 먼저 넣어 주세요. 4~10장이면 가장 좋습니다(최대 50장).', true);
       $('#dropzone').classList.add('over');
       try { $('#dropzone').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
       return;
@@ -3710,6 +4117,7 @@
     state.scenes.forEach(function (sc) { if (!sc.text.trim()) sc.text = ' '; });
     goStep(3);
     audioCtx();
+    try { syncFitUI(); } catch (e) { }
     ensureBgm(timelineTotal()).then(function () { drawingTime = 0.35; draw(drawingTime); updateTime(drawingTime); });
   });
   $('#back2').addEventListener('click', function () { pause(); goStep(2); });
@@ -3733,7 +4141,16 @@
       var vm = localStorage.getItem('sp_vmode');
       if (vm === 'key') state.voiceMode = 'key';
       var v = localStorage.getItem('sp_vol');
-      if (v) { $('#vol').value = String(Math.round(Number(v) * 100)); setVolume(Number(v)); }
+      if (v != null && v !== '') {
+        var vn = Number(v);
+        /* 음량을 키운 뒤(2026-12-12) — 예전 기본값 그대로면 새 기본값으로 한 번만 올립니다 */
+        if (!localStorage.getItem('sp_vol_v2')) {
+          vn = Math.max(vn, 0.85);
+          try { localStorage.setItem('sp_vol_v2', '1'); localStorage.setItem('sp_vol', String(vn)); } catch (e2) { }
+        }
+        $('#vol').value = String(Math.round(vn * 100));
+        setVolume(vn);
+      }
       var k = localStorage.getItem('sp_key');
       if (k) { state.geminiKey = cleanKey(k); $('#geminiKey').value = state.geminiKey; }
       var vc = localStorage.getItem('sp_voice');
@@ -3753,6 +4170,10 @@
         var wmNote = $('#wmNote');
         if (wmNote) wmNote.innerHTML = '<b>' + escapeHtml(state.watermark) + '</b> — 영상 하단에 작게 표시됩니다.';
       }
+      var ft = localStorage.getItem('sp_fit');
+      if (ft === 'cover' || ft === 'contain') state.photoFit = ft;
+      var br = localStorage.getItem('sp_brand');
+      if (br === '0') state.brandOn = false;
     } catch (e) { }
     try { refreshKeyUI(); } catch (e) { }
     try { setVoice(state.voice); } catch (e) { }
@@ -3760,11 +4181,12 @@
     try { syncBgmUI(); } catch (e) { }
     try { buildTemplateGrid(); syncTemplateUI(); } catch (e) { }
     try { syncVoiceMode(); } catch (e) { }
+    try { var bEl = $('#brandOn'); if (bEl) bEl.checked = state.brandOn !== false; syncFitUI(); } catch (e) { }
     renderPhotos();
     updateBodyCount();
     drawEmpty();
     renderCompare();
-    dbg.version = '2026-12-12-v7';
+    dbg.version = '2026-12-12-v10';
     dbg.state = state;
     dbg.draw = draw;
     dbg.captionCues = captionCues;
