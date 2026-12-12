@@ -2546,8 +2546,13 @@
   });
 
   /* ---------------- AI (Gemini) ---------------- */
+  /* 키 형식은 가리지 않습니다 — AIza… / AQ.Ab8… 둘 다 그대로 씁니다.
+     앞뒤 공백·줄바꿈·따옴표만 정리하고, 검사에서 막지 않습니다. */
+  function cleanKey(raw) {
+    return String(raw || '').replace(/[\s"']+/g, '').replace(/^["']|["']$/g, '');
+  }
   function getKey() {
-    state.geminiKey = ($('#geminiKey').value || '').trim();
+    state.geminiKey = cleanKey($('#geminiKey').value);
     if (state.geminiKey) { try { localStorage.setItem('sp_key', state.geminiKey); } catch (e) { } }
     return state.geminiKey;
   }
@@ -2556,16 +2561,31 @@
   function geminiCall(model, payload) {
     var key = getKey();
     if (!key) return Promise.reject(new Error('Gemini API 키를 넣어 주세요.'));
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + enc(key);
-    return fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then(function (r) {
+    var base = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
+    var body = JSON.stringify(payload);
+    function parse(r) {
       return r.json().then(function (j) {
-        if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+        if (!r.ok) {
+          var e = new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+          e.status = r.status;
+          throw e;
+        }
         return j;
       });
+    }
+    /* 1) 키를 헤더로 — AIza… 와 AQ.Ab8… 새 형식 키 모두 통합니다. */
+    return fetch(base, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: body
+    }).then(parse).catch(function (e) {
+      if (e && e.status) throw e;   /* 서버가 답한 오류는 그대로 전달 */
+      /* 2) 브라우저가 헤더를 막는 경우(CORS)에만 주소 키 방식으로 한 번 더 */
+      return fetch(base + '?key=' + enc(key), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: body
+      }).then(parse);
     });
   }
   /* 모델명이 바뀜·종료된 경우에만 다음 모델로 한 번 더 시도합니다. */
@@ -3438,7 +3458,7 @@
       var v = localStorage.getItem('sp_vol');
       if (v) { $('#vol').value = String(Math.round(Number(v) * 100)); setVolume(Number(v)); }
       var k = localStorage.getItem('sp_key');
-      if (k) { state.geminiKey = k; $('#geminiKey').value = k; }
+      if (k) { state.geminiKey = cleanKey(k); $('#geminiKey').value = state.geminiKey; }
       var vc = localStorage.getItem('sp_voice');
       if (vc && VOICES[vc]) state.voice = vc;
       var sp = localStorage.getItem('sp_speed');
