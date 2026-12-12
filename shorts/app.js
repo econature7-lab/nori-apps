@@ -14,6 +14,8 @@
     body: '',
     keyword: '',
     photoOnly: false,
+    shop: { name: '', price: '', deal: '', points: '', review: '', brand: '', topOn: true, bottomOn: true },
+    family: { title: '', place: '', date: '', note: '' },
     photos: [],
     style: 'summary',
     scenes: [],
@@ -31,6 +33,7 @@
   var photoSeq = 0;
   var dragPhotoId = null;
   var busy = false;
+  var shopBusy = false;
 
   /* ---------------- utils ---------------- */
   function toast(msg, isErr) {
@@ -66,7 +69,9 @@
       tab.classList.toggle('done', i < n);
     });
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
-    if (n === 3) { layoutStage(); drawingTime = 0.28; draw(drawingTime); updateTime(drawingTime); updateMetaLine(); }
+    var sb = $('#shopBadges');
+    if (sb) sb.classList.toggle('hidden', state.platform !== 'shop');
+    if (n === 3) { updateShopPreview(); layoutStage(); drawingTime = 0.28; draw(drawingTime); updateTime(drawingTime); updateMetaLine(); }
   }
 
   /* ---------------- platform & url ---------------- */
@@ -76,9 +81,26 @@
     $$('.chip').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.platform === p ? 'true' : 'false'); });
     var isText = p === 'text';
     var isKw = p === 'keyword';
-    $('#urlField').classList.toggle('hidden', isText || isKw);
+    var isShop = p === 'shop';
+    var isFamily = p === 'family';
+    $('#urlField').classList.toggle('hidden', isText || isKw || isShop || isFamily);
     var kwField = $('#keywordField');
     if (kwField) kwField.classList.toggle('hidden', !isKw);
+    var shopField = $('#shopField');
+    if (shopField) shopField.classList.toggle('hidden', !isShop);
+    var famField = $('#familyField');
+    if (famField) famField.classList.toggle('hidden', !isFamily);
+    ['#titleField', '#bodyField', '#examplesRow', '#photoOnlyRow'].forEach(function (sel) {
+      var el = $(sel); if (el) el.classList.toggle('hidden', isShop || isFamily);
+    });
+    if (isFamily) {
+      var prev = state.audio.style;
+      state.audio.style = 'calm';
+      if ($('#bgmSel')) $('#bgmSel').value = 'calm';
+      AE.bgm = null; AE.bgmKey = '';
+      try { syncBgmUI(); } catch (e) { }
+      if (prev !== 'calm') toast('가족 추억 모드 — 잔잔한 피아노를 기본 음악으로 골랐습니다.');
+    }
     var ph = {
       blog: 'https://blog.naver.com/아이디/글번호',
       cafe: 'https://cafe.naver.com/카페주소/글번호',
@@ -90,6 +112,8 @@
       $('#extStatus').className = 'ext-status';
     }
     if (isKw) setTimeout(function () { try { $('#keywordInput').focus(); } catch (e) { } }, 60);
+    if (isShop) setTimeout(function () { try { $('#productName').focus(); } catch (e) { } }, 60);
+    if (isFamily) setTimeout(function () { try { $('#familyTitle').focus(); } catch (e) { } }, 60);
   }
 
   /* ---------------- extraction ---------------- */
@@ -522,6 +546,263 @@
     });
   }
 
+  /* ---------------- shop: review analysis · url · blog search ---------------- */
+  function analyzeReview(text) {
+    var raw = String(text || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim();
+    if (!raw) return { points: [], price: '', deal: '', quote: '' };
+    var sents = raw.split(/[.!?。？！\n]+/).map(function (s) {
+      return s.replace(/^[-•*\s]+/, '').trim();
+    }).filter(function (s) { return s.length >= 10 && s.length <= 120; });
+    var scored = sents.map(function (s) {
+      var v = 0;
+      if (/가볍|무게|휴대|접이|수납|크기|부피|들고/.test(s)) v += 3;
+      if (/편하|편리|쉽|간단|빠르|깔끔|깨끗|세척|씻|분리/.test(s)) v += 3;
+      if (/튼튼|견고|오래|내구|고장/.test(s)) v += 2;
+      if (/조용|소음|진동|바람|세기|성능|출력/.test(s)) v += 2;
+      if (/디자인|색|이쁘|예쁘|고급|고급스|깔끔/.test(s)) v += 2;
+      if (/써보니|사용해보니|써보|사용해|느낌|생각보다|만족|좋아요|좋습니다/.test(s)) v += 3;
+      if (/배송|포장/.test(s)) v += 1;
+      if (/가격|원|할인|쿠폰|가성비|혜택|무료배송/.test(s)) v += 1;
+      if (s.length >= 16 && s.length <= 70) v += 2;
+      if (/후기$|리뷰$/.test(s) || /\|/.test(s)) v -= 2;
+      if (/(요|니다|습니다|해요|돼요|었어요|더라고요)[.!?~]*$/.test(s)) v += 2;
+      if (s.length > 90) v -= 2;
+      return { s: s, v: v };
+    });
+    scored.sort(function (a, b) { return b.v - a.v; });
+    var points = scored.slice(0, 3).map(function (o) { return shorten(o.s, 34); });
+    var priceM = raw.match(/(?:상품|판매|할인)\s*가격\s*([\d,]{3,})\s*원/) || raw.match(/(\d{1,3}(?:,\d{3})+|\d{3,6})\s*원/);
+    var priceVal = priceM ? (priceM[1] ? priceM[1] + '원' : priceM[0]) : '';
+    var dealM = raw.match(/\d{1,2}\s*%\s*(?:할인|off)?/i);
+    var ship = /로켓배송/.test(raw) ? '로켓배송' : (/무료\s*배송/.test(raw) ? '무료배송' : '');
+    var deal = [dealM ? dealM[0] : '', ship].filter(Boolean).join(' · ');
+    return {
+      points: points,
+      price: priceVal,
+      deal: deal,
+      quote: scored.length ? shorten(scored[0].s, 48) : ''
+    };
+  }
+
+  function shopPointsList() {
+    var pts = String(state.shop.points || '').split(/\n|·|,/).map(function (s) {
+      return s.replace(/^[-•*\s]+/, '').trim();
+    }).filter(function (s) { return s.length > 1; }).slice(0, 3);
+    if (!pts.length && String(state.shop.review || '').trim()) {
+      pts = analyzeReview(state.shop.review).points.slice(0, 3);
+    }
+    return pts;
+  }
+
+  function setShopStatus(msg, kind, withBar) {
+    var el = $('#shopStatus');
+    if (!el) return;
+    el.className = 'ext-status show' + (kind ? ' ' + kind : '');
+    el.innerHTML = msg + (withBar ? '<div class="bar"><i></i></div>' : '');
+  }
+  function shopHost(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+  }
+  function looksLikeBlockedPage(r) {
+    var t = (r.title || '') + ' ' + (r.text || '');
+    if (!r.text || r.text.length < 40) return true;
+    if (/captcha|자동 입력|비정상|접근이 제한|서비스 이용이 제한|잠시 후 다시|보안|로그인이 필요합니다|회원만 볼 수/.test(t)) return true;
+    if (/access denied|forbidden|blocked/i.test(t) && r.text.length < 1200) return true;
+    return false;
+  }
+
+  function extractShopUrl() {
+    if (shopBusy) return;
+    var raw = ($('#shopUrl').value || '').trim();
+    if (!raw) { toast('상품 URL을 먼저 넣어 주세요.', true); $('#shopUrl').focus(); return; }
+    if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+    var host = shopHost(raw);
+    var btn = $('#shopExtract');
+    shopBusy = true;
+    btn.disabled = true; btn.textContent = '가져오는 중…';
+    var tries = /coupang|naver/.test(host) ? 2 : 3;
+    setShopStatus('상품 페이지를 읽는 중… <b>' + (PROXIES[0].name) + '</b> 경로로 시도합니다.', '', true);
+
+    function attempt(i) {
+      if (i >= tries) return Promise.resolve(null);
+      var p = PROXIES[i];
+      return withTimeout(fetchText(p.url(raw), 9000), 9500).then(function (txt) {
+        var r = p.md ? parseJina(txt, raw) : parseHtml(txt, raw);
+        r.text = cleanBody(r.text || '');
+        if (looksLikeBlockedPage(r)) throw new Error('blocked');
+        return r;
+      }).catch(function () { return attempt(i + 1); });
+    }
+
+    attempt(0).then(function (r) {
+      if (!r) throw new Error('all-failed');
+      var title = (r.title || '').replace(/\s*[:\-|]\s*(쿠팡|네이버\s*쇼핑|스마트스토어|Coupang|NAVER).*$/i, '').trim();
+      if (title && !$('#productName').value.trim()) {
+        state.shop.name = title;
+        $('#productName').value = title;
+      }
+      if (r.text && !$('#shopReview').value.trim()) {
+        var txt = r.text.slice(0, 2500);
+        state.shop.review = txt;
+        $('#shopReview').value = txt;
+      }
+      var imgs = (r.images || []).length;
+      setShopStatus('<b>상품 페이지를 읽었습니다.</b><br>상품명' + (title ? ': ' + escapeHtml(title) : '은 직접 확인해 주세요') + ' · 사진 ' + imgs + '장을 찾았습니다. 필요한 사진만 담습니다…', 'ok', true);
+      return importImages(r.images || [], 6).then(function (ok) {
+        setShopStatus('<b>상품 페이지를 읽었습니다.</b><br>상품명' + (title ? ': ' + escapeHtml(title) : '은 직접 입력해 주세요') + ' · 사진 ' + ok + '장을 담았습니다.<br><span style="opacity:.75">가격·혜택은 상품 페이지에서 확인해 직접 넣어 주세요. 자동으로 지어내지 않습니다.</span>', 'ok');
+        if (String(state.shop.review || '').trim()) runReviewAnalysis(true);
+      });
+    }).catch(function () {
+      var link = raw;
+      setShopStatus('<b>쿠팡·네이버쇼핑 자동 읽기가 막혔습니다.</b><br>상품 페이지의 <b>특징·후기</b>를 복사해 아래 칸에 붙여넣고, 사진을 직접 올려 주세요. 상품명으로 만든 대본은 바로 쓸 수 있습니다.<br><a href="' + escapeHtml(link) + '" target="_blank" rel="noopener">상품 페이지 직접 열기 →</a>', 'err');
+      collectInputs();
+      if (state.shop.name.trim()) {
+        rebuildScenes();
+        toast('상품명으로 쇼핑 대본을 미리 만들어 두었습니다.');
+      } else {
+        toast('자동 읽기가 막혔습니다. 상품명과 후기를 직접 넣어 주세요.', true);
+        try { $('#productName').focus(); } catch (e) { }
+      }
+    }).then(function () {
+      shopBusy = false;
+      btn.disabled = false; btn.textContent = '가져오기';
+    });
+  }
+
+  function naverBlogSearchUrl(q) {
+    return 'https://search.naver.com/search.naver?ssc=tab.blog.all&query=' + enc(q + ' 후기');
+  }
+  function parseSearchSnippets(txt, query) {
+    var body = String(txt || '').split(/Markdown Content:\s*/)[1] || String(txt || '');
+    body = body.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+    var tokens = String(query || '').split(/\s+/).filter(function (t) { return t.length >= 2; });
+    var reviewRe = /가볍|무게|소음|편하|편리|좋|만족|배송|가격|원|할인|사용|후기|생각보다|써보|튼튼|조용|빠르|수납|접이|배터리|세척|디자인|바람|충전|휴대/;
+    var junk = /설정이 초기화|도움말|자동완성|검색어 저장|최근 검색어|정보를 표시할 수 없|재시도|바로가기|입력도구|전체삭제|새 창 열림|로그인이 필요|접근이 제한/;
+    var lines = body.split('\n').map(function (s) {
+      var l = s.replace(/^\s*(?:[#>*\-•]+|\d+[.)])\s*/, '').replace(/\s+/g, ' ').replace(/\s*새 창 열림$/, '').trim();
+      if (l.length > 140) l = l.split(/\s#/)[0].trim();
+      if (l.length > 140) {
+        var m = l.match(/^(.{20,140}?[.!?。？！])\s/);
+        l = m ? m[1] : l.slice(0, 140).trim();
+      }
+      return l;
+    }).filter(function (l) {
+      if (l.length < 20 || l.length > 200) return false;
+      if (/^(naver|네이버|블로그|카페|뉴스|지식iN|쇼핑|로그인|전체|옵션|정확도|최신순|이웃|홈|메뉴|검색|도움말|고객센터)/i.test(l)) return false;
+      if (/검색\s*결과$/.test(l)) return false;
+      if (junk.test(l)) return false;
+      var hit = tokens.some(function (t) { return l.indexOf(t) >= 0; });
+      var rv = reviewRe.test(l);
+      return hit || (rv && l.length >= 25);
+    });
+    var seen = {}, out = [];
+    lines.forEach(function (l) {
+      var k = l.slice(0, 36);
+      if (!seen[k]) { seen[k] = 1; out.push(l); }
+    });
+    return out.slice(0, 8);
+  }
+  function fetchBlogSnippets(query) {
+    var target = naverBlogSearchUrl(query);
+    var list = [
+      { md: true, url: 'https://r.jina.ai/' + target },
+      { md: false, url: 'https://api.allorigins.win/raw?url=' + enc(target) },
+      { md: false, url: 'https://api.codetabs.com/v1/proxy?quest=' + target }
+    ];
+    function attempt(i) {
+      if (i >= list.length) return Promise.resolve(null);
+      var p = list[i];
+      return withTimeout(fetchText(p.url, 9000), 9500).then(function (txt) {
+        var snippets = p.md ? parseSearchSnippets(txt, query) : parseSearchSnippets(parseHtml(txt, target).text, query);
+        if (snippets.length < 2) throw new Error('no-result');
+        return snippets;
+      }).catch(function () { return attempt(i + 1); });
+    }
+    return attempt(0);
+  }
+
+  var searchBusy = false;
+  function importBlogReviews() {
+    if (searchBusy) return;
+    collectInputs();
+    var q = (state.shop.name || '').trim();
+    if (!q) { toast('상품명을 먼저 넣어 주세요. 그 이름으로 후기를 찾습니다.', true); $('#productName').focus(); return; }
+    var btn = $('#reviewSearch');
+    searchBusy = true;
+    btn.disabled = true; btn.textContent = '찾는 중…';
+    setShopStatus('네이버 블로그에서 <b>' + escapeHtml(q) + ' 후기</b>를 찾는 중…', '', true);
+    fetchBlogSnippets(q).then(function (snips) {
+      if (!snips || !snips.length) throw new Error('none');
+      var cur = ($('#shopReview').value || '').trim();
+      var val = (cur ? cur + '\n' : '') + snips.join('\n');
+      if (val.length > 4000) val = val.slice(0, 4000);
+      $('#shopReview').value = val;
+      state.shop.review = val;
+      setShopStatus('<b>블로그 후기에서 문장 ' + snips.length + '개를 담았습니다.</b><br>아래 <b>후기에서 장점 뽑기</b>를 누르면 장점 3개로 정리합니다. 후기에 있는 문장만 쓰고, 없는 내용은 만들지 않습니다.', 'ok');
+      runReviewAnalysis(true);
+    }).catch(function () {
+      var link = naverBlogSearchUrl(q);
+      setShopStatus('<b>블로그 후기 검색이 막혔습니다.</b><br>아래 버튼으로 네이버 블로그 후기를 직접 열어 보고, 마음에 드는 문장을 복사해 <b>상품 특징·후기</b> 칸에 붙여넣어 주세요. 상품명으로 만든 쇼핑 대본은 그대로 쓸 수 있습니다.<br><a href="' + escapeHtml(link) + '" target="_blank" rel="noopener">네이버 블로그 후기 검색 열기 →</a>', 'err');
+      collectInputs();
+      if (state.shop.name.trim()) {
+        rebuildScenes();
+        toast('후기 없이 상품명으로 쇼핑 대본을 만들어 두었습니다.');
+      }
+    }).then(function () {
+      searchBusy = false;
+      btn.disabled = false; btn.textContent = '🔍 블로그 후기 가져오기';
+    });
+  }
+
+  function runReviewAnalysis(quiet) {
+    collectInputs();
+    var box = $('#shopAnalysis');
+    var raw = (state.shop.review || '').trim();
+    if (!raw) {
+      box.classList.add('hidden');
+      if (!quiet) toast('후기 텍스트를 먼저 붙여넣어 주세요.', true);
+      return;
+    }
+    var a = analyzeReview(raw);
+    box.classList.remove('hidden');
+    var html = '<b>후기에서 뽑은 포인트</b>';
+    if (a.points.length) {
+      html += '<ol>' + a.points.map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('') + '</ol>';
+    } else {
+      html += '<div class="meta">장점으로 쓸 만한 문장을 찾지 못했습니다. 후기를 조금 더 붙여넣어 보세요.</div>';
+    }
+    html += '<div class="meta">가격: ' + (a.price ? escapeHtml(a.price) : '찾지 못함') + ' · 혜택: ' + (a.deal ? escapeHtml(a.deal) : '찾지 못함') + '</div>';
+    html += '<div class="row"><button class="btn btn-sm btn-soft" type="button" id="applyAnalysis">장점·가격 칸에 넣기</button><span class="hint">넣은 뒤 직접 고칠 수 있습니다.</span></div>';
+    box.innerHTML = html;
+    var ap = $('#applyAnalysis');
+    if (ap) ap.addEventListener('click', applyReviewAnalysis);
+    if (!quiet) toast(a.points.length ? '후기에서 장점 ' + a.points.length + '개를 뽑았습니다.' : '후기에서 뽑을 문장을 찾지 못했습니다.', !a.points.length);
+  }
+  function applyReviewAnalysis() {
+    collectInputs();
+    var a = analyzeReview(state.shop.review || '');
+    if (a.points.length) $('#productPoints').value = a.points.join('\n');
+    if (a.price && !$('#productPrice').value.trim()) $('#productPrice').value = a.price;
+    if (a.deal && !$('#productDeal').value.trim()) $('#productDeal').value = a.deal;
+    collectInputs();
+    updateShopPreview();
+    toast('후기에서 뽑은 내용을 칸에 넣었습니다. 직접 고쳐 주세요.');
+    $('#productPoints').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function prefillShopFromReview() {
+    var raw = ($('#shopReview').value || '').trim();
+    if (!raw) return;
+    var a = analyzeReview(raw);
+    var added = [];
+    if (a.price && !$('#productPrice').value.trim()) { $('#productPrice').value = a.price; added.push('가격 ' + a.price); }
+    if (a.deal && !$('#productDeal').value.trim()) { $('#productDeal').value = a.deal; added.push('혜택 ' + a.deal); }
+    if (added.length) {
+      collectInputs();
+      updateShopPreview();
+      toast('후기에서 ' + added.join(', ') + '을 찾아 넣었습니다. 확인해 주세요.');
+    }
+  }
+
   /* ---------------- script generation ---------------- */
   function splitSentences(text) {
     var out = [];
@@ -835,8 +1116,78 @@
     return pairScenes(pairs, style);
   }
 
+  function buildShopScenes(style, shop, photoCount, title) {
+    var name = shorten(shop.name || title || '이 상품', 30);
+    var price = String(shop.price || '').trim();
+    var deal = String(shop.deal || '').trim();
+    var pts = shopPointsList().map(function (p) { return shorten(p, 36); });
+    var money = price && deal ? price + ' · ' + deal : (price || deal);
+    var cta = '가격과 혜택은 고정댓글에서 확인하세요';
+    var pairs = [];
+    if (style === 'hook') {
+      pairs.push([pts.length ? name + ', 사기 전에 이 ' + pts.length + '가지만 보세요' : name + ', 사진으로 먼저 보세요', '']);
+      if (pts.length) pts.forEach(function (p) { pairs.push([p, '']); });
+      else pairs.push(['사진으로 자세히 보여드립니다', '']);
+      pairs.push([money || cta, '']);
+      pairs.push([cta, '']);
+    } else if (style === 'detail') {
+      pairs.push([name + ', 왜 골랐는지 정리했습니다', '']);
+      pairs.push(['매일 쓰는 물건이라 기준이 중요합니다', '']);
+      if (pts.length) pts.forEach(function (p) { pairs.push([p, '']); });
+      else pairs.push(['사진으로 자세히 보여드립니다', '']);
+      var q = String(shop.review || '').trim() ? analyzeReview(shop.review).quote : '';
+      if (q && !pts.some(function (p) { return p.indexOf(q.slice(0, 10)) >= 0 || q.indexOf(p.slice(0, 10)) >= 0; })) {
+        pairs.push(['"' + shorten(q, 32) + '"', '']);
+      }
+      pairs.push([money || '가격과 혜택은 판매처에서 확인하세요', '']);
+      pairs.push([cta, '']);
+    } else {
+      pairs.push([name, '']);
+      if (pts.length) pts.forEach(function (p) { pairs.push([p, '']); });
+      else pairs.push(['사진으로 자세히 보여드립니다', '']);
+      pairs.push([money || '가격·혜택은 고정댓글 확인', '']);
+      pairs.push(['프로필 링크에서 확인하세요', '']);
+    }
+    return pairScenes(pairs.slice(0, 10), style);
+  }
+
+  var FAMILY_BODY = {
+    summary: ['함께라서 더 빛난 순간', '웃음이 번진 한 장면', '잠시 쉬어 간 시간', '손끝에 남은 온기', '서로를 바라보던 눈빛', '계절이 담긴 하루', '말없이도 통했던 순간', '다시 돌아보고 싶은 장면'],
+    hook: ['이날, 우리는 여기 있었습니다', '첫 장면부터 보세요', '두 번째, 이 표정', '세 번째, 이 순간', '가까이 보면 더 좋습니다', '이게 오늘의 하이라이트', '한 장 더 남겼습니다', '마지막까지 보세요'],
+    detail: ['오늘 하루를 사진으로 남깁니다', '천천히 시작한 하루', '걸음을 맞춰 걷던 시간', '잠깐 앉아 나눈 이야기', '빛이 좋아 한 장 더', '해가 기울 때까지 함께', '집으로 돌아오는 길', '오늘을 오래 기억하려고']
+  };
+
+  function buildFamilyScenes(style, family, photoCount, fallbackTitle) {
+    var title = shorten(family.title || fallbackTitle || '우리 가족의 오늘', 34);
+    var place = String(family.place || '').trim();
+    var date = String(family.date || '').trim();
+    var note = String(family.note || '').trim();
+    var n = clamp(photoCount || 6, 5, 10);
+    var open = style === 'hook'
+      ? ((place ? place + '에서, ' : '') + '우리 가족')
+      : style === 'detail' ? (title || '오늘 하루를 사진으로 남깁니다')
+        : title;
+    var pairs = [[shorten(open, 40), '']];
+    var info = [place, date].filter(Boolean).join(' · ');
+    if (info && n > 3) pairs.push([shorten(info, 40), '']);
+    var body = FAMILY_BODY[style] || FAMILY_BODY.summary;
+    var i = 0;
+    while (pairs.length < n - 1) {
+      pairs.push([body[i % body.length], '']);
+      i++;
+    }
+    var outro = note ? shorten(note, 44)
+      : style === 'hook' ? '저장해 두고 다시 보세요'
+        : style === 'detail' ? (place ? place + '에서의 하루, 오래 기억할게요' : '함께한 오늘, 오래 기억할게요')
+          : '함께한 오늘, 오래 기억할게요';
+    pairs.push([outro, '']);
+    return pairScenes(pairs.slice(0, 10), style);
+  }
+
   function sceneSource() {
     if (state.photoOnly && state.photos.length) return 'photo';
+    if (state.platform === 'family' && (state.photos.length || (state.family.title || '').trim() || (state.family.note || '').trim())) return 'family';
+    if (state.platform === 'shop' && (state.shop.name || '').trim()) return 'shop';
     if (state.platform === 'keyword' && (state.keyword || '').trim()) return 'keyword';
     if ((state.body || '').trim() || (state.title || '').trim()) return 'text';
     if (state.photos.length) return 'photo';
@@ -847,6 +1198,8 @@
     var src = sceneSource();
     var photos = state.photos.length;
     if (src === 'keyword') state.scenes = buildKeywordScenes(state.style, state.keyword, photos || 6, (state.title || '').trim());
+    else if (src === 'shop') state.scenes = buildShopScenes(state.style, state.shop, photos || 6, (state.title || '').trim());
+    else if (src === 'family') state.scenes = buildFamilyScenes(state.style, state.family, photos || 6, (state.title || '').trim());
     else if (src === 'text') state.scenes = buildScenes(state.style, state.title || $('#titleInput').value, state.body || $('#bodyInput').value, photos);
     else if (src === 'photo') state.scenes = buildPhotoScenes(state.style, photos, (state.title || '').trim());
     else state.scenes = [];
@@ -893,8 +1246,10 @@
     var names = { summary: '요약형', hook: '후킹형', detail: '상세형' };
     var rows = ['summary', 'hook', 'detail'].map(function (st) {
       var arr = src === 'keyword' ? buildKeywordScenes(st, state.keyword, 6, (state.title || '').trim())
-        : src === 'photo' ? buildPhotoScenes(st, state.photos.length || 6, (state.title || '').trim())
-          : buildScenes(st, state.title, state.body, state.photos.length || 6);
+        : src === 'shop' ? buildShopScenes(st, state.shop, 6, (state.title || '').trim())
+          : src === 'family' ? buildFamilyScenes(st, state.family, 6, (state.title || '').trim())
+            : src === 'photo' ? buildPhotoScenes(st, state.photos.length || 6, (state.title || '').trim())
+              : buildScenes(st, state.title, state.body, state.photos.length || 6);
       if (!arr.length) return '';
       var mid = arr[Math.min(1, arr.length - 1)].text;
       return '<div class="cmp-row"><b>' + names[st] + '</b><span>' + escapeHtml(arr[0].text) + ' → ' + escapeHtml(mid) + ' … ' + escapeHtml(arr[arr.length - 1].text) + ' <span style="color:#8b93a7">(' + arr.length + '장면)</span></span></div>';
@@ -1001,6 +1356,67 @@
     ctx.font = '700 44px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('사진을 넣으면 여기에 미리보기가 나옵니다', W / 2, H / 2);
   }
+  function drawShopTop() {
+    if (state.platform !== 'shop' || !state.shop.topOn) return;
+    var name = (state.shop.name || '').trim();
+    var brand = (state.shop.brand || '').trim();
+    if (!name && !brand) return;
+    var label = brand || 'SHOP';
+    var x = 40, y = 116, h = 58, pad = 18;
+    ctx.save();
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.font = '800 26px ' + FONT;
+    var lw = ctx.measureText(label).width;
+    var size = 34, tw = 0;
+    if (name) {
+      ctx.font = '850 ' + size + 'px ' + FONT;
+      tw = ctx.measureText(name).width;
+      while (pad * 2 + lw + 14 + tw > W - 80 && size > 20) {
+        size -= 2; ctx.font = '850 ' + size + 'px ' + FONT; tw = ctx.measureText(name).width;
+      }
+    }
+    var w = Math.min(W - 80, pad * 2 + lw + (name ? 14 + tw : 0));
+    ctx.fillStyle = 'rgba(255,255,255,.94)';
+    roundRect(x, y, w, h, 16); ctx.fill();
+    ctx.fillStyle = '#ff3d6e';
+    ctx.font = '800 26px ' + FONT;
+    ctx.fillText(label, x + pad, y + h / 2 + 1);
+    if (name) {
+      ctx.fillStyle = '#141826';
+      ctx.font = '850 ' + size + 'px ' + FONT;
+      ctx.fillText(name, x + pad + lw + 14, y + h / 2 + 1);
+    }
+    ctx.restore();
+  }
+
+  function drawShopBottom() {
+    if (state.platform !== 'shop' || !state.shop.bottomOn) return;
+    var price = (state.shop.price || '').trim(), deal = (state.shop.deal || '').trim();
+    if (!price && !deal) return;
+    var x = 40, y = H - 520, w = W - 80, h = 88;
+    var g = ctx.createLinearGradient(x, y, x + w, y + h);
+    g.addColorStop(0, 'rgba(255,213,112,.97)'); g.addColorStop(1, 'rgba(255,178,40,.97)');
+    ctx.save();
+    ctx.fillStyle = g; roundRect(x, y, w, h, 20); ctx.fill();
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    var px = 24, py = y + h / 2 + 2, priceW = 0;
+    if (price) {
+      var ps = 48;
+      ctx.font = '900 ' + ps + 'px ' + FONT;
+      while (ctx.measureText(price).width > w * 0.55 && ps > 28) { ps -= 2; ctx.font = '900 ' + ps + 'px ' + FONT; }
+      ctx.fillStyle = '#201508'; ctx.fillText(price, x + px, py);
+      priceW = ctx.measureText(price).width;
+    }
+    if (deal) {
+      var ds = 28;
+      ctx.font = '800 ' + ds + 'px ' + FONT;
+      var sx = x + px + priceW + (priceW ? 18 : 0);
+      while (sx + ctx.measureText(deal).width > x + w - 18 && ds > 18) { ds -= 2; ctx.font = '800 ' + ds + 'px ' + FONT; }
+      ctx.fillStyle = '#3a2708'; ctx.fillText(deal, sx, py);
+    }
+    ctx.restore();
+  }
+
   function drawOverlays(t, sc) {
     var gTop = ctx.createLinearGradient(0, 0, 0, 300);
     gTop.addColorStop(0, 'rgba(6,8,16,.6)'); gTop.addColorStop(1, 'rgba(6,8,16,0)');
@@ -1026,6 +1442,9 @@
         roundRect(bx, 36, Math.max(3, barW * fill), 7, 4); ctx.fill();
       }
     }
+
+    drawShopTop();
+    drawShopBottom();
 
     var text = state.scenes[sc.i] ? state.scenes[sc.i].text : '';
     if (!text) return;
@@ -1140,24 +1559,40 @@
   function midi(n) { return 440 * Math.pow(2, (n - 69) / 12); }
 
   var BGM_INFO = {
-    bright: { name: '밝은 브이로그 팝', bpm: 104 },
-    lofi: { name: '감성 로파이', bpm: 76 },
+    bright: { name: '밝은 브이로그', bpm: 104 },
+    pop: { name: '톡톡 팝비트', bpm: 118 },
+    dance: { name: '신나는 댄스', bpm: 128 },
+    funky: { name: '펑키 그루브', bpm: 108 },
+    tropical: { name: '트로피컬 하우스', bpm: 120 },
+    hook: { name: '빠른 숏폼 훅', bpm: 140 },
+    synth: { name: '트렌디 신스', bpm: 112 },
+    news: { name: '뉴스·정보', bpm: 112 },
     calm: { name: '잔잔한 피아노', bpm: 72 },
-    acoustic: { name: '어쿠스틱 기타', bpm: 96 },
-    upbeat: { name: '경쾌한 리듬', bpm: 124 },
+    lofi: { name: '감성 로파이', bpm: 76 },
+    acoustic: { name: '새벽 어쿠스틱', bpm: 88 },
     jazz: { name: '차분한 재즈', bpm: 92 },
-    cinematic: { name: '시네마틱', bpm: 66 },
-    news: { name: '뉴스·정보 비트', bpm: 112 }
+    bossa: { name: '보사노바', bpm: 96 },
+    ambient: { name: '앰비언트', bpm: 60 },
+    guitar: { name: '따뜻한 기타', bpm: 84 },
+    cinematic: { name: '시네마틱', bpm: 66 }
   };
   var CHORDS = {
     bright: [{ r: 48, q: 'M' }, { r: 55, q: 'M' }, { r: 57, q: 'm' }, { r: 53, q: 'M' }],
-    lofi: [{ r: 48, q: 'maj7' }, { r: 45, q: 'm7' }, { r: 50, q: 'm7' }, { r: 43, q: '7' }],
+    pop: [{ r: 48, q: 'M' }, { r: 55, q: 'M' }, { r: 57, q: 'm' }, { r: 53, q: 'M' }],
+    dance: [{ r: 45, q: 'm' }, { r: 41, q: 'M' }, { r: 48, q: 'M' }, { r: 43, q: 'M' }],
+    funky: [{ r: 50, q: 'm7' }, { r: 55, q: '7' }, { r: 48, q: 'maj7' }, { r: 45, q: '7' }],
+    tropical: [{ r: 48, q: 'M' }, { r: 55, q: 'M' }, { r: 57, q: 'm' }, { r: 53, q: 'M' }],
+    hook: [{ r: 48, q: 'M' }, { r: 55, q: 'M' }, { r: 57, q: 'm' }, { r: 53, q: 'M' }],
+    synth: [{ r: 45, q: 'm' }, { r: 41, q: 'M' }, { r: 48, q: 'M' }, { r: 43, q: 'M' }],
+    news: [{ r: 45, q: 'm' }, { r: 45, q: 'm' }, { r: 41, q: 'M' }, { r: 43, q: 'M' }],
     calm: [{ r: 48, q: 'M' }, { r: 45, q: 'm' }, { r: 41, q: 'M' }, { r: 43, q: 'M' }],
-    acoustic: [{ r: 50, q: 'm' }, { r: 48, q: 'M' }, { r: 53, q: 'M' }, { r: 55, q: 'M' }],
-    upbeat: [{ r: 50, q: 'm' }, { r: 46, q: 'M' }, { r: 48, q: 'm' }, { r: 43, q: 'M' }],
+    lofi: [{ r: 48, q: 'maj7' }, { r: 45, q: 'm7' }, { r: 50, q: 'm7' }, { r: 43, q: '7' }],
+    acoustic: [{ r: 50, q: 'm' }, { r: 48, q: 'M' }, { r: 55, q: 'M' }, { r: 57, q: 'm' }],
     jazz: [{ r: 50, q: 'm7' }, { r: 43, q: '7' }, { r: 48, q: 'maj7' }, { r: 45, q: 'm7' }],
-    cinematic: [{ r: 36, q: 'm' }, { r: 43, q: 'M' }, { r: 41, q: 'M' }, { r: 38, q: 'M' }],
-    news: [{ r: 45, q: 'm' }, { r: 45, q: 'm' }, { r: 41, q: 'M' }, { r: 43, q: 'M' }]
+    bossa: [{ r: 48, q: 'maj7' }, { r: 45, q: '7' }, { r: 50, q: 'm7' }, { r: 55, q: '7' }],
+    ambient: [{ r: 48, q: 'maj7' }, { r: 45, q: 'm7' }, { r: 41, q: 'maj7' }, { r: 43, q: 'M' }],
+    guitar: [{ r: 43, q: 'M' }, { r: 50, q: 'M' }, { r: 52, q: 'm' }, { r: 48, q: 'M' }],
+    cinematic: [{ r: 36, q: 'm' }, { r: 43, q: 'M' }, { r: 41, q: 'M' }, { r: 38, q: 'M' }]
   };
   var QUAL = { M: [0, 4, 7, 12], m: [0, 3, 7, 12], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], '7': [0, 4, 7, 10] };
   function chord(root, q) { var iv = QUAL[q] || QUAL.M; return iv.map(function (n) { return root + n; }); }
@@ -1176,8 +1611,10 @@
   function bassNote(c, out, t0, note, peak, dur) {
     tone(c, out, t0, dur, midi(note), 'sine', peak, { a: 0.01, d: dur * 0.7, s: 0.25 });
   }
-  function stab(c, out, t0, notes, peak) {
-    notes.forEach(function (n, i) { tone(c, out, t0 + i * 0.006, 0.18, midi(n), 'triangle', peak, { a: 0.004, d: 0.14, s: 0.02 }); });
+  function stab(c, out, t0, notes, peak, type, dur) {
+    notes.forEach(function (n, i) {
+      tone(c, out, t0 + i * 0.005, dur || 0.18, midi(n), type || 'triangle', peak, { a: 0.004, d: (dur || 0.18) * 0.8, s: 0.02 });
+    });
   }
   function vinyl(c, out, total) {
     var src = c.createBufferSource(); src.buffer = noiseBuf(c, Math.min(total + 0.2, 40));
@@ -1199,7 +1636,7 @@
     if (style === 'off' || style === 'user' || !BGM_INFO[style]) return;
     var beat = 60 / BGM_INFO[style].bpm;
     var bar = beat * 4;
-    var bars = Math.min(200, Math.ceil((total + 0.4) / bar));
+    var bars = Math.min(240, Math.ceil((total + 0.4) / bar));
     var prog = CHORDS[style];
     if (style === 'lofi') vinyl(c, out, total);
     for (var b = 0; b < bars; b++) {
@@ -1207,7 +1644,7 @@
       if (t0 > total + 0.2) break;
       var pc = prog[b % prog.length];
       var ch = chord(pc.r, pc.q);
-      var s, q, k;
+      var s, q, k, i;
 
       if (style === 'bright') {
         for (s = 0; s < 8; s++) pluck(c, out, t0 + s * (bar / 8), ch[s % 4] + 12, 0.075, bar / 8 * 1.15);
@@ -1216,8 +1653,64 @@
         for (s = 0; s < 8; s++) drum(c, out, t0 + s * (bar / 8) + beat / 2, 'hat', 0.03);
         drum(c, out, t0 + beat, 'clap', 0.055); drum(c, out, t0 + beat * 3, 'clap', 0.055);
 
+      } else if (style === 'pop') {
+        for (q = 0; q < 4; q++) stab(c, out, t0 + q * beat, ch, 0.045, 'triangle', beat * 0.55);
+        for (s = 0; s < 8; s++) bassNote(c, out, t0 + s * (bar / 8), pc.r - 12, 0.1, beat * 0.42);
+        for (k = 0; k < 2; k++) drum(c, out, t0 + k * beat * 2, 'kick', 0.19);
+        for (s = 0; s < 8; s++) drum(c, out, t0 + s * (bar / 8) + beat / 2, 'hat', 0.024);
+        drum(c, out, t0 + beat, 'clap', 0.055); drum(c, out, t0 + beat * 3, 'clap', 0.055);
+        pluck(c, out, t0 + beat * 3.5, ch[2] + 24, 0.035, 0.3);
+
+      } else if (style === 'dance') {
+        for (q = 0; q < 4; q++) drum(c, out, t0 + q * beat, 'kick', 0.21);
+        for (q = 0; q < 4; q++) drum(c, out, t0 + q * beat + beat / 2, 'hat', 0.045);
+        drum(c, out, t0 + beat, 'clap', 0.06); drum(c, out, t0 + beat * 3, 'clap', 0.06);
+        for (s = 0; s < 8; s++) bassNote(c, out, t0 + s * (bar / 8), pc.r - 12, 0.09, beat * 0.4);
+        for (s = 0; s < 16; s++) tone(c, out, t0 + s * (bar / 16), 0.11, midi(ch[s % 4] + 24), 'sawtooth', 0.016, { a: 0.003, d: 0.09, s: 0.01 });
+
+      } else if (style === 'funky') {
+        var sp = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0];
+        var bp = [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1];
+        for (s = 0; s < 16; s++) {
+          if (sp[s]) stab(c, out, t0 + s * (bar / 16), [ch[1], ch[2], ch[3]], 0.032, 'triangle', 0.09);
+          if (bp[s]) bassNote(c, out, t0 + s * (bar / 16), pc.r - 12 + (s % 3 === 0 ? 12 : 0), 0.095, beat * 0.22);
+        }
+        drum(c, out, t0 + beat, 'snare', 0.035); drum(c, out, t0 + beat * 3, 'snare', 0.035);
+        for (s = 0; s < 8; s++) drum(c, out, t0 + s * (bar / 8), 'hat', s % 2 ? 0.014 : 0.024);
+
+      } else if (style === 'tropical') {
+        var mel = [0, 2, 1, 3, 2, 1, 3, 2];
+        for (s = 0; s < 8; s++) piano(c, out, t0 + s * (bar / 8), ch[mel[s] % 4] + 12, 0.05, 0.45);
+        bassNote(c, out, t0, pc.r - 12, 0.1, beat * 1.6);
+        bassNote(c, out, t0 + beat * 2.5, pc.r - 12, 0.085, beat * 1.2);
+        drum(c, out, t0, 'kick', 0.14); drum(c, out, t0 + beat * 2, 'kick', 0.12);
+        for (s = 0; s < 16; s++) drum(c, out, t0 + s * (bar / 16), 'shaker', 0.014);
+        for (q = 0; q < 4; q++) drum(c, out, t0 + q * beat + beat / 2, 'hat', 0.026);
+
+      } else if (style === 'hook') {
+        for (s = 0; s < 8; s++) stab(c, out, t0 + s * (bar / 8), [ch[0], ch[2]], 0.038, 'sawtooth', 0.09);
+        for (k = 0; k < 2; k++) drum(c, out, t0 + k * beat * 2, 'kick', 0.21);
+        drum(c, out, t0 + beat * 3.5, 'kick', 0.16);
+        drum(c, out, t0 + beat, 'clap', 0.06); drum(c, out, t0 + beat * 3, 'clap', 0.06);
+        for (s = 0; s < 8; s++) bassNote(c, out, t0 + s * (bar / 8), pc.r - 12, 0.085, beat * 0.32);
+        tone(c, out, t0 + beat * 3.75, 0.12, midi(ch[1] + 24), 'square', 0.022, { a: 0.003, d: 0.1, s: 0.01 });
+
+      } else if (style === 'synth') {
+        ch.forEach(function (n) { tone(c, out, t0, bar * 0.98, midi(n), 'sawtooth', 0.028, { a: 0.15, d: bar * 0.6, s: 0.7 }); });
+        for (s = 0; s < 16; s++) tone(c, out, t0 + s * (bar / 16), 0.12, midi(ch[s % 4] + 24), 'triangle', 0.024, { a: 0.003, d: 0.1, s: 0.01 });
+        bassNote(c, out, t0, pc.r - 12, 0.11, bar * 0.95);
+        for (k = 0; k < 2; k++) drum(c, out, t0 + k * beat * 2, 'kick', 0.18);
+        drum(c, out, t0 + beat, 'snare', 0.04); drum(c, out, t0 + beat * 3, 'snare', 0.04);
+        for (s = 0; s < 8; s++) drum(c, out, t0 + s * (bar / 8), 'hat', 0.018);
+
+      } else if (style === 'news') {
+        for (s = 0; s < 4; s++) stab(c, out, t0 + s * beat + beat * 0.5, [ch[0], ch[2]], 0.05, 'triangle', 0.14);
+        for (q = 0; q < 4; q++) bassNote(c, out, t0 + q * beat, pc.r - 12, 0.13, beat * 0.42);
+        for (k = 0; k < 2; k++) drum(c, out, t0 + k * beat * 2, 'kick', 0.18);
+        for (s = 0; s < 8; s++) drum(c, out, t0 + s * (bar / 8), 'tick', 0.02);
+
       } else if (style === 'calm') {
-        ch.forEach(function (n, i) { piano(c, out, t0 + i * beat, n, 0.07, beat * 1.7); });
+        ch.forEach(function (n, ii) { piano(c, out, t0 + ii * beat, n, 0.07, beat * 1.7); });
         piano(c, out, t0 + beat * 2, ch[0] + 12, 0.032, bar * 0.95);
         padNote(c, out, t0, bar * 0.98, pc.r, 0.038);
         bassNote(c, out, t0, pc.r - 12, 0.06, bar * 0.95);
@@ -1238,33 +1731,45 @@
         for (s = 0; s < 8; s++) pluck(c, out, t0 + s * (bar / 8), ch[pat[s] % ch.length] + 12, 0.055, 0.5);
         for (s = 0; s < 8; s++) drum(c, out, t0 + s * (bar / 8), 'shaker', 0.022);
 
-      } else if (style === 'upbeat') {
-        for (q = 0; q < 4; q++) drum(c, out, t0 + q * beat, 'kick', 0.2);
-        for (q = 0; q < 4; q++) drum(c, out, t0 + q * beat + beat / 2, 'hat', 0.034);
-        drum(c, out, t0 + beat, 'clap', 0.06); drum(c, out, t0 + beat * 3, 'clap', 0.06);
-        for (s = 0; s < 8; s++) bassNote(c, out, t0 + s * (bar / 8), pc.r - 12, 0.09, beat * 0.42);
-        for (s = 0; s < 16; s++) tone(c, out, t0 + s * (bar / 16), 0.12, midi(ch[s % 4] + 24), 'square', 0.022, { a: 0.003, d: 0.1, s: 0.01 });
+      } else if (style === 'jazz') {
+        var walk = [pc.r - 12, ch[1] - 12, ch[2] - 12, ch[0] + 9 - 12];
+        for (q = 0; q < 4; q++) bassNote(c, out, t0 + q * beat, walk[q], 0.11, beat * 0.85);
+        stab(c, out, t0, ch, 0.045, 'triangle', 0.5);
+        stab(c, out, t0 + beat * 2.5, ch, 0.036, 'triangle', 0.5);
+        for (q = 0; q < 4; q++) drum(c, out, t0 + q * beat, 'ride', 0.026);
+        for (q = 0; q < 4; q++) drum(c, out, t0 + q * beat + beat * 0.66, 'ride', 0.02);
+        drum(c, out, t0 + beat, 'snare', 0.022); drum(c, out, t0 + beat * 3, 'snare', 0.022);
+
+      } else if (style === 'bossa') {
+        var bpat = [0.5, 1.5, 2.5, 3.5];
+        bpat.forEach(function (bt, ii) {
+          pluck(c, out, t0 + beat * bt, ch[(ii + 1) % 4] + 12, 0.05, 0.45);
+          pluck(c, out, t0 + beat * bt + 0.08, ch[(ii + 2) % 4] + 12, 0.032, 0.4);
+        });
+        bassNote(c, out, t0, pc.r - 12, 0.1, beat * 1.7);
+        bassNote(c, out, t0 + beat * 2, pc.r - 12, 0.08, beat * 1.4);
+        bassNote(c, out, t0 + beat * 3.5, ch[2] - 12, 0.06, beat * 0.4);
+        for (s = 0; s < 8; s++) drum(c, out, t0 + s * (bar / 8), 'shaker', 0.016);
+        drum(c, out, t0 + beat, 'snare', 0.014); drum(c, out, t0 + beat * 3, 'snare', 0.014);
+
+      } else if (style === 'ambient') {
+        ch.forEach(function (n) { padNote(c, out, t0, bar * 1.03, n, 0.05); });
+        bassNote(c, out, t0, pc.r - 24, 0.11, bar * 1.03);
+        piano(c, out, t0 + beat * 2, ch[0] + 24, 0.04, 2.2);
+        if (b % 4 === 0) swell(c, out, t0, bar * 4, 0.045);
+
+      } else if (style === 'guitar') {
+        bassNote(c, out, t0, pc.r - 12, 0.1, beat * 1.8);
+        bassNote(c, out, t0 + beat * 2, pc.r - 12, 0.085, beat * 1.6);
+        var gpat = [1, 2, 3, 2, 1, 2, 3, 2];
+        for (s = 0; s < 8; s++) pluck(c, out, t0 + s * (bar / 8), ch[gpat[s] % ch.length] + 12, 0.05, 0.55);
+        for (s = 0; s < 8; s++) drum(c, out, t0 + s * (bar / 8), 'shaker', 0.014);
 
       } else if (style === 'cinematic') {
         ch.forEach(function (n) { padNote(c, out, t0, bar * 1.02, n, 0.045); });
         bassNote(c, out, t0, pc.r - 24, 0.12, bar * 1.02);
         piano(c, out, t0 + beat * 2, ch[0] + 24, 0.045, 1.5);
         if (b % 2 === 0) swell(c, out, t0, bar * 2, 0.05);
-
-      } else if (style === 'jazz') {
-        var walk = [pc.r - 12, ch[1] - 12, ch[2] - 12, ch[0] + 9 - 12];
-        for (q = 0; q < 4; q++) bassNote(c, out, t0 + q * beat, walk[q], 0.11, beat * 0.85);
-        stab(c, out, t0, ch, 0.045);
-        stab(c, out, t0 + beat * 2.5, ch, 0.036);
-        for (q = 0; q < 4; q++) drum(c, out, t0 + q * beat, 'ride', 0.026);
-        for (q = 0; q < 4; q++) drum(c, out, t0 + q * beat + beat * 0.66, 'ride', 0.02);
-        drum(c, out, t0 + beat, 'snare', 0.022); drum(c, out, t0 + beat * 3, 'snare', 0.022);
-
-      } else if (style === 'news') {
-        for (s = 0; s < 4; s++) stab(c, out, t0 + s * beat + beat * 0.5, [ch[0], ch[2]], 0.05);
-        for (q = 0; q < 4; q++) bassNote(c, out, t0 + q * beat, pc.r - 12, 0.13, beat * 0.42);
-        for (k = 0; k < 2; k++) drum(c, out, t0 + k * beat * 2, 'kick', 0.18);
-        for (s = 0; s < 8; s++) drum(c, out, t0 + s * (bar / 8), 'tick', 0.02);
       }
     }
   }
@@ -1405,34 +1910,76 @@
     draw(drawingTime);
     updateTime(drawingTime);
   });
-  $('#bgmSel').addEventListener('change', function (e) {
-    var v = e.target.value;
-    if (v === 'user' && !state.userBuffer) {
-      toast('먼저 내 음악 파일을 올려 주세요. (MP3·WAV·M4A)', true);
-      e.target.value = state.audio.style;
-      return;
-    }
+  function bgmLabel(id) {
+    if (id === 'user') return state.userName ? '내 음악 · ' + state.userName : '내 음악 파일';
+    if (id === 'off') return '음악 없음';
+    return BGM_INFO[id] ? BGM_INFO[id].name : '음악 없음';
+  }
+  function syncBgmUI() {
+    var id = state.audio.style;
+    var sel = $('#bgmSel');
+    if (sel && sel.value !== id) sel.value = id;
+    $$('.bgm-card').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.bgm === id ? 'true' : 'false'); });
+    $$('.bgm-extra button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.bgm === id ? 'true' : 'false'); });
+    var ub = $('.bgm-extra [data-bgm="user"]');
+    if (ub) ub.disabled = !state.userBuffer;
+    var now = $('#bgmNow');
+    if (now) now.textContent = bgmLabel(id);
+    var drop = $('#musicDrop');
+    if (drop) drop.classList.toggle('has', !!state.userBuffer);
+  }
+  function applyBgm(v) {
+    if (v === 'user' && !state.userBuffer) { toast('먼저 내 음악 파일을 첨부해 주세요. (MP3·WAV·M4A·AAC)', true); return; }
+    if (v !== 'user' && v !== 'off' && !BGM_INFO[v]) return;
     state.audio.style = v;
     AE.bgm = null; AE.bgmKey = '';
-    try { localStorage.setItem('sp_bgm', v); } catch (err) { }
+    try { localStorage.setItem('sp_bgm', v); } catch (e) { }
+    syncBgmUI();
     updateMetaLine();
     if (!playing) ensureBgm(timelineTotal()).then(function () { draw(drawingTime); });
+  }
+  $('#bgmSel').addEventListener('change', function (e) {
+    var v = e.target.value;
+    applyBgm(v);
+    if (state.audio.style !== v) e.target.value = state.audio.style;
+  });
+  $('#bgmGrid').addEventListener('click', function (e) {
+    var b = e.target.closest('.bgm-card');
+    if (b) applyBgm(b.dataset.bgm);
+  });
+  var bgmExtra = $('.bgm-extra');
+  if (bgmExtra) bgmExtra.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-bgm]');
+    if (b) applyBgm(b.dataset.bgm);
   });
   $('#vol').addEventListener('input', function (e) { setVolume(Number(e.target.value) / 100); });
 
   function updateMetaLine() {
     var total = timelineTotal();
-    var bgmName = state.audio.style === 'user'
-      ? ('내 음악' + (state.userName ? ' · ' + state.userName : ''))
-      : (BGM_INFO[state.audio.style] ? BGM_INFO[state.audio.style].name : '음악 없음');
+    var bgmName = bgmLabel(state.audio.style);
     var vName = VOICES[state.voice] ? VOICES[state.voice].name : state.voice;
     $('#metaLine').innerHTML =
       '<span class="tag">장면 ' + state.scenes.length + '</span>' +
       '<span class="tag">' + fmtTime(total) + '</span>' +
       '<span class="tag">사진 ' + state.photos.length + '장</span>' +
       '<span class="tag">음악 ' + escapeHtml(bgmName) + '</span>' +
-      '<span class="tag">목소리 ' + escapeHtml(vName) + ' · ' + state.speed.toFixed(1) + 'x' + (state.ttsOn ? '' : ' (미생성)') + '</span>';
+      '<span class="tag">목소리 ' + escapeHtml(vName) + ' · ' + state.speed.toFixed(1) + 'x' + (state.ttsOn ? '' : ' (미생성)') + '</span>' +
+      (state.platform === 'shop' ? '<span class="tag">쇼핑</span>' : '') +
+      (state.platform === 'family' ? '<span class="tag">가족 추억</span>' : '');
     $('#resTxt').textContent = '1080×1920 · ' + fmtTime(total);
+  }
+
+  function updateShopPreview() {
+    var el = $('#sbPreview');
+    if (!el) return;
+    var s = state.shop;
+    var parts = [];
+    if (s.name) parts.push(escapeHtml(s.name));
+    if (s.price) parts.push(escapeHtml(s.price));
+    if (s.deal) parts.push(escapeHtml(s.deal));
+    el.innerHTML = parts.length
+      ? parts.join(' · ') + '<br><span style="color:#a37a3a">상단 배지 ' + (s.topOn ? '켜짐' : '꺼짐') + ' · 하단 리본 ' + (s.bottomOn ? '켜짐' : '꺼짐') + '</span>'
+      : '상품명과 가격을 넣으면 영상 위에 그대로 표시됩니다.';
   }
 
   /* ---------------- recording ---------------- */
@@ -1578,7 +2125,11 @@
     state.photos = []; state.scenes = []; state.voices = []; state.ttsOn = false;
     state.title = ''; state.body = ''; state.lastBlob = null;
     state.keyword = ''; state.photoOnly = false; state.sceneKey = '';
+    state.shop = { name: '', price: '', deal: '', points: '', review: '', brand: '', topOn: true, bottomOn: true };
+    state.family = { title: '', place: '', date: '', note: '' };
     if ($('#keywordInput')) $('#keywordInput').value = '';
+    ['#productName', '#productPrice', '#productDeal', '#productPoints', '#productBrand', '#shopReview', '#shopUrl', '#familyTitle', '#familyPlace', '#familyDate', '#familyNote'].forEach(function (sel) { var el = $(sel); if (el) el.value = ''; });
+    ['#badgeTop', '#badgeBottom'].forEach(function (sel) { var el = $(sel); if (el) el.checked = true; });
     setPlatform('blog');
     $('#titleInput').value = ''; $('#bodyInput').value = '';
     $('#result').classList.remove('show');
@@ -1796,32 +2347,29 @@
           $('#bgmSel').value = 'user';
           $('#musicName').textContent = file.name + ' · ' + fmtTime(buf.duration);
           $('#musicClear').classList.remove('hidden');
+          syncBgmUI();
           try { localStorage.setItem('sp_bgm', 'user'); } catch (e) { }
           updateMetaLine();
           toast('내 음악을 배경음으로 넣었습니다. 영상 길이에 맞춰 반복됩니다.');
           ensureBgm(timelineTotal()).then(function () { if (state.step === 3) draw(drawingTime); });
         }, function () {
-          $('#musicName').textContent = 'MP3 · WAV · M4A';
+          $('#musicName').textContent = 'MP3 · WAV · M4A · AAC · 영상 길이에 맞춰 반복됩니다';
           toast('이 음악 파일은 브라우저에서 읽지 못했습니다. MP3·WAV·M4A로 다시 시도해 주세요.', true);
         });
       } catch (e) {
-        $('#musicName').textContent = 'MP3 · WAV · M4A';
+        $('#musicName').textContent = 'MP3 · WAV · M4A · AAC · 영상 길이에 맞춰 반복됩니다';
         toast('음악 파일을 읽지 못했습니다.', true);
       }
     };
-    fr.onerror = function () { $('#musicName').textContent = 'MP3 · WAV · M4A'; toast('파일을 읽지 못했습니다.', true); };
+    fr.onerror = function () { $('#musicName').textContent = 'MP3 · WAV · M4A · AAC · 영상 길이에 맞춰 반복됩니다'; toast('파일을 읽지 못했습니다.', true); };
     fr.readAsArrayBuffer(file);
   }
   function clearMusic() {
     state.userBuffer = null; state.userName = '';
-    $('#musicName').textContent = 'MP3 · WAV · M4A';
+    $('#musicName').textContent = 'MP3 · WAV · M4A · AAC · 영상 길이에 맞춰 반복됩니다';
     $('#musicClear').classList.add('hidden');
-    if (state.audio.style === 'user') {
-      state.audio.style = 'bright';
-      $('#bgmSel').value = 'bright';
-      AE.bgm = null; AE.bgmKey = '';
-      ensureBgm(timelineTotal());
-    }
+    if (state.audio.style === 'user') applyBgm('bright');
+    syncBgmUI();
     updateMetaLine();
     toast('내 음악을 뺐습니다.');
   }
@@ -1831,12 +2379,57 @@
     state.title = $('#titleInput').value;
     state.body = $('#bodyInput').value;
     if ($('#keywordInput')) state.keyword = $('#keywordInput').value;
+    if ($('#productName')) {
+      state.shop.name = $('#productName').value;
+      state.shop.price = $('#productPrice').value;
+      state.shop.deal = $('#productDeal').value;
+      state.shop.points = $('#productPoints').value;
+      state.shop.review = $('#shopReview').value;
+      state.shop.brand = $('#productBrand').value;
+    }
+    if ($('#familyTitle')) {
+      state.family.title = $('#familyTitle').value;
+      state.family.place = $('#familyPlace').value;
+      state.family.date = $('#familyDate').value;
+      state.family.note = $('#familyNote').value;
+    }
   }
   function sourceKey() {
+    if (sceneSource() === 'shop') {
+      return 'shop|' + state.shop.name + '|' + state.shop.price + '|' + state.shop.deal + '|' + state.shop.points + '|' + state.shop.review.length;
+    }
+    if (sceneSource() === 'family') {
+      return 'family|' + state.family.title + '|' + state.family.place + '|' + state.family.date + '|' + state.family.note;
+    }
     return sceneSource() + '|' + (state.keyword || '').slice(0, 40);
   }
   function enterStep2(fromKeyword) {
     collectInputs();
+    if (state.platform === 'family') {
+      if (!state.photos.length && !(state.family.title || '').trim() && !(state.family.note || '').trim()) {
+        toast('가족 사진을 올리거나 제목·메모를 먼저 넣어 주세요.', true);
+        try { $('#familyTitle').focus(); } catch (e) { }
+        return;
+      }
+      if (!state.photos.length) ensureKeywordPhotos(state.family.title || '우리 가족');
+      if (!state.scenes.length || fromKeyword || (state.sceneKey && state.sceneKey !== sourceKey())) rebuildScenes();
+      else renderScenes();
+      goStep(2);
+      return;
+    }
+    if (state.platform === 'shop') {
+      if (!state.shop.name.trim()) {
+        toast('상품명을 먼저 넣어 주세요. 예) 접이식 무선 선풍기', true);
+        try { $('#productName').focus(); } catch (e) { }
+        return;
+      }
+      prefillShopFromReview();
+      if (!state.photos.length) ensureKeywordPhotos(state.shop.name);
+      if (!state.scenes.length || fromKeyword || (state.sceneKey && state.sceneKey !== sourceKey())) rebuildScenes();
+      else renderScenes();
+      goStep(2);
+      return;
+    }
     var kw = (state.keyword || '').trim();
     var hasText = !!(state.body.trim() || state.title.trim());
     if (state.platform === 'keyword' && !kw && !hasText && !state.photos.length) {
@@ -1894,6 +2487,39 @@
     state.keyword = e.target.value;
     state.photoOnly = false;
     scheduleCompare();
+  });
+  ['#productName', '#productPrice', '#productDeal', '#productPoints', '#productBrand', '#shopReview'].forEach(function (sel) {
+    var el = $(sel);
+    if (!el) return;
+    el.addEventListener('input', function () {
+      collectInputs();
+      updateShopPreview();
+      scheduleCompare();
+    });
+  });
+  ['#familyTitle', '#familyPlace', '#familyDate', '#familyNote'].forEach(function (sel) {
+    var el = $(sel);
+    if (!el) return;
+    el.addEventListener('input', function () {
+      collectInputs();
+      scheduleCompare();
+    });
+  });
+  $('#familyGo').addEventListener('click', function () { enterStep2(true); });
+  $('#shopGo').addEventListener('click', function () { enterStep2(true); });
+  $('#shopExtract').addEventListener('click', extractShopUrl);
+  $('#shopUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); extractShopUrl(); } });
+  $('#reviewSearch').addEventListener('click', importBlogReviews);
+  $('#reviewAnalyze').addEventListener('click', function () { runReviewAnalysis(false); });
+  ['#badgeTop', '#badgeBottom'].forEach(function (sel) {
+    var el = $(sel);
+    if (!el) return;
+    el.addEventListener('change', function (e) {
+      if (sel === '#badgeTop') state.shop.topOn = e.target.checked;
+      else state.shop.bottomOn = e.target.checked;
+      updateShopPreview();
+      if (state.step === 3) draw(drawingTime);
+    });
   });
   $('#titleInput').addEventListener('input', function (e) {
     state.title = e.target.value;
@@ -2096,6 +2722,7 @@
     } catch (e) { }
     try { setVoice(state.voice); } catch (e) { }
     try { setSpeed(state.speed, true); } catch (e) { }
+    try { syncBgmUI(); } catch (e) { }
     renderPhotos();
     updateBodyCount();
     drawEmpty();

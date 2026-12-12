@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141826">
-<title>쇼츠픽 SHORTS PICK | 사진·키워드만으로 9:16 쇼츠 만들기 (무료)</title>
-<meta name="description" content="사진만 올리거나 키워드 한 줄만 넣어도 장면별 자막·대본이 자동으로 나옵니다. 배경 음악 8종, 목소리 6종과 속도 조절까지 붙은 9:16 세로 쇼츠를 회원가입 없이 브라우저에서 무료로 만드세요. 영상은 내 폰에만 저장됩니다.">
+<title>쇼츠픽 SHORTS PICK | 사진·키워드·쇼핑·가족으로 9:16 쇼츠 만들기 (무료)</title>
+<meta name="description" content="사진만 올리거나 키워드 한 줄만 넣어도 장면별 자막·대본이 자동으로 나옵니다. 쿠팡·네이버쇼핑 상품 후기로 쇼핑 쇼츠를, 가족 사진으로 추억 영상을 만들 수 있습니다. 배경 음악 16종, 목소리 6종과 속도 조절까지 붙은 9:16 세로 쇼츠를 회원가입 없이 브라우저에서 무료로 만드세요. 영상은 내 폰에만 저장됩니다.">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://everylab.kr/shorts/">
 <meta name="google-adsense-account" content="ca-pub-4573835949367886">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="쇼츠픽 SHORTS PICK">
 <meta property="og:title" content="쇼츠픽 — 글과 사진으로 9:16 쇼츠 만들기">
-<meta property="og:description" content="사진만, 키워드 한 줄만으로 대본·자막이 자동으로. 배경 음악 8종과 목소리 6종·속도 조절까지 붙은 세로 쇼츠가 바로 나옵니다. 무료, 회원가입 없음.">
+<meta property="og:description" content="사진만, 키워드 한 줄, 상품 후기, 가족 사진으로 대본·자막이 자동으로. 배경 음악 16종과 목소리 6종·속도 조절, 쇼핑 배지까지 붙은 세로 쇼츠가 바로 나옵니다. 무료, 회원가입 없음.">
 <meta property="og:url" content="https://everylab.kr/shorts/">
 <meta property="og:image" content="https://everylab.kr/shorts/og.png">
 <meta property="og:locale" content="ko_KR">
@@ -230,6 +230,24 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#8f79ff;box-sh
 .kw-quick button{min-height:44px;padding:0 12px;border-radius:10px;border:1px dashed #d7dceb;background:#fff;font-size:12.5px;font-weight:700;color:#4a5266;cursor:pointer}
 .kw-quick button:hover{border-color:#a08eff;background:#faf8ff}
 
+/* shopping */
+.shop-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.shop-row label{display:block;font-size:13px;font-weight:800;color:#3b4256;margin-bottom:6px}
+.shop-url{margin-bottom:14px}
+.shop-analysis{margin-top:10px;border:1px solid #e3ddff;background:#faf8ff;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#4a5266}
+.shop-analysis b{font-size:12.5px;color:#3b2a7a;font-weight:850}
+.shop-analysis ol{margin:6px 0 4px 18px;padding:0}
+.shop-analysis li{margin:3px 0;line-height:1.45}
+.shop-analysis .meta{margin-top:4px;color:#6d648f;font-weight:700}
+.shop-analysis .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.shop-badges{margin-top:12px;border:1px solid #ffdfb8;background:#fffaf0;border-radius:14px;padding:12px}
+.sb-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.sb-head b{font-size:13px;font-weight:850;color:#7a4a00}
+.sb-head span{font-size:11px;color:#a37a3a;font-weight:600}
+.shop-check{display:flex;align-items:center;gap:9px;min-height:44px;font-size:13px;font-weight:700;color:#4a5266;cursor:pointer}
+.shop-check input{width:20px;height:20px;accent-color:#ff3d6e;flex:0 0 auto}
+.sb-preview{font-size:11.5px;color:#8a6a3a;line-height:1.55;border-top:1px solid #ffe9cc;padding-top:8px;margin-top:2px;word-break:break-all}
+
 /* voices */
 .voices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .voice{position:relative;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 50px 10px 12px;min-height:72px;cursor:pointer}
@@ -249,6 +267,30 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#8f79ff;box-sh
 .music-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .music-name{font-size:12px;color:#3b4256;font-weight:700;word-break:break-all}
 .music-note{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+
+/* bgm 16 grid */
+.bgm-block{margin-top:14px;border-top:1px solid var(--line2);padding-top:12px}
+.bgm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.bgm-head label{font-size:12.5px;font-weight:850;color:#3b4256}
+.bgm-head span{font-size:11px;color:var(--muted);font-weight:600}
+.bgm-now{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:11px;border:1px solid #ffd3df;background:var(--brand-soft);color:#b4164a;font-size:13px;font-weight:850}
+.bgm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.bgm-card{position:relative;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:8px 8px 7px;min-height:66px;cursor:pointer;transition:.12s}
+.bgm-card:hover{border-color:#c9cff0;background:#fafbff}
+.bgm-card b{display:block;font-size:12px;font-weight:850;line-height:1.25;letter-spacing:-.02em;padding-right:14px}
+.bgm-card small{display:block;font-size:10px;color:#8b93a7;margin-top:3px;font-weight:700}
+.bgm-card .bno{position:absolute;right:6px;top:5px;font-size:9px;color:#c3c9d6;font-weight:900;letter-spacing:.02em}
+.bgm-card[aria-pressed="true"]{border-color:#ffb3c6;background:linear-gradient(180deg,#fff7f9,#fff);box-shadow:0 0 0 3px rgba(255,61,110,.08)}
+.bgm-card[aria-pressed="true"] b{color:#b4164a}
+.bgm-extra{display:flex;gap:6px;margin-top:6px}
+.bgm-extra button{flex:1;min-height:44px;border-radius:10px;border:1px dashed #d7dceb;background:#fff;font-size:12.5px;font-weight:800;color:#4a5266;cursor:pointer}
+.bgm-extra button[aria-pressed="true"]{border-style:solid;border-color:#ffb3c6;background:#fff7f9;color:#b4164a}
+.bgm-extra button:disabled{opacity:.5;cursor:not-allowed}
+.music-drop{margin-top:12px;border:2px dashed #d7dceb;border-radius:14px;background:#fbfcff;padding:12px;text-align:center}
+.music-drop.has{border-color:#ffc9d8;background:#fff7f9}
+.music-drop .btn{width:100%}
+.music-drop .music-name{display:block;margin-top:7px;font-size:12px;color:var(--sub);font-weight:600}
+.music-drop #musicClear{margin-top:8px}
 .speed-inline{display:flex;align-items:center;gap:8px;margin-top:12px;border-top:1px solid var(--line2);padding-top:10px}
 .speed-inline label{font-size:12px;font-weight:800;color:#4a5266;white-space:nowrap}
 .speed-inline input[type=range]{flex:1;accent-color:#7a4dff;height:44px;min-width:0}
@@ -369,9 +411,12 @@ footer a{color:#4a5266;font-weight:600}
   .cmp-row{grid-template-columns:56px 1fr}
   .chips{display:grid;grid-template-columns:1fr 1fr}
   .chip{justify-content:flex-start;padding:0 10px}
-  .chip[data-platform="keyword"]{grid-column:1 / -1}
   .scene textarea.narr{font-size:16px}
   .scene .narr-label span{display:none}
+  .bgm-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .bgm-card{min-height:64px;padding:10px}
+  .bgm-card b{font-size:13px}
+  .shop-row{grid-template-columns:1fr}
   .photo-grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
   .stage{max-width:300px;padding:8px}
   .rec-overlay{inset:8px}
@@ -414,13 +459,15 @@ footer a{color:#4a5266;font-weight:600}
   <section class="hero">
     <span class="kicker">글·사진·키워드 → 9:16 쇼츠 · 무료</span>
     <h1>글·사진·키워드 하나로<br><span class="grad">1분 만에 세로 쇼츠</span></h1>
-    <p>글을 붙여넣거나, <b>사진만</b> 고르거나, <b>키워드 한 줄</b>만 넣으면 대본·자막·음악이 붙은 1080×1920 세로 영상이 바로 만들어집니다. 회원가입도, 서버 업로드도 없습니다.</p>
+    <p>글을 붙여넣거나, <b>사진만</b> 고르거나, <b>키워드 한 줄</b>만 넣으면 대본·자막·음악이 붙은 1080×1920 세로 영상이 바로 만들어집니다. <b>쇼핑 쇼츠</b>는 상품 후기로 가격 배지까지, <b>가족 추억</b>은 사진과 한 줄 메모로 따뜻한 영상을 만듭니다. 회원가입도, 서버 업로드도 없습니다.</p>
     <div class="mini">
       <span>✓ 사진만으로 대본 자동</span>
       <span>✓ 키워드 한 줄로 대본 자동</span>
       <span>✓ 자동 대본 3가지 스타일</span>
-      <span>✓ 배경 음악 8종 + 내 MP3</span>
+      <span>✓ 배경 음악 16종 + 내 음악 첨부</span>
       <span>✓ 목소리 6종 · 속도 0.8~1.4배</span>
+      <span>✓ 쇼핑 쇼츠 · 상품 후기</span>
+      <span>✓ 가족 추억 · 따뜻한 피아노</span>
       <span>✓ MP4·WebM 저장</span>
     </div>
   </section>
@@ -437,7 +484,7 @@ footer a{color:#4a5266;font-weight:600}
       <span class="step-no">1</span>
       <div>
         <h2>무엇으로 만들까요?</h2>
-        <p>글 주소·본문·키워드·사진 중 <b>있는 것만</b> 넣으면 됩니다. 사진만 있어도, 키워드 한 줄만 있어도 대본이 자동으로 나옵니다.</p>
+        <p>글 주소·본문·키워드·상품·가족 사진 중 <b>있는 것만</b> 넣으면 됩니다. 사진만 있어도, 키워드 한 줄만 있어도 대본이 자동으로 나옵니다.</p>
       </div>
     </div>
 
@@ -447,6 +494,8 @@ footer a{color:#4a5266;font-weight:600}
       <button class="chip" type="button" data-platform="insta" aria-pressed="false"><span class="dot"></span><span class="ico" aria-hidden="true">◎</span>인스타그램</button>
       <button class="chip" type="button" data-platform="text" aria-pressed="false"><span class="dot"></span><span class="ico" aria-hidden="true">✎</span>직접 붙여넣기</button>
       <button class="chip" type="button" data-platform="keyword" aria-pressed="false"><span class="dot"></span><span class="ico" aria-hidden="true">✦</span>키워드만</button>
+      <button class="chip" type="button" data-platform="shop" aria-pressed="false"><span class="dot"></span><span class="ico" aria-hidden="true">🛍</span>쇼핑 쇼츠</button>
+      <button class="chip" type="button" data-platform="family" aria-pressed="false"><span class="dot"></span><span class="ico" aria-hidden="true">👨‍👩‍👧‍👦</span>가족 추억</button>
     </div>
 
     <div class="field" id="urlField">
@@ -475,17 +524,89 @@ footer a{color:#4a5266;font-weight:600}
       <div class="hint" style="margin-top:6px">키워드로 만든 초안입니다. 실제 가격·영업시간·조건은 확인해서 고쳐 주세요. 사진이 없으면 임시 배경으로 먼저 보여 드립니다.</div>
     </div>
 
-    <div class="field">
+    <div class="field hidden" id="shopField">
+      <div class="shop-url">
+        <label for="shopUrl">상품 URL <span class="hint" style="font-weight:500">(쿠팡 · 네이버쇼핑 · 스마트스토어)</span></label>
+        <div class="input-row">
+          <div class="grow"><input type="url" id="shopUrl" inputmode="url" autocomplete="off" placeholder="https://www.coupang.com/vp/products/...  ·  https://smartstore.naver.com/..."></div>
+          <button class="btn btn-soft" type="button" id="shopExtract">가져오기</button>
+        </div>
+        <div class="ext-status" id="shopStatus" role="status" aria-live="polite"></div>
+        <div class="hint" style="margin-top:6px">쿠팡·네이버쇼핑은 자동 읽기가 막히는 경우가 많습니다. 그때는 상품 페이지의 특징·후기를 복사해 아래에 붙여넣고 사진을 올리면 똑같이 만들 수 있습니다.</div>
+      </div>
+
+      <label for="productName">상품명 <span class="hint" style="font-weight:500">(첫 장면과 배지에 나옵니다)</span></label>
+      <input type="text" id="productName" maxlength="60" autocomplete="off" placeholder="예) 접이식 무선 선풍기">
+      <div class="shop-row">
+        <div>
+          <label for="productPrice">가격</label>
+          <input type="text" id="productPrice" maxlength="20" inputmode="numeric" placeholder="예) 29,900원">
+        </div>
+        <div>
+          <label for="productDeal">할인·혜택</label>
+          <input type="text" id="productDeal" maxlength="30" placeholder="예) 오늘만 20% · 무료배송">
+        </div>
+      </div>
+      <div class="field">
+        <label for="shopReview">상품 특징·후기 텍스트 <span class="hint" style="font-weight:500">(붙여넣으면 장점을 뽑아 드립니다 · 비워도 됩니다)</span></label>
+        <textarea id="shopReview" maxlength="4000" placeholder="상품 페이지의 특징, 후기, 배송·가격 정보를 그대로 붙여넣으세요.&#10;예) 생각보다 가볍고 소음이 적어요. 3단으로 접혀서 수납이 편합니다. 배송은 이틀 걸렸고 무료배송이었어요."></textarea>
+        <div class="row-actions" style="margin-top:8px">
+          <button class="btn btn-sm btn-ghost" type="button" id="reviewSearch">🔍 블로그 후기 가져오기</button>
+          <button class="btn btn-sm btn-ghost" type="button" id="reviewAnalyze">✦ 후기에서 장점 뽑기</button>
+          <span class="hint" id="reviewHint">후기에 있는 문장만 골라 씁니다. 없는 내용은 만들지 않습니다.</span>
+        </div>
+        <div class="shop-analysis hidden" id="shopAnalysis"></div>
+      </div>
+      <div class="field">
+        <label for="productPoints">핵심 장점 <span class="hint" style="font-weight:500">(한 줄에 하나, 최대 3개 · 비워도 됩니다)</span></label>
+        <textarea id="productPoints" maxlength="180" placeholder="예) 무게 380g으로 가볍습니다&#10;3단으로 접혀 가방에 들어갑니다&#10;물세척이 됩니다"></textarea>
+      </div>
+      <div class="field">
+        <label for="productBrand">배지 이름 <span class="hint" style="font-weight:500">(선택 · 브랜드·스토어명)</span></label>
+        <input type="text" id="productBrand" maxlength="20" placeholder="예) 브랜드명 또는 스토어명">
+      </div>
+      <div class="hint" style="margin-top:6px">적은 내용만 그대로 자막·배지에 나옵니다. 없는 효능·최저가 문구는 넣지 마세요. 상품 사진은 3장 이상이면 가장 좋습니다.</div>
+      <div class="row-actions" style="margin-top:12px">
+        <button class="btn btn-soft btn-sm" type="button" id="shopGo">🛍 쇼핑 대본 만들기</button>
+        <span class="hint">후킹 → 장점 → 가격·혜택 → 구매 안내 순서로 만듭니다.</span>
+      </div>
+    </div>
+
+    <div class="field hidden" id="familyField">
+      <label for="familyTitle">제목·기념 문구 <span class="hint" style="font-weight:500">(첫 장면에 나옵니다)</span></label>
+      <input type="text" id="familyTitle" maxlength="60" autocomplete="off" placeholder="예) 채니 생일, 우리 가족">
+      <div class="shop-row">
+        <div>
+          <label for="familyPlace">장소 <span class="hint" style="font-weight:500">(선택)</span></label>
+          <input type="text" id="familyPlace" maxlength="30" placeholder="예) 성수동 브런치">
+        </div>
+        <div>
+          <label for="familyDate">날짜 <span class="hint" style="font-weight:500">(선택)</span></label>
+          <input type="text" id="familyDate" maxlength="20" placeholder="예) 2026.12.12">
+        </div>
+      </div>
+      <div class="field">
+        <label for="familyNote">한 줄 메모 <span class="hint" style="font-weight:500">(마지막 인사로 나옵니다 · 선택)</span></label>
+        <textarea id="familyNote" maxlength="120" placeholder="예) 올해도 함께해서 고마웠어"></textarea>
+      </div>
+      <div class="hint" style="margin-top:6px">가족 여행·생일·일상 사진을 4장 이상 올리면 가장 좋습니다. 잔잔한 피아노를 기본 음악으로 골라 드립니다.</div>
+      <div class="row-actions" style="margin-top:12px">
+        <button class="btn btn-soft btn-sm" type="button" id="familyGo">👨‍👩‍👧‍👦 가족 추억 대본 만들기</button>
+        <span class="hint">오프닝 → 사진별 추억 자막 → 따뜻한 마무리로 만듭니다.</span>
+      </div>
+    </div>
+
+    <div class="field" id="titleField">
       <label for="titleInput">제목 <span class="hint" style="font-weight:500">(첫 장면에 크게 나옵니다 · 비워도 됩니다)</span></label>
       <input type="text" id="titleInput" maxlength="80" placeholder="예) 제주 2박 3일, 서쪽 코스로 다녀왔습니다">
     </div>
 
-    <div class="field">
+    <div class="field" id="bodyField">
       <label for="bodyInput">본문 <span class="count" id="bodyCount">0자</span></label>
       <textarea id="bodyInput" placeholder="블로그·카페·인스타 글 본문을 그대로 붙여넣으세요. 사진 설명이나 위치 정보도 괜찮습니다. 길수록 좋은 장면이 나옵니다."></textarea>
     </div>
 
-    <div class="examples">
+    <div class="examples" id="examplesRow">
       <span class="hint" style="align-self:center;margin-right:2px">처음이라면:</span>
       <button class="ex" type="button" data-demo="jeju"><b>예시 ①</b> 네이버 블로그 · 제주 2박 3일</button>
       <button class="ex" type="button" data-demo="cafe"><b>예시 ②</b> 인스타그램 · 동네 카페 후기</button>
@@ -506,7 +627,7 @@ footer a{color:#4a5266;font-weight:600}
       </div>
       <div class="photo-grid" id="photoGrid"></div>
       <div class="photo-tip"><span aria-hidden="true">💡</span><span><b>순서가 곧 영상 순서입니다.</b> ◀ ▶ 로 앞뒤를 바꾸고, ✕ 로 뺍니다. 세로 사진이 가장 잘 어울리고, 글에서 가져온 사진과 직접 올린 사진을 섞어도 됩니다. 사진은 기기 밖으로 나가지 않습니다.</span></div>
-      <div class="row-actions" style="margin-top:12px">
+      <div class="row-actions" style="margin-top:12px" id="photoOnlyRow">
         <button class="btn btn-soft btn-sm" type="button" id="photoOnlyBtn">📷 사진만으로 대본 자동 만들기</button>
         <span class="hint">글 없이 사진 장수에 맞춰 인트로→전개→마무리를 만듭니다.</span>
       </div>
@@ -632,34 +753,80 @@ footer a{color:#4a5266;font-weight:600}
       <div>
         <div class="ctrl-grid">
           <div>
-            <label for="bgmSel">배경 음악 (8종 직접 합성)</label>
-            <select id="bgmSel">
-              <option value="bright">① 밝은 브이로그 팝</option>
-              <option value="lofi">② 감성 로파이</option>
-              <option value="calm">③ 잔잔한 피아노</option>
-              <option value="acoustic">④ 어쿠스틱 기타</option>
-              <option value="upbeat">⑤ 경쾌한 리듬</option>
-              <option value="jazz">⑥ 차분한 재즈</option>
-              <option value="cinematic">⑦ 시네마틱</option>
-              <option value="news">⑧ 뉴스·정보 비트</option>
-              <option value="user">🎵 내 음악 파일</option>
-              <option value="off">음악 없음</option>
-            </select>
-          </div>
-          <div>
             <label for="ratioNote">화면 비율</label>
             <select id="ratioNote" disabled>
               <option>9:16 세로 · 1080×1920</option>
             </select>
           </div>
+          <div>
+            <label>지금 선택한 음악</label>
+            <div class="bgm-now" id="bgmNow">밝은 브이로그</div>
+          </div>
         </div>
-        <div class="music-row">
-          <button class="btn btn-sm btn-ghost" type="button" id="musicPickBtn">🎵 내 음악 파일 올리기</button>
-          <span class="music-name" id="musicName">MP3 · WAV · M4A</span>
+
+        <div class="shop-badges hidden" id="shopBadges">
+          <div class="sb-head"><b>🛍 쇼핑 배지</b><span>적은 내용만 나옵니다</span></div>
+          <label class="shop-check"><input type="checkbox" id="badgeTop" checked> 상단 상품 배지 (상품명·배지 이름)</label>
+          <label class="shop-check"><input type="checkbox" id="badgeBottom" checked> 하단 가격·혜택 리본 (가격·할인)</label>
+          <div class="sb-preview" id="sbPreview">상품명과 가격을 넣으면 영상 위에 그대로 표시됩니다.</div>
+        </div>
+
+        <div class="bgm-block">
+          <div class="bgm-head">
+            <label>배경 음악 16종</label>
+            <span>눌러서 바로 바꿔 들어 보세요</span>
+          </div>
+          <div class="bgm-grid" id="bgmGrid" role="radiogroup" aria-label="배경 음악 16종">
+            <button class="bgm-card" type="button" data-bgm="bright" aria-pressed="true" title="밝고 산뜻한 브이로그 팝"><span class="bno">01</span><b>밝은 브이로그</b><small>팝 · 104</small></button>
+            <button class="bgm-card" type="button" data-bgm="pop" aria-pressed="false" title="톡톡 튀는 팝 비트"><span class="bno">02</span><b>톡톡 팝비트</b><small>팝 · 118</small></button>
+            <button class="bgm-card" type="button" data-bgm="dance" aria-pressed="false" title="신나는 댄스 클럽 리듬"><span class="bno">03</span><b>신나는 댄스</b><small>EDM · 128</small></button>
+            <button class="bgm-card" type="button" data-bgm="funky" aria-pressed="false" title="리듬이 살아 있는 펑키 그루브"><span class="bno">04</span><b>펑키 그루브</b><small>펑키 · 108</small></button>
+            <button class="bgm-card" type="button" data-bgm="tropical" aria-pressed="false" title="가볍고 청량한 트로피컬 하우스"><span class="bno">05</span><b>트로피컬 하우스</b><small>하우스 · 120</small></button>
+            <button class="bgm-card" type="button" data-bgm="hook" aria-pressed="false" title="빠르게 끌어주는 숏폼 훅"><span class="bno">06</span><b>빠른 숏폼 훅</b><small>훅 · 140</small></button>
+            <button class="bgm-card" type="button" data-bgm="synth" aria-pressed="false" title="트렌디한 신스 사운드"><span class="bno">07</span><b>트렌디 신스</b><small>신스 · 112</small></button>
+            <button class="bgm-card" type="button" data-bgm="news" aria-pressed="false" title="정보 전달에 맞는 뉴스 비트"><span class="bno">08</span><b>뉴스·정보</b><small>비트 · 112</small></button>
+            <button class="bgm-card" type="button" data-bgm="calm" aria-pressed="false" title="잔잔하고 따뜻한 피아노"><span class="bno">09</span><b>잔잔한 피아노</b><small>피아노 · 72</small></button>
+            <button class="bgm-card" type="button" data-bgm="lofi" aria-pressed="false" title="감성적인 로파이 힙합"><span class="bno">10</span><b>감성 로파이</b><small>로파이 · 76</small></button>
+            <button class="bgm-card" type="button" data-bgm="acoustic" aria-pressed="false" title="새벽에 어울리는 어쿠스틱"><span class="bno">11</span><b>새벽 어쿠스틱</b><small>기타 · 88</small></button>
+            <button class="bgm-card" type="button" data-bgm="jazz" aria-pressed="false" title="차분한 재즈 카페 분위기"><span class="bno">12</span><b>차분한 재즈</b><small>재즈 · 92</small></button>
+            <button class="bgm-card" type="button" data-bgm="bossa" aria-pressed="false" title="부드러운 보사노바 리듬"><span class="bno">13</span><b>보사노바</b><small>보사 · 96</small></button>
+            <button class="bgm-card" type="button" data-bgm="ambient" aria-pressed="false" title="공간을 채우는 앰비언트"><span class="bno">14</span><b>앰비언트</b><small>앰비언트 · 60</small></button>
+            <button class="bgm-card" type="button" data-bgm="guitar" aria-pressed="false" title="따뜻한 어쿠스틱 기타 연주"><span class="bno">15</span><b>따뜻한 기타</b><small>기타 · 84</small></button>
+            <button class="bgm-card" type="button" data-bgm="cinematic" aria-pressed="false" title="웅장하고 감성적인 시네마틱"><span class="bno">16</span><b>시네마틱</b><small>시네 · 66</small></button>
+          </div>
+          <div class="bgm-extra">
+            <button type="button" data-bgm="user" aria-pressed="false">🎵 내 음악 파일</button>
+            <button type="button" data-bgm="off" aria-pressed="false">🔇 음악 없음</button>
+          </div>
+          <select id="bgmSel" class="sr" tabindex="-1" aria-hidden="true">
+            <option value="bright">밝은 브이로그</option>
+            <option value="pop">톡톡 팝비트</option>
+            <option value="dance">신나는 댄스</option>
+            <option value="funky">펑키 그루브</option>
+            <option value="tropical">트로피컬 하우스</option>
+            <option value="hook">빠른 숏폼 훅</option>
+            <option value="synth">트렌디 신스</option>
+            <option value="news">뉴스·정보</option>
+            <option value="calm">잔잔한 피아노</option>
+            <option value="lofi">감성 로파이</option>
+            <option value="acoustic">새벽 어쿠스틱</option>
+            <option value="jazz">차분한 재즈</option>
+            <option value="bossa">보사노바</option>
+            <option value="ambient">앰비언트</option>
+            <option value="guitar">따뜻한 기타</option>
+            <option value="cinematic">시네마틱</option>
+            <option value="user">내 음악 파일</option>
+            <option value="off">음악 없음</option>
+          </select>
+        </div>
+
+        <div class="music-drop" id="musicDrop">
+          <button class="btn btn-soft btn-block" type="button" id="musicPickBtn">🎵 내 음악 파일 첨부하기</button>
           <input type="file" id="musicInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" class="sr">
-          <button class="btn btn-sm btn-ghost hidden" type="button" id="musicClear">빼기</button>
+          <span class="music-name" id="musicName">MP3 · WAV · M4A · AAC · 영상 길이에 맞춰 반복됩니다</span>
+          <button class="btn btn-sm btn-ghost hidden" type="button" id="musicClear">첨부한 음악 빼기</button>
         </div>
-        <div class="music-note">직접 가진 음원만 올려 주세요. 유튜브 등에서 받은 음악의 저작권은 올린 사람에게 있고, 영상 길이에 맞춰 반복 재생됩니다.</div>
+        <div class="music-note">직접 가진 음원만 올려 주세요. 유튜브 등에서 받은 음악의 저작권은 올린 사람에게 있고, 영상 길이에 맞춰 반복 재생됩니다. 올린 파일은 서버로 가지 않습니다.</div>
         <div class="speed-inline">
           <label for="speedRange3">목소리 속도</label>
           <input type="range" id="speedRange3" min="0.8" max="1.4" step="0.1" value="1" aria-label="목소리 속도">
@@ -717,7 +884,7 @@ footer a{color:#4a5266;font-weight:600}
       <div class="info-card">
         <span class="no">STEP 01</span>
         <h3>글은 붙이고, 사진은 직접</h3>
-        <p>블로그·카페·인스타 주소는 자동으로 읽어 옵니다. 로그인이 걸린 글은 본문만 복사해 붙이고, 사진은 갤러리에서 4~10장 골라 넣으세요. 사진만 있어도 장수에 맞춰 대본이 자동으로 만들어집니다.</p>
+        <p>블로그·카페·인스타 주소는 자동으로 읽어 옵니다. 쇼핑은 상품 URL·후기 텍스트, 가족 영상은 사진과 한 줄 메모로 시작합니다. 로그인이 걸린 글은 본문만 복사해 붙이고, 사진은 갤러리에서 4~10장 골라 넣으세요. 사진만 있어도 장수에 맞춰 대본이 자동으로 만들어집니다.</p>
       </div>
       <div class="info-card">
         <span class="no">STEP 02</span>
@@ -727,7 +894,7 @@ footer a{color:#4a5266;font-weight:600}
       <div class="info-card">
         <span class="no">STEP 03</span>
         <h3>9:16 영상으로 저장</h3>
-        <p>굵은 자막, 천천히 움직이는 사진, 위쪽 진행 막대, 직접 만든 배경 음악 8종과 고른 목소리까지 붙여 1080×1920 영상으로 저장합니다. 목소리 속도도 영상에 그대로 반영됩니다.</p>
+        <p>굵은 자막, 천천히 움직이는 사진, 위쪽 진행 막대, 직접 만든 배경 음악 16종과 고른 목소리까지 붙여 1080×1920 영상으로 저장합니다. 목소리 속도도 영상에 그대로 반영됩니다.</p>
       </div>
     </div>
   </section>
@@ -741,9 +908,13 @@ footer a{color:#4a5266;font-weight:600}
       <details><summary>영상 저장이 안 되고 멈춰요</summary><p>아이폰은 사파리 16.4 이상, 안드로이드는 크롬 최신 버전에서 가장 잘 됩니다. 인스타그램·카카오톡 안의 브라우저는 녹화를 막는 경우가 있으니, 사파리나 크롬으로 주소를 열어 주세요. 저장 중에는 화면을 끄거나 다른 앱으로 전환하지 마세요.</p></details>
       <details><summary>사진만 있어도 대본이 나오나요?</summary><p>네. 사진을 4~10장 넣고 <b>사진만으로 대본 자동 만들기</b>를 누르면 사진 장수에 맞춰 인트로·전개·마무리 장면이 바로 생깁니다. 자막은 그 자리에서 내 사진에 맞게 고치면 됩니다. 글도 키워드도 필요 없습니다.</p></details>
       <details><summary>키워드만 넣으면 어떻게 되나요?</summary><p>‘강남 브런치 카페’, ‘제주 2박 3일’처럼 단어만 넣어도 요약형·후킹형·상세형 세 가지 스타일의 장면별 자막과 대본이 만들어집니다. 사진이 없으면 임시 배경 카드로 먼저 보여 주고, 나중에 사진을 올리면 그 사진으로 바뀝니다. 초안이므로 실제 가격·영업시간·조건은 확인해서 고쳐 주세요.</p></details>
-      <details><summary>배경 음악은 몇 가지인가요?</summary><p>브라우저에서 직접 합성하는 음악이 8종입니다(밝은 브런치 팝, 감성 로파이, 잔잔한 피아노, 어쿠스틱 기타, 경쾌한 리듬, 차분한 재즈, 시네마틱, 뉴스·정보 비트). 외부 음원을 내려받지 않으므로 저작권 걱정이 없습니다. 직접 가진 MP3·WAV·M4A 파일을 올려 배경 음악으로 쓸 수도 있습니다.</p></details>
+      <details><summary>쇼핑 쇼츠도 만들 수 있나요?</summary><p>네. 1단계에서 <b>쇼핑 쇼츠</b>를 고르고 상품명·가격·할인·핵심 장점을 넣으면 후킹 → 장점 → 가격·혜택 → 구매 안내 순서로 대본이 만들어집니다. 상품 사진을 올리고 3단계에서 상단 상품 배지와 하단 가격 리본을 켜면 영상 위에 표시됩니다. 적은 내용만 그대로 나오고, 없는 효능이나 최저가 문구를 넣지 않습니다.</p></details>
+      <details><summary>쿠팡·네이버쇼핑 상품 URL도 가져오나요?</summary><p>상품 URL을 넣고 가져오기를 누르면 읽기를 시도합니다. 다만 쿠팡·네이버쇼핑은 로그인·로봇 차단이 강해 자주 막힙니다. 막히면 멈추지 않고 안내와 함께 상품 페이지 열기 링크를 보여 주며, 상품명으로 만든 대본은 바로 쓸 수 있습니다. 상품 페이지의 특징·후기를 복사해 붙여넣고 사진을 올리면 같은 결과를 만들 수 있습니다.</p></details>
+      <details><summary>블로그 후기에서 장점을 찾아 주나요?</summary><p>쇼핑 쇼츠에서 <b>블로그 후기 가져오기</b>를 누르면 상품명으로 네이버 블로그 검색 결과의 제목·요약 문장을 읽어 후기 칸에 담습니다. 검색이 막히면 네이버 블로그 후기 검색 열기 링크를 보여 주고, 상품명으로 만든 대본은 그대로 쓸 수 있습니다. 담긴 문장에서 장점 3개와 가격·할인을 뽑아 주며, 없는 내용은 만들지 않습니다.</p></details>
+      <details><summary>가족 영상도 만들 수 있나요?</summary><p>네. 1단계에서 <b>가족 추억</b>을 고르고 가족 사진과 제목·장소·날짜·한 줄 메모를 넣으면 오프닝 → 사진별 추억 자막 → 따뜻한 마무리 순서로 대본이 만들어집니다. 음악은 잔잔한 피아노를 기본으로 골라 드리고, 16종 중에서 바꿀 수 있습니다.</p></details>
+      <details><summary>배경 음악은 몇 가지인가요?</summary><p>브라우저에서 직접 합성하는 음악이 16종입니다. 밝은 브이로그, 톡톡 팝비트, 신나는 댄스, 펑키 그루브, 트로피컬 하우스, 빠른 숏폼 훅, 트렌디 신스, 뉴스·정보 / 잔잔한 피아노, 감성 로파이, 새벽 어쿠스틱, 차분한 재즈, 보사노바, 앰비언트, 따뜻한 기타, 시네마틱입니다. 4×4로 한눈에 보고 눌러서 바꿀 수 있으며, 직접 가진 MP3·WAV·M4A·AAC 파일을 첨부해 배경 음악으로 쓸 수도 있습니다.</p></details>
       <details><summary>목소리는 어떤 게 있나요?</summary><p>한국어로 자연스럽게 읽는 목소리 6종(코레·아이오디·레다·펙·카론·펜리르)을 고를 수 있습니다. 속도는 0.8배에서 1.4배까지 0.1 단위로 조절되고, 미리듣기와 영상 저장에 모두 반영됩니다. 미리듣기는 폰의 한국어 음성으로 들려 주며, 영상 파일에는 Gemini 키로 만든 음성만 들어갑니다.</p></details>
-      <details><summary>음악 저작권은 괜찮나요?</summary><p>기본 배경 음악 8종은 브라우저에서 직접 합성합니다. 외부 음원을 내려받지 않으므로 유튜브·인스타 수익화 심사에서 음악 저작권 문제가 생기지 않습니다. 내가 올린 음악 파일의 저작권은 올린 사람이 책임지고 확인해야 합니다. 성우 음성은 내가 넣은 Gemini 키로 만든 경우에만 사용됩니다.</p></details>
+      <details><summary>음악 저작권은 괜찮나요?</summary><p>기본 배경 음악 16종은 브라우저에서 직접 합성합니다. 외부 음원을 내려받지 않으므로 유튜브·인스타 수익화 심사에서 음악 저작권 문제가 생기지 않습니다. 내가 올린 음악 파일의 저작권은 올린 사람이 책임지고 확인해야 합니다. 성우 음성은 내가 넣은 Gemini 키로 만든 경우에만 사용됩니다.</p></details>
       <details><summary>AI 대본은 꼭 키가 있어야 하나요?</summary><p>아니요. 키 없이도 규칙 기반으로 3가지 스타일 대본이 나옵니다. 키를 넣으면 문장이 더 자연스러워지고 한국어 음성까지 붙일 수 있습니다. 키는 내 브라우저에만 저장됩니다.</p></details>
       <details><summary>글에 개인정보가 있으면 어떻게 하나요?</summary><p>전화번호·주소·이름처럼 공개되면 곤란한 내용은 붙여넣기 전에 지워 주세요. 쇼츠픽은 자동으로 가려 주지 않습니다. 얼굴이 크게 나온 사진, 아이 얼굴, 집 내부 사진도 올리기 전에 한 번 확인하세요.</p></details>
       <details><summary>만든 영상을 상업적으로 써도 되나요?</summary><p>내가 쓴 글이나 직접 찍은 사진이라면 자유롭게 쓰셔도 됩니다. 남의 블로그·인스타 사진을 가져와 올리는 것은 저작권 침해가 될 수 있으니, 직접 찍은 사진을 쓰는 것을 권합니다.</p></details>
@@ -754,7 +925,7 @@ footer a{color:#4a5266;font-weight:600}
     <h3>쇼츠픽이 지키는 것</h3>
     <p>· 회원가입·로그인 없이 동작하며, 글과 사진은 서버로 전송되지 않습니다.</p>
     <p>· 자동으로 글을 읽어 오는 기능은 공개된 주소만 대상으로 하며, 실패하면 직접 입력으로 안내합니다.</p>
-    <p>· 배경 음악 8종과 화면은 모두 브라우저에서 직접 만들며, 외부 음원·폰트를 불러오지 않습니다. 내가 올린 음악 파일은 브라우저에서만 읽고 서버로 보내지 않습니다.</p>
+    <p>· 배경 음악 16종과 화면은 모두 브라우저에서 직접 만들며, 외부 음원·폰트를 불러오지 않습니다. 내가 올린 음악 파일은 브라우저에서만 읽고 서버로 보내지 않습니다.</p>
     <p>· 화면의 광고는 Google AdSense로 제공되며, 광고 자리는 항상 ‘광고’로 표시합니다.</p>
   </div>
 
@@ -773,6 +944,6 @@ footer a{color:#4a5266;font-weight:600}
 </footer>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="./app.js?v=20261212" defer></script>
+<script src="./app.js?v=20261212b" defer></script>
 </body>
 </html>
