@@ -2556,6 +2556,95 @@
     if (state.geminiKey) { try { localStorage.setItem('sp_key', state.geminiKey); } catch (e) { } }
     return state.geminiKey;
   }
+
+  /* ---------- 🔑 내 키 — 1·2·3단계 어디서나 (헤더 버튼 + 모달) ----------
+     2단계의 🎙️ 내 Gemini 키 칸과 localStorage(sp_key)를 양방향으로 맞춥니다. */
+  function maskKey(k) {
+    k = String(k || '');
+    if (!k) return '';
+    if (k.length <= 10) return k.slice(0, 3) + '…';
+    return k.slice(0, 6) + '…' + k.slice(-4);
+  }
+  function storedKey() {
+    var k = '';
+    try { k = cleanKey(localStorage.getItem('sp_key') || ''); } catch (e) { }
+    return k || cleanKey(state.geminiKey || '');
+  }
+  function refreshKeyUI() {
+    var k = storedKey();
+    var btn = $('#keyTopBtn');
+    if (btn) {
+      btn.classList.toggle('on', !!k);
+      var lab = $('#keyTopLabel');
+      if (lab) lab.textContent = k ? '🔑 AI 켜짐' : '🔑 내 키';
+      btn.setAttribute('aria-label', k ? '내 Gemini 키 저장됨 — 눌러서 바꾸기' : '내 Gemini 키 넣기');
+      btn.setAttribute('title', k ? '내 Gemini 키가 저장되어 있어요 — 눌러서 바꾸기' : '내 Gemini 키 넣기 (AI 대본·AI 성우)');
+    }
+    var st = $('#keyState');
+    if (st) {
+      if (k) {
+        st.className = 'key-state on';
+        st.innerHTML = '✅ <b>' + escapeHtml(maskKey(k)) + '</b> 저장됨 · 이 브라우저에만 있고 서버로 보내지 않습니다.';
+      } else {
+        st.className = 'key-state';
+        st.textContent = '아직 키가 없습니다. 키 없이도 자막·음악으로 영상은 그대로 만들어집니다.';
+      }
+    }
+    var del = $('#keyDelete');
+    if (del) del.classList.toggle('hidden', !k);
+  }
+  function openKeyModal() {
+    var m = $('#keyModal');
+    if (!m) return;
+    var inp = $('#keyModalInput');
+    if (inp) { inp.type = 'password'; inp.value = storedKey(); }
+    var eye = $('#keyEye');
+    if (eye) { eye.setAttribute('aria-pressed', 'false'); eye.textContent = '👁 보기'; }
+    refreshKeyUI();
+    m.classList.add('show');
+    document.body.classList.add('modal-open');
+    if (inp) setTimeout(function () { try { inp.focus(); var n = inp.value.length; inp.setSelectionRange(n, n); } catch (e) { } }, 40);
+  }
+  function closeKeyModal() {
+    var m = $('#keyModal');
+    if (!m) return;
+    m.classList.remove('show');
+    var sm = $('#sampleModal');
+    if (!sm || !sm.classList.contains('show')) document.body.classList.remove('modal-open');
+  }
+  /* 키 저장·삭제 한 곳으로 모읍니다. 키가 있으면 2단계 '내 Gemini 키' 모드가 켜집니다. */
+  function applyKey(raw) {
+    var k = cleanKey(raw);
+    state.geminiKey = k;
+    var stepInput = $('#geminiKey');
+    if (stepInput) stepInput.value = k;
+    var minput = $('#keyModalInput');
+    if (minput && minput !== document.activeElement) minput.value = k;
+    try { if (k) localStorage.setItem('sp_key', k); else localStorage.removeItem('sp_key'); } catch (e) { }
+    if (k) setVoiceMode('key');
+    refreshKeyUI();
+    return k;
+  }
+  function saveKeyModal() {
+    var inp = $('#keyModalInput');
+    var k = cleanKey(inp ? inp.value : '');
+    if (!k) {
+      toast('Gemini API 키를 넣어 주세요. (AIza... 또는 AQ....)', true);
+      if (inp) inp.focus();
+      return;
+    }
+    applyKey(k);
+    closeKeyModal();
+    toast('키를 저장했어요. 이제 어느 단계에서나 AI 대본·AI 성우를 쓸 수 있습니다.');
+  }
+  function deleteKeyModal() {
+    applyKey('');
+    var inp = $('#keyModalInput');
+    if (inp) inp.value = '';
+    var eye = $('#keyEye');
+    if (eye) { eye.setAttribute('aria-pressed', 'false'); eye.textContent = '👁 보기'; }
+    toast('저장된 키를 지웠습니다. 이제 키 없이 자막·음악으로 만들어집니다.');
+  }
   /* 2026-12-18 종료 대비: 2.5 preview 모델 대신 3.8 세대로 올렸습니다. */
   var AI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   function geminiCall(model, payload) {
@@ -3358,6 +3447,38 @@
   if ($('#modeNoKey')) $('#modeNoKey').addEventListener('click', function () { setVoiceMode('nokey'); toast('자막 + 배경음악으로 영상을 만듭니다.'); });
   if ($('#modeKey')) $('#modeKey').addEventListener('click', function () { setVoiceMode('key'); });
 
+  /* 🔑 내 키 — 헤더 버튼 · 모달 · 2단계 입력란 양방향 동기화 */
+  if ($('#keyTopBtn')) $('#keyTopBtn').addEventListener('click', openKeyModal);
+  if ($('#keyClose')) $('#keyClose').addEventListener('click', closeKeyModal);
+  if ($('#keyModal')) $('#keyModal').addEventListener('click', function (e) { if (e.target.id === 'keyModal') closeKeyModal(); });
+  if ($('#keySave')) $('#keySave').addEventListener('click', saveKeyModal);
+  if ($('#keyModalInput')) $('#keyModalInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveKeyModal(); } });
+  if ($('#keyDelete')) $('#keyDelete').addEventListener('click', function () {
+    if (window.confirm('저장된 Gemini 키를 지울까요? 지우면 AI 대본·AI 성우를 쓰려면 키를 다시 넣어야 합니다.')) deleteKeyModal();
+  });
+  if ($('#keyEye')) $('#keyEye').addEventListener('click', function () {
+    var inp = $('#keyModalInput');
+    if (!inp) return;
+    var show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    this.setAttribute('aria-pressed', show ? 'true' : 'false');
+    this.textContent = show ? '🙈 가리기' : '👁 보기';
+  });
+  if ($('#geminiKey')) {
+    /* 2단계에서 직접 넣거나 지우면 바로 저장·헤더 표시에 반영 */
+    $('#geminiKey').addEventListener('input', function () {
+      var k = cleanKey(this.value);
+      state.geminiKey = k;
+      try { if (k) localStorage.setItem('sp_key', k); else localStorage.removeItem('sp_key'); } catch (e) { }
+      refreshKeyUI();
+    });
+    $('#geminiKey').addEventListener('change', function () {
+      var k = cleanKey(this.value);
+      if (this.value !== k) this.value = k;
+      refreshKeyUI();
+    });
+  }
+
   /* 템플릿 24종 */
   if ($('#tplGrid')) $('#tplGrid').addEventListener('click', function (e) {
     var b = e.target.closest('.tpl-card');
@@ -3380,7 +3501,7 @@
   $$('[data-sample-voice]').forEach(function (b) {
     b.addEventListener('click', function () { speakSample(b.dataset.sampleVoice); });
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSamples(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeSamples(); closeKeyModal(); } });
 
   /* 상단 고정 제목 두 줄 */
   ['#titleL1', '#titleL2'].forEach(function (sel) {
@@ -3477,6 +3598,7 @@
         if (wmNote) wmNote.innerHTML = '<b>' + escapeHtml(state.watermark) + '</b> — 영상 하단에 작게 표시됩니다.';
       }
     } catch (e) { }
+    try { refreshKeyUI(); } catch (e) { }
     try { setVoice(state.voice); } catch (e) { }
     try { setSpeed(state.speed, true); } catch (e) { }
     try { syncBgmUI(); } catch (e) { }
@@ -3486,7 +3608,7 @@
     updateBodyCount();
     drawEmpty();
     renderCompare();
-    dbg.version = '2026-12-12-v4';
+    dbg.version = '2026-12-12-v6';
     dbg.state = state;
     dbg.captionCues = captionCues;
     dbg.templates = TEMPLATES;
