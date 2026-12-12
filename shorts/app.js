@@ -2593,13 +2593,24 @@
     var del = $('#keyDelete');
     if (del) del.classList.toggle('hidden', !k);
   }
+  function setEye(show) {
+    var inp = $('#keyModalInput');
+    if (inp) inp.type = show ? 'text' : 'password';
+    var eye = $('#keyEye');
+    if (eye) {
+      eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+      eye.setAttribute('aria-label', show ? '키 가리기' : '키 보이게 하기');
+      var ico = $('#keyEyeIco'), txt = $('#keyEyeTxt');
+      if (ico) ico.textContent = show ? '🙈' : '👁';
+      if (txt) txt.textContent = show ? '가리기' : '보기';
+    }
+  }
   function openKeyModal() {
     var m = $('#keyModal');
     if (!m) return;
     var inp = $('#keyModalInput');
-    if (inp) { inp.type = 'password'; inp.value = storedKey(); }
-    var eye = $('#keyEye');
-    if (eye) { eye.setAttribute('aria-pressed', 'false'); eye.textContent = '👁 보기'; }
+    if (inp) inp.value = storedKey();
+    setEye(false);
     refreshKeyUI();
     m.classList.add('show');
     document.body.classList.add('modal-open');
@@ -2641,8 +2652,7 @@
     applyKey('');
     var inp = $('#keyModalInput');
     if (inp) inp.value = '';
-    var eye = $('#keyEye');
-    if (eye) { eye.setAttribute('aria-pressed', 'false'); eye.textContent = '👁 보기'; }
+    setEye(false);
     toast('저장된 키를 지웠습니다. 이제 키 없이 자막·음악으로 만들어집니다.');
   }
   /* 2026-12-18 종료 대비: 2.5 preview 모델 대신 3.8 세대로 올렸습니다. */
@@ -3459,10 +3469,7 @@
   if ($('#keyEye')) $('#keyEye').addEventListener('click', function () {
     var inp = $('#keyModalInput');
     if (!inp) return;
-    var show = inp.type === 'password';
-    inp.type = show ? 'text' : 'password';
-    this.setAttribute('aria-pressed', show ? 'true' : 'false');
-    this.textContent = show ? '🙈 가리기' : '👁 보기';
+    setEye(inp.type === 'password');
   });
   if ($('#geminiKey')) {
     /* 2단계에서 직접 넣거나 지우면 바로 저장·헤더 표시에 반영 */

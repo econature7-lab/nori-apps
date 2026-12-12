@@ -494,7 +494,8 @@ body.modal-open{overflow:hidden}
 .key-card label span{font-weight:600;color:var(--muted);font-size:11px}
 .key-card .key-field{display:flex;gap:6px;margin-top:6px}
 .key-card .key-field input{flex:1;min-width:0}
-.key-eye{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:800;color:var(--sub);cursor:pointer}
+.key-eye{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:800;color:var(--sub);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.key-eye .eye-ico{font-size:14px;line-height:1}
 .key-eye:hover{background:var(--line2)}
 .key-state{margin-top:8px;font-size:12px;line-height:1.55;color:#5a6172;background:#f5f6fb;border:1px solid var(--line2);border-radius:11px;padding:9px 11px}
 .key-state.on{color:#0b6b3d;background:#effaf3;border-color:#bce8cd}
@@ -507,6 +508,8 @@ body.modal-open{overflow:hidden}
   .key-card{margin:6vh auto 18px;padding:16px;border-radius:16px}
   .key-head b{font-size:16px}
   .key-actions .btn{flex:1 1 auto}
+  .key-eye{padding:0 10px;font-size:13px}
+  .key-eye .eye-txt{display:none}
 }
 
 /* footer */
@@ -1189,7 +1192,7 @@ footer a{color:#4a5266;font-weight:600}
     <label for="keyModalInput">Gemini API 키 <span>· AIza... 와 AQ.... 두 형식 모두 됩니다</span></label>
     <div class="key-field">
       <input type="password" id="keyModalInput" placeholder="Gemini API 키 (AIza... 또는 AQ....)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
-      <button class="key-eye" type="button" id="keyEye" aria-pressed="false" aria-label="키 보이게 하기">👁 보기</button>
+      <button class="key-eye" type="button" id="keyEye" aria-pressed="false" aria-label="키 보이게 하기"><span class="eye-ico" id="keyEyeIco" aria-hidden="true">👁</span><span class="eye-txt" id="keyEyeTxt">보기</span></button>
     </div>
     <div class="key-state" id="keyState">아직 키가 없습니다. 키 없이도 자막·음악으로 영상은 그대로 만들어집니다.</div>
     <div class="key-actions">
