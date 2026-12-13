@@ -1,0 +1,588 @@
+// 쇼츠픽 Pro — 오디오(BGM 합성·TTS·재생 시계)와 녹화(MediaRecorder)
+const AC = window.AudioContext || window.webkitAudioContext;
+const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+export const dbToGain = (db) => (db <= -60 ? 0 : Math.pow(10, db / 20));
+
+/* ───────────────────────── BGM 프리셋 16종 ───────────────────────── */
+const CH = {
+  I: [0, 4, 7], ii: [2, 5, 9], iii: [4, 7, 11], IV: [5, 9, 12], V: [7, 11, 14], vi: [9, 12, 16],
+  Imaj7: [0, 4, 7, 11], ii7: [2, 5, 9, 12], iii7: [4, 7, 11, 14], IVmaj7: [5, 9, 12, 16], V7: [7, 11, 14, 17], vi7: [9, 12, 16, 19],
+  i: [0, 3, 7], iv: [5, 8, 12], VI: [8, 12, 15], III: [3, 7, 10], VII: [10, 14, 17], Vsus: [7, 12, 14],
+};
+export const BGM_PRESETS = [
+  { id: 'ukulele', name: '어쿠스틱 우쿨렐레', mood: '산뜻·일상', bpm: 112, key: 60, bars: 8, prog: ['I', 'V', 'vi', 'IV'], layers: [{ inst: 'pluck', pat: 'strum', oct: 0, vel: 0.5 }, { inst: 'mallet', pat: 'melody', oct: 12, vel: 0.3 }], bass: 'root', drums: 'shaker' },
+  { id: 'brightPiano', name: '밝은 피아노', mood: '긍정·정보', bpm: 118, key: 67, bars: 8, prog: ['I', 'IV', 'vi', 'V'], layers: [{ inst: 'piano', pat: 'arp8', oct: 0, vel: 0.45 }, { inst: 'piano', pat: 'melody', oct: 12, vel: 0.35 }], bass: 'root', drums: 'pop' },
+  { id: 'calmPiano', name: '잔잔한 피아노', mood: '차분·감성', bpm: 72, key: 65, bars: 8, prog: ['I', 'iii', 'vi', 'IV'], layers: [{ inst: 'piano', pat: 'arp8', oct: 0, vel: 0.38 }, { inst: 'pad', pat: 'sustain', oct: -12, vel: 0.12 }], bass: 'none', drums: 'none' },
+  { id: 'warmGuitar', name: '따뜻한 기타', mood: '포근·리뷰', bpm: 92, key: 62, bars: 8, prog: ['I', 'vi', 'IV', 'V'], layers: [{ inst: 'pluck', pat: 'finger', oct: -12, vel: 0.5 }], bass: 'soft', drums: 'none' },
+  { id: 'travel', name: '여행 브이로그', mood: '설렘·여행', bpm: 120, key: 69, bars: 8, prog: ['IV', 'V', 'iii', 'vi'], layers: [{ inst: 'pluck', pat: 'strum', oct: -12, vel: 0.45 }, { inst: 'mallet', pat: 'melody', oct: 12, vel: 0.32 }], bass: 'pulse', drums: 'pop' },
+  { id: 'cafeJazz', name: '카페 재즈', mood: '여유·카페', bpm: 96, key: 65, bars: 8, prog: ['ii7', 'V7', 'Imaj7', 'vi7'], layers: [{ inst: 'epiano', pat: 'swing', oct: 0, vel: 0.36 }], bass: 'walk', drums: 'jazz' },
+  { id: 'lofi', name: '로파이', mood: '공부·밤', bpm: 78, key: 63, bars: 8, prog: ['Imaj7', 'vi7', 'ii7', 'V7'], layers: [{ inst: 'epiano', pat: 'block', oct: 0, vel: 0.34 }, { inst: 'bell', pat: 'sparse', oct: 12, vel: 0.12 }], bass: 'soft', drums: 'lofi', vinyl: true },
+  { id: 'marimba', name: '산뜻한 마림바', mood: '귀여움·팁', bpm: 116, key: 60, bars: 8, prog: ['I', 'IV', 'V', 'IV'], layers: [{ inst: 'mallet', pat: 'arp16', oct: 0, vel: 0.36 }], bass: 'pulse', drums: 'shaker' },
+  { id: 'musicbox', name: '동화 오르골', mood: '동화·아기', bpm: 84, key: 72, bars: 8, prog: ['I', 'vi', 'IV', 'V'], layers: [{ inst: 'bell', pat: 'arp8', oct: 0, vel: 0.3 }, { inst: 'bell', pat: 'melody', oct: 12, vel: 0.22 }], bass: 'none', drums: 'none' },
+  { id: 'dawn', name: '새벽 감성', mood: '새벽·고백', bpm: 70, key: 57, bars: 8, prog: ['vi', 'IV', 'I', 'V'], layers: [{ inst: 'pad', pat: 'sustain', oct: 0, vel: 0.16 }, { inst: 'piano', pat: 'sparse', oct: 12, vel: 0.3 }], bass: 'soft', drums: 'none' },
+  { id: 'dream', name: '몽환 패드', mood: '몽환·뷰티', bpm: 60, key: 64, bars: 8, prog: ['Imaj7', 'IVmaj7', 'vi7', 'IVmaj7'], layers: [{ inst: 'pad', pat: 'sustain', oct: 0, vel: 0.2 }, { inst: 'bell', pat: 'sparse', oct: 12, vel: 0.16 }], bass: 'none', drums: 'none' },
+  { id: 'pop', name: '밝은 팝', mood: '신남·쇼핑', bpm: 124, key: 60, bars: 8, prog: ['I', 'V', 'vi', 'IV'], layers: [{ inst: 'synth', pat: 'arp8', oct: 0, vel: 0.3 }, { inst: 'pluck', pat: 'melody', oct: 12, vel: 0.3 }], bass: 'pulse', drums: 'full' },
+  { id: 'cinematic', name: '시네마틱', mood: '웅장·반전', bpm: 80, key: 62, bars: 8, prog: ['i', 'VI', 'III', 'VII'], layers: [{ inst: 'strings', pat: 'sustain', oct: 0, vel: 0.24 }, { inst: 'piano', pat: 'arp8', oct: 12, vel: 0.22 }], bass: 'soft', drums: 'taiko' },
+  { id: 'strings', name: '잔잔한 스트링', mood: '감동·후기', bpm: 66, key: 67, bars: 8, prog: ['I', 'vi', 'IV', 'V'], layers: [{ inst: 'strings', pat: 'sustain', oct: 0, vel: 0.24 }, { inst: 'pluck', pat: 'sparse', oct: 12, vel: 0.22 }], bass: 'soft', drums: 'none' },
+  { id: 'classic', name: '경쾌한 클래식', mood: '경쾌·요리', bpm: 132, key: 62, bars: 8, prog: ['I', 'IV', 'Vsus', 'V'], layers: [{ inst: 'piano', pat: 'alberti', oct: 0, vel: 0.36 }, { inst: 'strings', pat: 'melody', oct: 12, vel: 0.16 }], bass: 'root', drums: 'none' },
+  { id: 'water', name: '물방울 앰비언트', mood: '힐링·자연', bpm: 64, key: 65, bars: 8, prog: ['Imaj7', 'vi7', 'IVmaj7', 'Imaj7'], layers: [{ inst: 'pad', pat: 'sustain', oct: 0, vel: 0.15 }], bass: 'none', drums: 'none', drops: true },
+];
+
+function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+function makeInstruments(oc, out) {
+  const nb = oc.createBuffer(1, oc.sampleRate * 1, oc.sampleRate);
+  const nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); };
+  const osc = (type, f, t, end, dst, detune = 0) => { const o = oc.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; o.connect(dst); o.start(t); o.stop(end); return o; };
+  const noise = (t, dur, filt, fq, peak, dec) => {
+    const s = oc.createBufferSource(); s.buffer = nb;
+    const f = oc.createBiquadFilter(); f.type = filt; f.frequency.value = fq; f.Q.value = 0.8;
+    const g = oc.createGain(); env(g, t, 0.002, peak, dec);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + dec + 0.05);
+  };
+  return {
+    pluck(t, m, v, d = 1.1) {
+      const f = midiHz(m), lp = oc.createBiquadFilter(); lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(4200, t); lp.frequency.exponentialRampToValueAtTime(700, t + 0.5);
+      const g = oc.createGain(); env(g, t, 0.004, v, d); lp.connect(g); g.connect(out);
+      osc('triangle', f, t, t + d + 0.1, lp); const s = oc.createGain(); s.gain.value = 0.35; s.connect(lp); osc('sawtooth', f, t, t + d + 0.1, s);
+    },
+    synth(t, m, v, d = 0.4) {
+      const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(3000, t); lp.frequency.exponentialRampToValueAtTime(900, t + d);
+      const g = oc.createGain(); env(g, t, 0.006, v * 0.6, d); lp.connect(g); g.connect(out);
+      osc('square', midiHz(m), t, t + d + 0.1, lp, -6); osc('sawtooth', midiHz(m), t, t + d + 0.1, lp, 6);
+    },
+    piano(t, m, v, d = 2.2) {
+      const f = midiHz(m), g = oc.createGain(); env(g, t, 0.004, v, d); g.connect(out);
+      osc('sine', f, t, t + d + 0.1, g); const h = oc.createGain(); h.gain.setValueAtTime(0.4, t); h.gain.exponentialRampToValueAtTime(0.01, t + 0.6); h.connect(g); osc('triangle', f * 2, t, t + d, h);
+      const h3 = oc.createGain(); h3.gain.value = 0.08; h3.connect(g); osc('sine', f * 3, t, t + 0.8, h3);
+    },
+    epiano(t, m, v, d = 1.6) {
+      const f = midiHz(m), lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+      const g = oc.createGain(); env(g, t, 0.01, v, d); lp.connect(g); g.connect(out);
+      osc('sine', f, t, t + d + 0.1, lp); const b = oc.createGain(); b.gain.setValueAtTime(0.25, t); b.gain.exponentialRampToValueAtTime(0.001, t + 0.3); b.connect(lp); osc('sine', f * 7, t, t + 0.35, b);
+      const tr = oc.createGain(); tr.gain.value = 0.25; tr.connect(lp); osc('triangle', f, t, t + d, tr, 4);
+    },
+    mallet(t, m, v, d = 0.55) {
+      const f = midiHz(m), g = oc.createGain(); env(g, t, 0.002, v, d); g.connect(out);
+      osc('sine', f, t, t + d + 0.05, g); const h = oc.createGain(); h.gain.setValueAtTime(0.35, t); h.gain.exponentialRampToValueAtTime(0.001, t + 0.09); h.connect(g); osc('sine', f * 3.93, t, t + 0.12, h);
+    },
+    bell(t, m, v, d = 1.8) {
+      const f = midiHz(m), g = oc.createGain(); env(g, t, 0.002, v, d); g.connect(out);
+      osc('sine', f, t, t + d + 0.05, g); const h = oc.createGain(); h.gain.setValueAtTime(0.3, t); h.gain.exponentialRampToValueAtTime(0.001, t + 0.7); h.connect(g); osc('sine', f * 2.76, t, t + 0.8, h);
+      const h2 = oc.createGain(); h2.gain.setValueAtTime(0.12, t); h2.gain.exponentialRampToValueAtTime(0.001, t + 0.3); h2.connect(g); osc('sine', f * 5.4, t, t + 0.35, h2);
+    },
+    pad(t, m, v, d) {
+      const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = 0.4;
+      const g = oc.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 0.5, t + Math.min(0.9, d * 0.4)); g.gain.setValueAtTime(v * 0.5, t + d * 0.8); g.gain.linearRampToValueAtTime(0.0001, t + d + 0.8);
+      lp.connect(g); g.connect(out);
+      [-8, 0, 8].forEach((dt) => osc('sawtooth', midiHz(m), t, t + d + 0.9, lp, dt));
+    },
+    strings(t, m, v, d) {
+      const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+      const g = oc.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 0.45, t + Math.min(0.5, d * 0.4)); g.gain.setValueAtTime(v * 0.45, t + d * 0.85); g.gain.linearRampToValueAtTime(0.0001, t + d + 0.5);
+      lp.connect(g); g.connect(out);
+      const lfo = oc.createOscillator(); lfo.frequency.value = 5.2; const ld = oc.createGain(); ld.gain.value = 6; lfo.connect(ld); lfo.start(t); lfo.stop(t + d + 0.6);
+      [-6, 5].forEach((dt) => { const o = osc('sawtooth', midiHz(m), t, t + d + 0.6, lp, dt); ld.connect(o.detune); });
+    },
+    bass(t, m, v, d = 0.5) {
+      const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600;
+      const g = oc.createGain(); env(g, t, 0.006, v, d); lp.connect(g); g.connect(out);
+      osc('sine', midiHz(m), t, t + d + 0.1, lp); const tr = oc.createGain(); tr.gain.value = 0.3; tr.connect(lp); osc('triangle', midiHz(m), t, t + d + 0.1, tr);
+    },
+    kick(t, v = 0.9) {
+      const o = oc.createOscillator(), g = oc.createGain();
+      o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+      env(g, t, 0.002, v, 0.32); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.4);
+    },
+    taiko(t, v = 0.9) {
+      const o = oc.createOscillator(), g = oc.createGain();
+      o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.3);
+      env(g, t, 0.004, v, 0.9); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1);
+      noise(t, 0.2, 'lowpass', 400, v * 0.4, 0.25);
+    },
+    snare(t, v = 0.4) { noise(t, 0.2, 'bandpass', 1900, v, 0.17); },
+    clap(t, v = 0.4) { [0, 0.012, 0.024].forEach((d) => noise(t + d, 0.1, 'bandpass', 1400, v * 0.7, 0.11)); },
+    hat(t, v = 0.15) { noise(t, 0.05, 'highpass', 7500, v, 0.045); },
+    shaker(t, v = 0.12) { noise(t, 0.08, 'highpass', 5200, v, 0.07); },
+    brush(t, v = 0.08) { noise(t, 0.2, 'bandpass', 3500, v, 0.2); },
+    drop(t, m, v = 0.3) {
+      const o = oc.createOscillator(), g = oc.createGain(); const f = midiHz(m);
+      o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.7, t + 0.07);
+      env(g, t, 0.002, v, 0.28); o.type = 'sine'; o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.35);
+    },
+    vinyl(t, len) {
+      const s = oc.createBufferSource(); s.buffer = nb; s.loop = true;
+      const f = oc.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2500; f.Q.value = 0.3;
+      const g = oc.createGain(); g.gain.value = 0.012; s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + len);
+    },
+    noise,
+  };
+}
+
+function voice(chord, key, oct) {
+  return chord.map((n) => { let m = key + n + oct; while (m > key + oct + 14) m -= 12; return m; }).sort((a, b) => a - b);
+}
+
+/** 프리셋 1루프(8~16마디)를 OfflineAudioContext로 합성 → AudioBuffer */
+export async function renderBgmLoop(preset) {
+  const beat = 60 / preset.bpm, bar = beat * 4, loopLen = bar * preset.bars;
+  const sr = 44100, tail = 2.5;
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const oc = new OAC(1, Math.ceil((loopLen + tail) * sr), sr);
+  const comp = oc.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.connect(oc.destination);
+  const I = makeInstruments(oc, comp);
+  const R = rng(preset.id.split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
+  if (preset.vinyl) I.vinyl(0, loopLen + tail);
+  let lastMel = null;
+  for (let b = 0; b < preset.bars; b++) {
+    const t0 = b * bar, name = preset.prog[b % preset.prog.length], chord = CH[name] || CH.I;
+    for (const L of preset.layers) {
+      const notes = voice(chord, preset.key, L.oct);
+      const play = (t, m, v, d) => I[L.inst](t, m, v * L.vel, d);
+      switch (L.pat) {
+        case 'strum': {
+          const pat = [1, 0, 0.7, 0.8, 0, 0.7, 0.9, 0.6];
+          pat.forEach((a, k) => { if (!a) return; const up = k % 2; const ns = up ? [...notes].reverse() : notes; ns.forEach((m, j) => play(t0 + k * beat / 2 + j * 0.014, m, a, 0.9)); });
+          break;
+        }
+        case 'finger': {
+          const seq = [0, 2, 1, 2, 0, 2, 1, 2];
+          seq.forEach((s, k) => play(t0 + k * beat / 2, k === 0 ? notes[0] - 12 : notes[s] + 12, k === 0 ? 1 : 0.7, 1.4));
+          break;
+        }
+        case 'arp8': {
+          const ext = [...notes, notes[0] + 12, notes[1] + 12];
+          const seq = [0, 1, 2, 3, 4, 3, 2, 1];
+          seq.forEach((s, k) => play(t0 + k * beat / 2, ext[s % ext.length], k % 4 ? 0.75 : 1, beat * 1.6));
+          break;
+        }
+        case 'arp16': {
+          const ext = [...notes, notes[0] + 12];
+          for (let k = 0; k < 16; k++) { const s = [0, 1, 2, 3, 2, 1][k % 6]; play(t0 + k * beat / 4, ext[s], k % 4 ? 0.65 : 1); }
+          break;
+        }
+        case 'alberti': {
+          for (let k = 0; k < 16; k++) { const s = [0, 2, 1, 2][k % 4]; play(t0 + k * beat / 4, notes[s] + (s === 0 ? -12 : 0), k % 4 ? 0.6 : 0.9, 0.6); }
+          break;
+        }
+        case 'block': notes.forEach((m) => { play(t0, m, 0.9, bar * 0.55); play(t0 + beat * 2.5, m, 0.6, bar * 0.4); }); break;
+        case 'swing': notes.forEach((m) => { play(t0, m, 0.85, beat * 1.4); play(t0 + beat * 1.66, m, 0.6, beat); play(t0 + beat * 3, m, 0.5, beat); }); break;
+        case 'sustain': notes.forEach((m) => play(t0, m, 0.9, bar)); break;
+        case 'sparse': {
+          const cnt = 2 + Math.floor(R() * 2);
+          for (let k = 0; k < cnt; k++) play(t0 + Math.floor(R() * 8) * beat / 2, notes[Math.floor(R() * notes.length)] + 12, 0.6 + R() * 0.3, 1.8);
+          break;
+        }
+        case 'melody': {
+          for (let k = 0; k < 8; k++) {
+            if (R() < 0.35 && k % 2) continue;
+            const ext = [...notes, notes[0] + 12];
+            let m = ext[Math.floor(R() * ext.length)];
+            if (lastMel != null && Math.abs(m - lastMel) > 7) m = ext.reduce((p, c) => (Math.abs(c - lastMel) < Math.abs(p - lastMel) ? c : p), ext[0]);
+            lastMel = m;
+            play(t0 + k * beat / 2, m, k % 2 ? 0.7 : 0.95, beat * 0.9);
+          }
+          break;
+        }
+        default: break;
+      }
+    }
+    const root = preset.key + chord[0] - 24;
+    if (preset.bass === 'root') [0, 2].forEach((k) => I.bass(t0 + k * beat, root, 0.45, beat * 1.6));
+    else if (preset.bass === 'soft') I.bass(t0, root, 0.35, bar * 0.9);
+    else if (preset.bass === 'pulse') for (let k = 0; k < 8; k++) I.bass(t0 + k * beat / 2, root + (k === 7 ? 7 : 0), k % 2 ? 0.28 : 0.4, beat * 0.4);
+    else if (preset.bass === 'walk') { const w = [0, chord[1] - chord[0], 7, chord[1] - chord[0] + (R() < 0.5 ? 1 : -1)]; w.forEach((d, k) => I.bass(t0 + k * beat, root + d, 0.4, beat * 0.9)); }
+    const dr = preset.drums;
+    if (dr === 'pop' || dr === 'full') {
+      [0, 2].forEach((k) => I.kick(t0 + k * beat, 0.7)); if (dr === 'full') I.kick(t0 + 2.5 * beat, 0.5);
+      [1, 3].forEach((k) => I.clap(t0 + k * beat, dr === 'full' ? 0.35 : 0.25));
+      for (let k = 0; k < 8; k++) I.hat(t0 + k * beat / 2, k % 2 ? 0.07 : 0.11);
+    } else if (dr === 'shaker') { for (let k = 0; k < 8; k++) I.shaker(t0 + k * beat / 2, k % 2 ? 0.06 : 0.1); I.kick(t0, 0.35); }
+    else if (dr === 'lofi') { I.kick(t0, 0.7); I.kick(t0 + 2.6 * beat, 0.5); [1, 3].forEach((k) => I.snare(t0 + k * beat, 0.22)); for (let k = 0; k < 8; k++) I.hat(t0 + k * beat / 2 + (k % 2 ? beat * 0.08 : 0), 0.06); }
+    else if (dr === 'jazz') { for (let k = 0; k < 4; k++) { I.brush(t0 + k * beat, 0.07); I.hat(t0 + k * beat + beat * 0.66, 0.05); } I.kick(t0, 0.3); }
+    else if (dr === 'taiko') { I.taiko(t0, 0.7); if (b % 2) { I.taiko(t0 + beat * 2.5, 0.45); I.taiko(t0 + beat * 3, 0.55); } }
+    if (preset.drops) { const cnt = 2 + Math.floor(R() * 3); for (let k = 0; k < cnt; k++) I.drop(t0 + R() * bar, preset.key + 24 + [0, 4, 7, 11, 12][Math.floor(R() * 5)], 0.18 + R() * 0.12); }
+  }
+  const rendered = await oc.startRendering();
+  // 꼬리를 앞으로 겹쳐 끊김 없는 루프 + 노멀라이즈
+  const n = Math.round(loopLen * sr);
+  const src = rendered.getChannelData(0);
+  const out = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: sr });
+  const d = out.getChannelData(0);
+  d.set(src.subarray(0, n));
+  for (let i = n; i < src.length; i++) d[i - n] += src[i];
+  let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(d[i]));
+  if (peak > 0) { const k = 0.85 / peak; for (let i = 0; i < n; i++) d[i] *= k; }
+  return out;
+}
+const bgmCache = new Map();
+export function getBgmBuffer(id) {
+  const p = BGM_PRESETS.find((x) => x.id === id);
+  if (!p) return Promise.resolve(null);
+  if (!bgmCache.has(id)) bgmCache.set(id, renderBgmLoop(p).catch((e) => { bgmCache.delete(id); throw e; }));
+  return bgmCache.get(id);
+}
+
+/* ───────────────────────── 재생 엔진 (오디오 시계 = 마스터 시계) ───────────────────────── */
+export class AudioEngine {
+  constructor() { this.ctx = null; this.session = null; }
+  ensure() { if (!this.ctx && AC) this.ctx = new AC(); return this.ctx; }
+  async resume() { const c = this.ensure(); if (c && c.state !== 'running') { try { await c.resume(); } catch (e) { /* noop */ } } return c; }
+  async decode(arrayBuffer) { const c = this.ensure(); return await c.decodeAudioData(arrayBuffer.slice(0)); }
+  /**
+   * opts: { offset, total, bgm:{buffer,db,fade}, voices:[{buffer,at}], voiceDb, dest }
+   * 반환: { now(): 타임라인 시각(초), stop() }
+   */
+  start(opts) {
+    this.stop();
+    const c = this.ensure();
+    if (!c) { const t0 = performance.now() / 1000 - opts.offset; const s = { now: () => performance.now() / 1000 - t0, stop() {} }; this.session = s; return s; }
+    const lead = 0.06, now = c.currentTime;
+    const t0 = now + lead - opts.offset;
+    // 오디오 컨텍스트가 정지 상태(자동재생 정책 등)면 벽시계로 대체해 영상이 멈추지 않게 함
+    const wall0 = performance.now() / 1000 + lead - opts.offset;
+    const useWall = () => c.state !== 'running';
+    const out = opts.dest || c.destination;
+    const master = c.createGain(); master.gain.value = 1; master.connect(out);
+    const nodes = [];
+    const total = opts.total;
+    const at = (tl) => t0 + tl;
+    if (opts.bgm && opts.bgm.buffer && opts.offset < total) {
+      const b = opts.bgm, g = c.createGain(), target = dbToGain(b.db);
+      const fade = b.fade ? 0.5 : 0.02;
+      const s0 = Math.max(now + lead, at(opts.offset));
+      if (opts.offset < fade) { g.gain.setValueAtTime(target * (opts.offset / fade), s0); g.gain.linearRampToValueAtTime(target, at(fade)); }
+      else g.gain.setValueAtTime(target, s0);
+      const fs = Math.max(opts.offset, total - fade);
+      g.gain.setValueAtTime(target, Math.max(s0, at(fs)));
+      g.gain.linearRampToValueAtTime(0.0001, at(total));
+      const src = c.createBufferSource(); src.buffer = b.buffer; src.loop = true;
+      src.connect(g); g.connect(master);
+      src.start(s0, opts.offset % b.buffer.duration); src.stop(at(total) + 0.05);
+      nodes.push(src);
+    }
+    if (opts.voices && opts.voices.length) {
+      const vg = c.createGain(); vg.gain.value = dbToGain(opts.voiceDb ?? 0); vg.connect(master);
+      for (const v of opts.voices) {
+        if (!v || !v.buffer) continue;
+        const end = v.at + v.buffer.duration;
+        if (end <= opts.offset) continue;
+        const src = c.createBufferSource(); src.buffer = v.buffer; src.connect(vg);
+        if (v.at >= opts.offset) src.start(at(v.at)); else src.start(now + lead, opts.offset - v.at);
+        nodes.push(src);
+      }
+    }
+    const s = {
+      now: () => (useWall() ? performance.now() / 1000 - wall0 : c.currentTime - t0),
+      stop: () => { nodes.forEach((n) => { try { n.stop(); } catch (e) { /* noop */ } try { n.disconnect(); } catch (e) { /* noop */ } }); try { master.disconnect(); } catch (e) { /* noop */ } },
+    };
+    this.session = s;
+    return s;
+  }
+  stop() { if (this.session) { this.session.stop(); this.session = null; } }
+  playBuffer(buffer, db = 0) {
+    const c = this.ensure(); if (!c) return null;
+    const g = c.createGain(); g.gain.value = dbToGain(db); g.connect(c.destination);
+    const s = c.createBufferSource(); s.buffer = buffer; s.connect(g); s.start();
+    return s;
+  }
+}
+
+/* ───────────────────────── Gemini (사용자 키 전용) ───────────────────────── */
+export const VOICES = [
+  { id: 'Kore', name: '코레', gender: '여성', tone: '또렷하고 단단한 정보형', pitch: 1.05, rate: 1.0 },
+  { id: 'Aoede', name: '아오이데', gender: '여성', tone: '산뜻하고 경쾌한 브이로그', pitch: 1.2, rate: 1.05 },
+  { id: 'Leda', name: '레다', gender: '여성', tone: '젊고 발랄한 일상톤', pitch: 1.3, rate: 1.08 },
+  { id: 'Zephyr', name: '제피르', gender: '여성', tone: '밝고 맑은 리뷰톤', pitch: 1.15, rate: 1.0 },
+  { id: 'Puck', name: '퍽', gender: '남성', tone: '밝고 활기찬 예능톤', pitch: 0.95, rate: 1.1 },
+  { id: 'Charon', name: '카론', gender: '남성', tone: '차분한 내레이션', pitch: 0.8, rate: 0.95 },
+  { id: 'Fenrir', name: '펜리르', gender: '남성', tone: '힘 있고 에너지 넘침', pitch: 0.75, rate: 1.12 },
+  { id: 'Enceladus', name: '엔켈라두스', gender: '남성', tone: '숨결 섞인 부드러운 감성', pitch: 0.85, rate: 0.92 },
+];
+const API = 'https://generativelanguage.googleapis.com/v1beta/models/';
+export const TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
+export const TEXT_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash'];
+
+async function gfetch(model, key, body, signal) {
+  const res = await fetch(`${API}${model}:generateContent`, {
+    method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify(body),
+  });
+  let json = null;
+  try { json = await res.json(); } catch (e) { /* noop */ }
+  if (!res.ok) {
+    const msg = json?.error?.message || `HTTP ${res.status}`;
+    const err = new Error(msg); err.status = res.status; throw err;
+  }
+  return json;
+}
+function friendly(e) {
+  if (e.name === 'AbortError') return '요청을 취소했어요.';
+  if (e.status === 400 && /API key/i.test(e.message)) return 'API 키가 올바르지 않아요. 설정에서 키를 확인해 주세요.';
+  if (e.status === 403) return '이 키로는 권한이 없어요(결제/권한 설정 확인).';
+  if (e.status === 429) return '요청 한도를 넘었어요. 잠시 후 다시 시도해 주세요.';
+  if (e instanceof TypeError) return '네트워크 오류로 Gemini에 연결하지 못했어요.';
+  return `Gemini 오류: ${e.message}`;
+}
+
+export async function geminiScript(key, source, plan, sceneHint) {
+  const toneName = { auto: '내용에 맞는 자연스러운 말투', haeyo: '~해요체', seumnida: '~습니다체', banmal: '반말', community: '커뮤니티체(~함, ~임)' }[plan.tone] || '~해요체';
+  const typeName = { info: '핵심정보형(숫자·팁 위주)', story: '썰형(이야기 흐름·감정)', clip: '클립형(짧고 강한 문장)' }[plan.type];
+  const prompt = `다음 원문으로 ${plan.length}초 분량 세로 쇼츠 내레이션 대본을 만들어 주세요.
+규칙:
+- 원문에 있는 사실만 사용, 원문 순서 유지
+- 유형: ${typeName}, 말투: ${toneName}
+- 장면 약 ${sceneHint}개, 장면마다 1~2문장, 한 문장은 45자 이하
+- 말줄임표(…) 금지, 이모지·해시태그 금지
+- title1(14자 이내 훅), title2(14자 이내, 핵심 키워드)도 만들 것
+JSON만 출력: {"title1":"","title2":"","scenes":["",""]}
+
+원문:
+${source.slice(0, 12000)}`;
+  let lastErr = null;
+  for (const model of TEXT_MODELS) {
+    try {
+      const j = await gfetch(model, key, { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.7 } });
+      const txt = (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+      const m = txt.match(/\{[\s\S]*\}/);
+      const data = JSON.parse(m ? m[0] : txt);
+      if (!Array.isArray(data.scenes) || !data.scenes.length) throw new Error('빈 대본');
+      return { ...data, model };
+    } catch (e) {
+      lastErr = e;
+      if (e.status === 404 || e.status === 400 && /model/i.test(e.message)) continue;
+      if (!e.status && !(e instanceof TypeError)) continue;
+      break;
+    }
+  }
+  throw new Error(friendly(lastErr || new Error('알 수 없음')));
+}
+
+/** WAV(RIFF) 또는 raw PCM(audio/l16, 24kHz mono 16bit) → AudioBuffer */
+export function pcmToBuffer(bytes, mime = '') {
+  let rate = +(/rate=(\d+)/i.exec(mime)?.[1] || 24000), ch = 1, bits = 16, off = 0, len = bytes.length;
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const tag = (o) => String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
+  if (bytes.length > 12 && tag(0) === 'RIFF' && tag(8) === 'WAVE') {
+    let p = 12, found = false;
+    while (p + 8 <= bytes.length) {
+      const id = tag(p), size = dv.getUint32(p + 4, true);
+      if (id === 'fmt ') { const fmt = dv.getUint16(p + 8, true); ch = dv.getUint16(p + 10, true); rate = dv.getUint32(p + 12, true); bits = dv.getUint16(p + 22, true); if (fmt !== 1) throw new Error('지원하지 않는 WAV 형식(PCM 아님)'); }
+      if (id === 'data') { off = p + 8; len = Math.min(size, bytes.length - off); found = true; break; }
+      p += 8 + size + (size % 2);
+    }
+    if (!found) throw new Error('WAV 데이터 청크를 찾지 못했어요');
+  } else if (/mp3|mpeg|ogg|opus/i.test(mime)) {
+    throw new Error('압축 오디오는 decode 필요');
+  }
+  if (bits !== 16) throw new Error(`${bits}bit PCM은 지원하지 않아요`);
+  const frames = Math.floor(len / 2 / ch);
+  if (frames < 10) throw new Error('오디오 데이터가 비어 있어요');
+  const buf = new AudioBuffer({ length: frames, numberOfChannels: 1, sampleRate: rate });
+  const d = buf.getChannelData(0);
+  const be = /l16/i.test(mime) && !/RIFF/.test(tag(0)) && /endian=big/i.test(mime);
+  for (let i = 0; i < frames; i++) {
+    let s = 0;
+    for (let c = 0; c < ch; c++) s += dv.getInt16(off + (i * ch + c) * 2, !be);
+    d[i] = s / ch / 32768;
+  }
+  return buf;
+}
+function b64bytes(b64) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+
+export async function geminiTTS(key, text, opt, signal) {
+  const meta = { style: opt.style || '밝고 편안하게', speaker: opt.voice, speed: opt.speed || 1.0 };
+  const base = {
+    contents: [{ role: 'user', parts: [{ text }] }],
+    generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: opt.voice } } } },
+  };
+  let lastErr = null;
+  for (const model of TTS_MODELS) {
+    // 1차: speech_metadata 포함 → 400(알 수 없는 필드)이면 본문만으로 재시도
+    for (const withMeta of [true, false]) {
+      try {
+        const body = withMeta ? { ...base, speech_metadata: meta } : base;
+        const j = await gfetch(model, key, body, signal);
+        const part = (j?.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData || p.inline_data);
+        const inl = part && (part.inlineData || part.inline_data);
+        if (!inl || !inl.data) throw new Error('응답에 오디오가 없어요');
+        const bytes = b64bytes(inl.data);
+        const mime = inl.mimeType || inl.mime_type || '';
+        try { return pcmToBuffer(bytes, mime); }
+        catch (pe) {
+          if (/decode 필요/.test(pe.message)) { const c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 24000); return await c.decodeAudioData(bytes.buffer.slice(0)); }
+          throw new Error(`음성 데이터 해석 실패: ${pe.message}`);
+        }
+      } catch (e) {
+        lastErr = e;
+        if (e.name === 'AbortError') throw new Error(friendly(e));
+        if (e.status === 400 && withMeta && !/API key/i.test(e.message)) continue;
+        break;
+      }
+    }
+    if (lastErr && (lastErr.status === 404 || /model/i.test(lastErr.message || ''))) continue;
+    break;
+  }
+  throw new Error(lastErr && lastErr.status != null ? friendly(lastErr) : (lastErr?.message || '음성 생성 실패'));
+}
+
+function concatBuffers(list) {
+  const rate = list[0].sampleRate, gap = Math.round(rate * 0.08);
+  const len = list.reduce((a, b) => a + b.length, 0) + gap * (list.length - 1);
+  const out = new AudioBuffer({ length: len, numberOfChannels: 1, sampleRate: rate });
+  let p = 0;
+  list.forEach((b, i) => { out.getChannelData(0).set(b.getChannelData(0), p); p += b.length + (i < list.length - 1 ? gap : 0); });
+  return out;
+}
+function sliceBuffer(b, s, e) {
+  const n = Math.max(1, e - s), out = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: b.sampleRate });
+  out.getChannelData(0).set(b.getChannelData(0).subarray(s, e)); return out;
+}
+function trimSilence(b) {
+  const d = b.getChannelData(0), th = 0.01; let s = 0, e = d.length - 1;
+  while (s < e && Math.abs(d[s]) < th) s++;
+  while (e > s && Math.abs(d[e]) < th) e--;
+  const pad = Math.round(b.sampleRate * 0.04);
+  return sliceBuffer(b, Math.max(0, s - pad), Math.min(d.length, e + pad));
+}
+/** 묵음 근처에서 자르기: 비례 경계 ±0.7초 안의 가장 조용한 20ms 지점 */
+function quietCut(b, approx) {
+  const d = b.getChannelData(0), sr = b.sampleRate, win = Math.round(sr * 0.02), range = Math.round(sr * 0.7);
+  let best = approx, bv = Infinity;
+  for (let p = Math.max(win, approx - range); p < Math.min(d.length - win, approx + range); p += win / 2) {
+    let e = 0; for (let k = 0; k < win; k += 4) e += d[p + k] * d[p + k];
+    e *= 1 + Math.abs(p - approx) / range * 0.5;
+    if (e < bv) { bv = e; best = p; }
+  }
+  return best;
+}
+
+/** 장면 배열 → 500자 단위로 묶어 요청 → 이어붙인 뒤 장면별 버퍼로 분할 */
+export async function synthesizeScenes(key, scenes, opt, onProgress, signal) {
+  const groups = [];
+  let cur = [];
+  scenes.forEach((t, i) => {
+    const len = cur.reduce((a, j) => a + scenes[j].length + 1, 0);
+    if (cur.length && len + t.length > 500) { groups.push(cur); cur = []; }
+    cur.push(i);
+  });
+  if (cur.length) groups.push(cur);
+  const result = new Array(scenes.length).fill(null);
+  let done = 0;
+  for (const g of groups) {
+    const parts = [];
+    const text = g.map((i) => scenes[i]).join('\n');
+    // 500자를 넘는 단일 장면은 문장 단위로 쪼개서 이어붙임
+    const chunks = text.length > 500 ? text.match(/[\s\S]{1,480}(?=\s|$)/g) || [text] : [text];
+    for (const c of chunks) parts.push(await geminiTTS(key, c.trim(), opt, signal));
+    const whole = trimSilence(parts.length > 1 ? concatBuffers(parts) : parts[0]);
+    if (g.length === 1) result[g[0]] = whole;
+    else {
+      const totalChars = g.reduce((a, i) => a + Math.max(1, scenes[i].replace(/\s/g, '').length), 0);
+      let acc = 0, prev = 0;
+      g.forEach((i, k) => {
+        acc += Math.max(1, scenes[i].replace(/\s/g, '').length);
+        const end = k === g.length - 1 ? whole.length : quietCut(whole, Math.round(whole.length * acc / totalChars));
+        result[i] = trimSilence(sliceBuffer(whole, prev, Math.max(prev + 1, end)));
+        prev = end;
+      });
+    }
+    done += g.length;
+    onProgress && onProgress(done / scenes.length);
+  }
+  return result;
+}
+
+/** AI 얼굴 변형 (사용자 키, 유료: 장당 약 55원) */
+export const IMAGE_MODELS = ['gemini-2.5-flash-image', 'gemini-2.5-flash-image-preview'];
+export async function geminiFaceSwap(key, dataUrl) {
+  const m = /^data:([^;]+);base64,(.*)$/.exec(dataUrl || '');
+  if (!m) throw new Error('이미지를 읽지 못했어요');
+  const prompt = '이 사진 속 모든 사람의 얼굴을 실존하지 않는 가상의 인물 얼굴로 자연스럽게 바꿔 주세요. 표정·각도·조명·배경·옷·구도는 그대로 유지하고, 사진 크기와 비율도 그대로 유지하세요.';
+  let lastErr = null;
+  for (const model of IMAGE_MODELS) {
+    try {
+      const j = await gfetch(model, key, {
+        contents: [{ role: 'user', parts: [{ inlineData: { mimeType: m[1], data: m[2] } }, { text: prompt }] }],
+        generationConfig: { responseModalities: ['IMAGE', 'TEXT'] },
+      });
+      const part = (j?.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData || p.inline_data);
+      const inl = part && (part.inlineData || part.inline_data);
+      if (!inl) throw new Error('응답에 이미지가 없어요');
+      return `data:${inl.mimeType || inl.mime_type || 'image/png'};base64,${inl.data}`;
+    } catch (e) { lastErr = e; if (e.status === 404) continue; break; }
+  }
+  throw new Error(lastErr && lastErr.status != null ? friendly(lastErr) : (lastErr?.message || '이미지 변형 실패'));
+}
+
+/* ───────────────────────── 녹화 ───────────────────────── */
+export function pickMime() {
+  if (!window.MediaRecorder) return null;
+  if (window.__mimeRetry) return 'video/webm;codecs=vp9,opus';
+  // 오디오가 함께 들어가므로 'opus까지 지원되는' 조합을 먼저 고른다.
+  // (video/mp4;codecs=avc1 처럼 오디오 코덱이 빠진 조합은 오디오 트랙과 함께 쓰면 실패한다)
+  const list = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1,mp4a', 'video/mp4;codecs="avc1.42E01E,mp4a.40.2"', 'video/mp4']; 
+  for (const m of list) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) { /* noop */ } }
+  return '';
+}
+/**
+ * canvas를 30fps로 캡처 + 오디오 그래프를 MediaStreamDestination으로 합성해 녹화.
+ * frame(t) 는 오디오 시계 기준 시각으로 매 프레임 호출됨.
+ */
+export function recordVideo(o) {
+  // MP4(H.264/AAC)는 브라우저·기기별 지원이 달라서, 첫 시도가 실패하면 WebM으로 한 번 더 시도한다.
+  return recordVideoOnce(o).catch((e) => {
+    if (window.__mimeRetry) throw e;
+    window.__mimeRetry = true;
+    return recordVideoOnce(o).finally(() => { window.__mimeRetry = false; });
+  });
+}
+function recordVideoOnce({ canvas, engine, total, frame, startAudio, onProgress, shouldCancel, onWake }) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      const mime = pickMime();
+      if (mime === null || !canvas.captureStream) throw new Error('이 브라우저는 영상 녹화(MediaRecorder)를 지원하지 않아요. 크롬·엣지·삼성 인터넷 최신 버전을 사용해 주세요.');
+      const ctx = await engine.resume();
+      const dest = ctx ? ctx.createMediaStreamDestination() : null;
+      frame(0);
+      const vs = canvas.captureStream(30);
+      const tracks = [...vs.getVideoTracks(), ...(dest ? dest.stream.getAudioTracks() : [])];
+      const stream = new MediaStream(tracks);
+      const opts = { videoBitsPerSecond: 12_000_000, audioBitsPerSecond: 192_000 };
+      if (mime) opts.mimeType = mime;
+      const rec = new MediaRecorder(stream, opts);
+      const chunks = [];
+      let session = null, raf = 0, tick = 0, finished = false;
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onerror = (e) => { cleanup(); reject(new Error('녹화 중 오류: ' + (e.error?.message || '알 수 없음'))); };
+      rec.onstop = () => {
+        cleanup();
+        if (finished === 'cancel') { resolve(null); return; }
+        const type = (rec.mimeType || mime || 'video/webm').split(';')[0];
+        const blob = new Blob(chunks, { type });
+        if (!blob.size) { reject(new Error('녹화 결과가 비어 있어요')); return; }
+        resolve({ blob, type, ext: /mp4/.test(type) ? 'mp4' : 'webm' });
+      };
+      const cleanup = () => { cancelAnimationFrame(raf); clearInterval(tick); if (session) session.stop(); tracks.forEach((t) => t.stop()); };
+      const t0wall = performance.now();
+      const loop = () => {
+        if (finished) return;
+        const t = (performance.now() - t0wall) / 1000;
+        frame(Math.max(0, Math.min(t, total)));
+        onProgress && onProgress(Math.min(1, t / total), (performance.now() - t0wall) / 1000);
+        if (shouldCancel && shouldCancel()) { finished = 'cancel'; rec.stop(); return; }
+        if (t >= total + 0.2) { finished = true; rec.stop(); return; }
+        raf = requestAnimationFrame(loop);
+      };
+      rec.start(1000);
+      session = startAudio(dest);
+      raf = requestAnimationFrame(loop);
+      // 탭이 백그라운드로 가서 rAF가 멈추는 경우 대비(저속 보조 루프)
+      tick = setInterval(() => { if (document.hidden && !finished) loop(); }, 250);
+    } catch (e) { reject(e); }
+  });
+}
