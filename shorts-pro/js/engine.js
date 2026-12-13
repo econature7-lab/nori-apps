@@ -375,7 +375,7 @@ function faceSticker(ctx, fx, fy, fw, fh) {
   ctx.beginPath(); ctx.arc(cx, cy + r * 0.04, r * 0.3, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
   ctx.restore();
 }
-function drawPhoto(ctx, A, s, x, y, w, h, scale = 1) {
+function drawPhoto(ctx, A, s, x, y, w, h, scale = 1, alpha = 1) {
   const ph = s && s.photoId ? A.get(s.photoId) : null;
   const img = ph && ph.img;
   const iw = img ? img.naturalWidth || img.width : 0, ih = img ? img.naturalHeight || img.height : 0;
@@ -385,8 +385,13 @@ function drawPhoto(ctx, A, s, x, y, w, h, scale = 1) {
     ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
     return;
   }
+  if (!(alpha > 0.002)) return;
   const k = Math.max(w / iw, h / ih) * scale;
   const dw = iw * k, dh = ih * k, dx = x + (w - dw) / 2, dy = y + (h - dh) / 2;
+  // 사진 그리기는 반드시 자기 save/restore 안에서, 알파는 곱해서만 적용한다.
+  // (호출자가 ctx.globalAlpha를 직접 만지다 0이 남으면 사진이 통째로 사라진다)
+  ctx.save();
+  if (alpha !== 1) ctx.globalAlpha = ctx.globalAlpha * alpha;
   ctx.drawImage(img, dx, dy, dw, dh);
   const mode = A.faceMode;
   if (mode && mode !== 'none' && ph.faces && ph.faces.length && !(mode === 'ai' && ph.ai)) {
@@ -396,6 +401,7 @@ function drawPhoto(ctx, A, s, x, y, w, h, scale = 1) {
       else faceSticker(ctx, fx, fy, fw, fh);
     }
   }
+  ctx.restore();
 }
 const kenBurns = (s, local) => (s.transition === 'zoom' ? 1 + 0.06 * clamp(local / s.dur, 0, 1) : 1);
 function drawPhotoArea(ctx, fr, x, y, w, h, r) {
@@ -403,12 +409,9 @@ function drawPhotoArea(ctx, fr, x, y, w, h, r) {
   ctx.save();
   rr(ctx, x, y, w, h, r); ctx.clip();
   ctx.fillStyle = '#151a22'; ctx.fillRect(x, y, w, h);
-  const base = ctx.globalAlpha;
   if (prev && sc.transition === 'fade' && local < 0.25) {
-    drawPhoto(ctx, A, prev, x, y, w, h, kenBurns(prev, prev.dur));
-    ctx.globalAlpha = base * (local / 0.25);
-    drawPhoto(ctx, A, sc, x, y, w, h, kenBurns(sc, local));
-    ctx.globalAlpha = base;
+    drawPhoto(ctx, A, prev, x, y, w, h, kenBurns(prev, prev.dur), 1);
+    drawPhoto(ctx, A, sc, x, y, w, h, kenBurns(sc, local), clamp(local / 0.25, 0, 1));
   } else if (prev && sc.transition === 'slide' && local < 0.35) {
     const e = easeOut(local / 0.35);
     ctx.save(); ctx.translate(-w * e, 0); drawPhoto(ctx, A, prev, x, y, w, h, kenBurns(prev, prev.dur)); ctx.restore();
@@ -721,10 +724,13 @@ function drawWatermark(ctx, th) {
 /** 프레임 1장 렌더 — ctx 좌표계는 호출자가 1080×1920으로 맞춰야 함 */
 export function renderFrame(ctx, P, tl, t, A) {
   ctx.save();
-  ctx.textBaseline = 'middle';
-  // 프레임마다 알파를 1로 되돌린다 — 자막 페이드(globalAlpha *= a)가 0이 된 채로
+  // 프레임마다 그리기 상태를 초기화한다 — 자막 페이드(globalAlpha *= a)나 그림자가
   // 다음 프레임에 남아 사진이 통째로 사라지는 문제를 막는다.
   ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.filter = 'none';
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+  ctx.textBaseline = 'middle';
   let th = null;
   const I = tl.intro;
   if (I > 0 && t < I) {

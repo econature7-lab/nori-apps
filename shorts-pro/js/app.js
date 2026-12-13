@@ -896,8 +896,20 @@ function updatePlayBtn() {
 
 /* ───────────────────────── 렌더 루프 ───────────────────────── */
 const mainCanvas = () => $('#mainCanvas');
+/* 캔버스마다 2D 컨텍스트를 한 번만 만든다. 녹화용 캔버스는 알파 없는(opaque) 컨텍스트로
+   만들어 사진·배경이 알파 합성 단계에서 빠지는 경우를 줄인다. */
+const ctxCache = new WeakMap();
+function ctxOf(canvas) {
+  let c = ctxCache.get(canvas);
+  if (!c) {
+    const opt = canvas.id === 'exportCanvas' ? { alpha: false } : undefined;
+    c = canvas.getContext('2d', opt) || canvas.getContext('2d');
+    ctxCache.set(canvas, c);
+  }
+  return c;
+}
 function renderTo(canvas, t) {
-  const ctx = canvas.getContext('2d');
+  const ctx = ctxOf(canvas);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.setTransform(canvas.width / E.W, 0, 0, canvas.height / E.H, 0, 0);
   A.faceMode = P.face.mode;
@@ -957,16 +969,22 @@ function renderStep5Info() {
   const why = noVoiceReason();
   $('#noVoiceBanner').hidden = !why;
   $('#noVoiceWhy').textContent = why ? ` ${why}` : '';
-  const mime = M.pickMime();
-  const fmt = mime === null ? '지원 안 됨' : /mp4/.test(mime) ? 'MP4 (H.264/AAC)' : /vp9/.test(mime) ? 'WebM (VP9/Opus)' : 'WebM';
+  // 형식 표기: 녹화가 끝났으면 MediaRecorder가 실제로 만든 형식(codec 포함)을, 아니면 지금 브라우저가
+  // 지원하는 형식을 보여 준다. (요청은 MP4인데 저장은 WebM이 되는 경우가 있어 표기가 어긋났다)
+  const saved = S.result && (S.result.codecType || S.result.type);
+  const predicted = M.pickMime();
+  const fmt = saved ? formatName(saved) : predicted === null ? '지원 안 됨' : formatName(predicted);
+  const fmtNote = saved ? ' · 저장된 파일 기준' : predicted === null ? '' : ' · 저장 예정';
   const bgm = P.bgm.id === 'none' ? '없음' : P.bgm.id === 'custom' ? (S.customBgm ? S.customBgm.name : '없음') : (M.BGM_PRESETS.find((b) => b.id === P.bgm.id) || {}).name;
   const voice = why ? '<span style="color:#FF8A8C">없음 (음악만)</span>' : `${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name} · 포함`;
   $('#exportInfo').innerHTML = `<dt>길이</dt><dd>${fmtT(T.total)} (${T.scenes.length}장면${T.intro ? ' + 인트로 3초' : ''})</dd>
     <dt>레이아웃</dt><dd>${(E.LAYOUTS.find((l) => l.id === P.design.layout) || {}).name}</dd>
     <dt>자막</dt><dd>${(E.PRESETS.find((p) => p.id === P.design.preset) || {}).name} · ${(E.FONTS.find((f) => f.id === P.design.font) || {}).name}</dd>
     <dt>목소리</dt><dd>${voice}</dd><dt>배경음악</dt><dd>${esc(bgm)}</dd>
-    <dt>형식</dt><dd>${fmt} · 1080×1920 · 30fps · 12Mbps</dd>`;
-  const can = mime !== null && !!HTMLCanvasElement.prototype.captureStream;
+    <dt>형식</dt><dd>${fmt}${fmtNote} · 1080×1920 · 30fps (최대 12Mbps)</dd>`;
+  if (saved && /webm/i.test(saved)) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>이 브라우저에서는 MP4 대신 WebM(VP9)으로 저장했어요. 유튜브·인스타그램에 그대로 올릴 수 있어요.</dd>');
+  else if (!saved && predicted !== null && !/mp4/i.test(predicted)) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>이 브라우저에서는 MP4 대신 WebM으로 저장돼요. 파일 이름 뒤 확장자(.webm)를 확인하세요.</dd>');
+  const can = predicted !== null && !!HTMLCanvasElement.prototype.captureStream;
   $('#exportBtn').disabled = !can || !P.scenes.length;
   if (!can) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd style="color:#FFB3B4">이 브라우저는 영상 녹화를 지원하지 않아요. PC 크롬·엣지를 이용해 주세요.</dd>');
   else if (!P.scenes.length) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd style="color:#FFD9A0">대본이 없어요. 2단계에서 대본을 만들어 주세요.</dd>');
@@ -978,10 +996,28 @@ function renderOGCard() {
   E.renderOG(ctx, P, A, (tl().scenes[0] || {}).photoId || (pool[0] || {}).id);
 }
 function fileStamp() { const d = new Date(); return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}`; }
+function formatName(t) {
+  const m = String(t || '').toLowerCase();
+  if (!m) return '브라우저 기본 형식';
+  if (/mp4/.test(m)) return /avc1|h264/.test(m) ? 'MP4 (H.264 + AAC)' : 'MP4';
+  if (/vp9/.test(m)) return 'WebM (VP9 + Opus)';
+  if (/vp8/.test(m)) return 'WebM (VP8 + Opus)';
+  if (/webm/.test(m)) return 'WebM';
+  return t;
+}
 async function waitImages() {
   const T = tl();
   const ids = [...new Set(T.scenes.map((s) => s.photoId).filter(Boolean))];
-  await Promise.all(ids.map((id) => { const a = A.get(id); const im = a && a.img; return im && im.decode && !im.naturalWidth ? im.decode().catch(() => null) : null; }));
+  const probe = document.createElement('canvas'); probe.width = 8; probe.height = 8;
+  const px = probe.getContext('2d', { willReadFrequently: true }) || probe.getContext('2d');
+  for (const id of ids) {
+    const a = A.get(id); const im = a && a.img;
+    if (!im) continue;
+    if (im.decode) { try { await im.decode(); } catch (e) { /* noop */ } }
+    // 녹화 첫 프레임에서 사진이 빠지지 않도록 1픽셀이라도 미리 그려 디코드·래스터를 끝내 둔다
+    try { px.clearRect(0, 0, 8, 8); px.drawImage(im, 0, 0, 8, 8); px.getImageData(0, 0, 1, 1); } catch (e) { /* noop */ }
+  }
+  S.dirty = true;
 }
 async function startExport() {
   if (S.exporting) return;
@@ -1018,12 +1054,12 @@ async function startExport() {
       if (S.result && S.result.url) URL.revokeObjectURL(S.result.url);
       const url = URL.createObjectURL(res.blob);
       const name = `쇼츠픽Pro_${fileStamp()}.${res.ext}`;
-      S.result = { url, name, size: res.blob.size, ext: res.ext };
+      S.result = { url, name, size: res.blob.size, ext: res.ext, type: res.type, codecType: res.codecType || res.type };
       const a = $('#downloadLink'); a.href = url; a.download = name;
-      $('#doneMeta').textContent = `${name} · ${(res.blob.size / 1048576).toFixed(1)}MB`;
+      $('#doneMeta').textContent = `${name} · ${(res.blob.size / 1048576).toFixed(1)}MB · ${formatName(S.result.codecType)}`;
       const v = $('#resultVideo'); v.src = url;
       toast('영상이 완성됐어요! 다운로드를 눌러 저장하세요.', 'ok');
-      window.__lastExport = { size: res.blob.size, type: res.type, name, duration: T.total };
+      window.__lastExport = { size: res.blob.size, type: res.type, codecType: res.codecType || res.type, name, duration: T.total };
     } else toast('녹화를 취소했어요.');
   } catch (e) {
     toast(e.message || '녹화에 실패했어요.', 'err');

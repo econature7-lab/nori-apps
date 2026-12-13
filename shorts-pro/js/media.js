@@ -549,7 +549,19 @@ function recordVideoOnce({ canvas, engine, total, frame, startAudio, onProgress,
       const ctx = await engine.resume();
       const dest = ctx ? ctx.createMediaStreamDestination() : null;
       frame(0);
-      const vs = canvas.captureStream(30);
+      /* 캡처 방식: 사진처럼 drawImage로 그린 레이어가 캡처 프레임에서 빠지는 환경이 있어
+         (배경·제목·자막은 찍히는데 사진만 사라짐) 프레임을 그린 직후 requestFrame()으로
+         그 프레임을 직접 밀어넣는다. requestFrame이 없는 브라우저는 30fps 자동 캡처. */
+      let vs = null, pushFrame = null;
+      try {
+        const s0 = canvas.captureStream(0);
+        const v0 = s0.getVideoTracks()[0];
+        if (v0 && typeof v0.requestFrame === 'function') {
+          vs = s0;
+          pushFrame = () => { try { v0.requestFrame(); } catch (e) { /* noop */ } };
+        } else if (s0.getTracks) s0.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* noop */ } });
+      } catch (e) { /* 아래 자동 캡처로 대체 */ }
+      if (!vs) vs = canvas.captureStream(30);
       const tracks = [...vs.getVideoTracks(), ...(dest ? dest.stream.getAudioTracks() : [])];
       const stream = new MediaStream(tracks);
       const opts = { videoBitsPerSecond: 12_000_000, audioBitsPerSecond: 192_000 };
@@ -562,10 +574,12 @@ function recordVideoOnce({ canvas, engine, total, frame, startAudio, onProgress,
       rec.onstop = () => {
         cleanup();
         if (finished === 'cancel') { resolve(null); return; }
-        const type = (rec.mimeType || mime || 'video/webm').split(';')[0];
+        const fullType = rec.mimeType || mime || 'video/webm';
+        const type = fullType.split(';')[0];
         const blob = new Blob(chunks, { type });
         if (!blob.size) { reject(new Error('녹화 결과가 비어 있어요')); return; }
-        resolve({ blob, type, ext: /mp4/.test(type) ? 'mp4' : 'webm' });
+        // 화면 표기는 요청값이 아니라 MediaRecorder가 실제로 만든 형식(codec 포함)을 쓴다.
+        resolve({ blob, type, codecType: fullType, ext: /mp4/.test(type) ? 'mp4' : 'webm' });
       };
       const cleanup = () => { cancelAnimationFrame(raf); clearInterval(tick); if (session) session.stop(); tracks.forEach((t) => t.stop()); };
       const t0wall = performance.now();
@@ -573,6 +587,7 @@ function recordVideoOnce({ canvas, engine, total, frame, startAudio, onProgress,
         if (finished) return;
         const t = (performance.now() - t0wall) / 1000;
         frame(Math.max(0, Math.min(t, total)));
+        if (pushFrame) pushFrame();
         onProgress && onProgress(Math.min(1, t / total), (performance.now() - t0wall) / 1000);
         if (shouldCancel && shouldCancel()) { finished = 'cancel'; rec.stop(); return; }
         if (t >= total + 0.2) { finished = true; rec.stop(); return; }
