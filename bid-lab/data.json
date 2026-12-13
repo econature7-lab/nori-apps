@@ -1,17 +1,17 @@
 {
  "meta": {
-  "asOf": "2026-12-13",
-  "collectedAt": "2026-12-13 06:55 KST",
+  "asOf": "2026-12-14",
+  "collectedAt": "2026-12-14 06:55 KST",
   "source": "나라장터 공개 공고·입찰진행정보 — 공공일감(work.00data.kr) 공개 목록/상세에서 자동 수집(유료 API·인증키 미사용) · 진행 일정(PQ심사·공동수급협정서·자격등록·설명회·입찰서·개찰) 포함 · 협정사: 하우재_건축협정사_정리 시트(2026-11-20)",
-  "count": 35,
-  "updatedAt": "2026-12-13 06:55 KST",
+  "count": 37,
+  "updatedAt": "2026-12-14 06:55 KST",
   "updater": "bid-lab/update_bids.py (GitHub Actions, 매일 07:00 KST)",
   "auto": {
-   "newThisRun": 3,
-   "updatedThisRun": 0,
+   "newThisRun": 2,
+   "updatedThisRun": 3,
    "prunedThisRun": 0,
-   "autoBids": 13,
-   "scanned": 298,
+   "autoBids": 15,
+   "scanned": 299,
    "scanCodes": [
     "svc-arch"
    ]
@@ -421,7 +421,7 @@
    "rate": 86.745,
    "ev": null,
    "deadline": "2026-12-14T10:00",
-   "regClose": "12/13(일) 18:00",
+   "regClose": "12/13(일) 18:00 (지남)",
    "jv": "허용(5개사 이내)",
    "regions": [],
    "groups": [
@@ -484,7 +484,7 @@
    "rate": 87.745,
    "ev": "예비가격 -3% ~ +3%",
    "deadline": "2026-12-14T15:00",
-   "regClose": "12/13(일) 18:00",
+   "regClose": "12/13(일) 18:00 (지남)",
    "jv": "공동수급불허",
    "regions": [
     "서울특별시"
@@ -2014,7 +2014,7 @@
    "rate": 86.745,
    "ev": null,
    "deadline": "2026-12-14T10:00",
-   "regClose": "12/13(일) 18:00",
+   "regClose": "12/13(일) 18:00 (지남)",
    "jv": "공동이행",
    "regions": [],
    "groups": [
@@ -2438,6 +2438,139 @@
    ],
    "source": "auto",
    "autoAddedAt": "2026-12-11 23:38 KST"
+  },
+  {
+   "no": "R26BK01859089",
+   "title": "MVDC 통합관제센터(TOC) 건축 및 테스트베드 기반조성 기본 및 실시설계용역",
+   "org": "한국전기연구원",
+   "category": "건축설계",
+   "base": 320659000,
+   "est": 291508182,
+   "rate": 88.745,
+   "ev": "예비가격 -2% ~ +2%",
+   "deadline": "2026-12-17T10:00",
+   "regClose": "12/16(수) 18:00",
+   "jv": "혼합방식",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": [
+      "1106",
+      "4817",
+      "3572",
+      "1491",
+      "1490",
+      "1320"
+     ]
+    }
+   ],
+   "groupSource": "나라장터 업종제한",
+   "method": "적격심사제",
+   "contract": "총액계약",
+   "pq": true,
+   "note": "자동 수집 · 업종제한 설계업(전문설계1종),건축사사무소,건축사사무소,엔지니어링사업(정보통신),일반소방시설설계업(전기),일반소방시설설계업(전기),일반소방시설설계업(기계),일반소방시설설계업(기계),기술사사무소(정보통신),설계업(전문설계1종) · 적격심사제 · PQ(사업수행능력) 평가 · 복수 업종은 공고문 허용업종 표 확인",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01859089",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01859089&bidPbancOrd=000",
+   "methodKind": "price",
+   "rec": {
+    "ep": 321460648,
+    "low": 285280252,
+    "rec": 285344383,
+    "bidRate": 88.9869
+   },
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "pq",
+     "label": "PQ심사 신청",
+     "at": "2026-12-10T18:00"
+    },
+    {
+     "k": "reg",
+     "label": "입찰참가자격 등록",
+     "at": "2026-12-16T18:00"
+    },
+    {
+     "k": "jv",
+     "label": "공동수급협정서 제출",
+     "at": "2026-12-10T18:00"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2026-12-17T10:00"
+    },
+    {
+     "k": "open",
+     "label": "개찰",
+     "at": "2026-12-17T11:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-14 06:55 KST"
+  },
+  {
+   "no": "R26BK01898262",
+   "title": "청사이전 대상시설 실시설계용역",
+   "org": "해양수산부 목포지방해양수산청 진도항행정보시설사무소",
+   "category": "건축설계",
+   "base": 35000000,
+   "est": 31818182,
+   "rate": 89.745,
+   "ev": "예비가격 -2% ~ +2%",
+   "deadline": "2026-12-17T16:00",
+   "regClose": "12/16(수) 18:00",
+   "jv": "공동수급불허",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": []
+    }
+   ],
+   "groupSource": "업종제한 없음",
+   "method": "적격심사제",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 없음 · 적격심사제",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01898262",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01898262&bidPbancOrd=000",
+   "methodKind": "price",
+   "rec": {
+    "ep": 35087500,
+    "low": 31489277,
+    "rec": 31496277,
+    "bidRate": 89.9894
+   },
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "reg",
+     "label": "입찰참가자격 등록",
+     "at": "2026-12-16T18:00"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2026-12-17T16:00"
+    },
+    {
+     "k": "open",
+     "label": "개찰",
+     "at": "2026-12-17T17:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-14 06:55 KST"
   },
   {
    "no": "R26BK01899114",
