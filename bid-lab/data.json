@@ -1,17 +1,17 @@
 {
  "meta": {
-  "asOf": "2026-12-14",
-  "collectedAt": "2026-12-14 06:55 KST",
+  "asOf": "2026-12-15",
+  "collectedAt": "2026-12-15 06:55 KST",
   "source": "나라장터 공개 공고·입찰진행정보 — 공공일감(work.00data.kr) 공개 목록/상세에서 자동 수집(유료 API·인증키 미사용) · 진행 일정(PQ심사·공동수급협정서·자격등록·설명회·입찰서·개찰) 포함 · 협정사: 하우재_건축협정사_정리 시트(2026-11-20)",
-  "count": 37,
-  "updatedAt": "2026-12-14 06:55 KST",
+  "count": 34,
+  "updatedAt": "2026-12-15 06:55 KST",
   "updater": "bid-lab/update_bids.py (GitHub Actions, 매일 07:00 KST)",
   "auto": {
    "newThisRun": 2,
-   "updatedThisRun": 3,
-   "prunedThisRun": 0,
-   "autoBids": 15,
-   "scanned": 299,
+   "updatedThisRun": 2,
+   "prunedThisRun": 5,
+   "autoBids": 14,
+   "scanned": 311,
    "scanCodes": [
     "svc-arch"
    ]
@@ -412,130 +412,6 @@
  },
  "bids": [
   {
-   "no": "R26BK01879164",
-   "title": "백족문화공원 조성사업 기본 및 실시설계용역",
-   "org": "경기도 이천시",
-   "category": "조경·공원 설계",
-   "base": 504900000,
-   "est": 459000000,
-   "rate": 86.745,
-   "ev": null,
-   "deadline": "2026-12-14T10:00",
-   "regClose": "12/13(일) 18:00 (지남)",
-   "jv": "허용(5개사 이내)",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": []
-    }
-   ],
-   "groupSource": "공고문 본문",
-   "method": "적격심사제",
-   "contract": "총액계약",
-   "pq": true,
-   "note": "공고문 요건: 건설엔지니어링(가·나)+농·산지전용협의(다)+토질조사(라)를 모두 충족 — 4817 단독 불가, 건설엔지니어링사 대표사+조경·토질 분담 구조",
-   "hold": "공고문 본문상 건설엔지니어링·농산지전용·토질 자격을 모두 요구해 건축사사무소 단독으로는 참여할 수 없습니다.",
-   "force": "r",
-   "forceLabel": "비추천 · 자격 미달",
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01879164",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01879164&bidPbancOrd=000",
-   "methodKind": "price",
-   "rec": {
-    "ep": 506162250,
-    "low": 439070444,
-    "rec": 439171424,
-    "bidRate": 86.9819
-   },
-   "baseDerived": false,
-   "sched": [
-    {
-     "k": "reg",
-     "label": "입찰참가자격 등록",
-     "at": "2026-12-13T18:00"
-    },
-    {
-     "k": "jv",
-     "label": "공동수급협정서 제출",
-     "at": "2026-12-13T18:00",
-     "mode": "전자"
-    },
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "from": "2026-12-05T10:00",
-     "to": "2026-12-14T10:00"
-    },
-    {
-     "k": "open",
-     "label": "개찰",
-     "at": "2026-12-14T11:00"
-    }
-   ]
-  },
-  {
-   "no": "R26BK01882460",
-   "title": "[긴급]목동중 급식시설 증축, 리모델링 및 내진보강공사 상주감리용역",
-   "org": "서울특별시교육청 서울특별시강서양천교육지원청",
-   "category": "건축감리(상주)",
-   "base": 162752000,
-   "est": 147956924,
-   "rate": 87.745,
-   "ev": "예비가격 -3% ~ +3%",
-   "deadline": "2026-12-14T15:00",
-   "regClose": "12/13(일) 18:00 (지남)",
-   "jv": "공동수급불허",
-   "regions": [
-    "서울특별시"
-   ],
-   "groups": [
-    {
-     "g": "A",
-     "codes": [
-      "4817"
-     ]
-    }
-   ],
-   "groupSource": "나라장터 업종제한",
-   "method": "적격심사제",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "4817 단독 · 공동수급 불허 · 상주감리(인력 배치 확인)",
-   "hold": null,
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01882460",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01882460&bidPbancOrd=000",
-   "methodKind": "price",
-   "rec": {
-    "ep": 163158880,
-    "low": 143163759,
-    "rec": 143196310,
-    "bidRate": 87.9844
-   },
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "reg",
-     "label": "입찰참가자격 등록",
-     "at": "2026-12-13T18:00"
-    },
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "from": "2026-12-10T10:00",
-     "to": "2026-12-14T15:00"
-    },
-    {
-     "k": "open",
-     "label": "개찰",
-     "at": "2026-12-14T16:00"
-    }
-   ]
-  },
-  {
    "no": "R26BK01889235",
    "title": "남부여성발전센터 석면해체 및 지장물 철거공사 실시설계용역(건축, 토목 설계)",
    "org": "서울주택도시개발공사(SH)",
@@ -545,7 +421,7 @@
    "rate": 87.745,
    "ev": "예비가격 -3% ~ +3%",
    "deadline": "2026-12-15T12:00",
-   "regClose": "12/14(월) 18:00",
+   "regClose": "12/14(월) 18:00 (지남)",
    "jv": "분담이행",
    "regions": [
     "서울특별시"
@@ -610,7 +486,7 @@
    "rate": 89.745,
    "ev": "예비가격 -2% ~ +2%",
    "deadline": "2026-12-16T10:00",
-   "regClose": "12/14(월) 18:00",
+   "regClose": "12/14(월) 18:00 (지남)",
    "jv": "분담이행",
    "regions": [
     "서울특별시"
@@ -1277,7 +1153,7 @@
    "base": 1050196333,
    "est": 1082676632,
    "rate": 84.95,
-   "ev": null,
+   "ev": "예비가격 -3% ~ +3%",
    "deadline": "2026-12-21T10:00",
    "regClose": "12/20(일) 18:00",
    "jv": "공동수급불허",
@@ -2005,176 +1881,6 @@
    ]
   },
   {
-   "no": "R26BK01882887",
-   "title": "가평군 노인회관 건립사업 건축공사 상주감리용역(긴급)",
-   "org": "경기도 가평군",
-   "category": "건축감리(상주)",
-   "base": 450440000,
-   "est": 409490909,
-   "rate": 86.745,
-   "ev": null,
-   "deadline": "2026-12-14T10:00",
-   "regClose": "12/13(일) 18:00 (지남)",
-   "jv": "공동이행",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": [
-      "4817"
-     ]
-    }
-   ],
-   "groupSource": "나라장터 업종제한",
-   "method": "적격심사제",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "자동 수집 · 업종제한 건축사사무소 · 적격심사제",
-   "hold": null,
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01882887",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01882887&bidPbancOrd=000",
-   "methodKind": "price",
-   "rec": {
-    "ep": 451566100,
-    "low": 391711013,
-    "rec": 391801101,
-    "bidRate": 86.9819
-   },
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "reg",
-     "label": "입찰참가자격 등록",
-     "at": "2026-12-13T18:00"
-    },
-    {
-     "k": "jv",
-     "label": "공동수급협정서 제출",
-     "at": "2026-12-13T18:00"
-    },
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "to": "2026-12-14T10:00"
-    },
-    {
-     "k": "open",
-     "label": "개찰",
-     "at": "2026-12-14T11:00"
-    }
-   ],
-   "source": "auto",
-   "autoAddedAt": "2026-12-11 23:38 KST"
-  },
-  {
-   "no": "R26BK01759409",
-   "title": "야음중학교 다목적강당 증축공사 설계용역 일반 설계공모",
-   "org": "울산광역시교육청 울산광역시강남교육지원청",
-   "category": "건축설계(설계공모) · 원거리",
-   "base": 271453000,
-   "est": 246775455,
-   "rate": null,
-   "ev": null,
-   "deadline": "2026-12-14T17:00",
-   "regClose": "-",
-   "jv": "공동이행",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": [
-      "4817"
-     ]
-    }
-   ],
-   "groupSource": "나라장터 업종제한",
-   "method": "설계공모",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "자동 수집 · 업종제한 건축사사무소 · 설계공모",
-   "hold": null,
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01759409",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01759409&bidPbancOrd=000",
-   "methodKind": "no-price",
-   "rec": null,
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "participate",
-     "label": "설계공모 참가신청",
-     "at": null,
-     "note": "나라장터 진행정보에 없음 — 공고문 확인"
-    },
-    {
-     "k": "desc",
-     "label": "현장설명회",
-     "at": "2026-10-23T15:30"
-    },
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "to": "2026-12-14T17:00"
-    }
-   ],
-   "source": "auto",
-   "autoAddedAt": "2026-12-11 23:38 KST"
-  },
-  {
-   "no": "R26BK01726202",
-   "title": "(가칭)광양시 보훈회관 건립사업 건축설계 용역(공모)",
-   "org": "전남광주통합특별시 광양시",
-   "category": "건축설계(설계공모) · 원거리",
-   "base": 242330000,
-   "est": 220300000,
-   "rate": null,
-   "ev": null,
-   "deadline": "2026-12-14T18:00",
-   "regClose": "-",
-   "jv": "분담이행",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": []
-    }
-   ],
-   "groupSource": "업종제한 없음",
-   "method": "설계공모",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "자동 수집 · 업종제한 없음 · 설계공모",
-   "hold": null,
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01726202",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01726202&bidPbancOrd=000",
-   "methodKind": "no-price",
-   "rec": null,
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "participate",
-     "label": "설계공모 참가신청",
-     "at": null,
-     "note": "나라장터 진행정보에 없음 — 공고문 확인"
-    },
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "to": "2026-12-14T18:00"
-    }
-   ],
-   "source": "auto",
-   "autoAddedAt": "2026-12-11 23:38 KST"
-  },
-  {
    "no": "R26BK01818056",
    "title": "HIP 6층 연구공간 재비치 설계용역(건축, 기계설비)",
    "org": "분당서울대학교병원",
@@ -2385,7 +2091,7 @@
    "base": 252898000,
    "est": 229907273,
    "rate": 86.745,
-   "ev": null,
+   "ev": "예비가격 -3% ~ +3%",
    "deadline": "2026-12-17T10:00",
    "regClose": "12/16(수) 18:00",
    "jv": "공동수급불허",
@@ -2571,6 +2277,120 @@
    ],
    "source": "auto",
    "autoAddedAt": "2026-12-14 06:55 KST"
+  },
+  {
+   "no": "R26BK01903007",
+   "title": "보령 문화테마파크 조성사업 건축 상주감리용역",
+   "org": "충청남도 보령시",
+   "category": "건축감리(상주)",
+   "base": 377515000,
+   "est": 343195454,
+   "rate": 86.745,
+   "ev": "예비가격 -3% ~ +3%",
+   "deadline": "2026-12-21T10:00",
+   "regClose": "12/20(일) 18:00",
+   "jv": "공동이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": [
+      "4817"
+     ]
+    }
+   ],
+   "groupSource": "나라장터 업종제한",
+   "method": "적격심사제",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 건축사사무소 · 적격심사제",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01903007",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01903007&bidPbancOrd=000",
+   "methodKind": "price",
+   "rec": {
+    "ep": 378458788,
+    "low": 328294075,
+    "rec": 328369578,
+    "bidRate": 86.9819
+   },
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "reg",
+     "label": "입찰참가자격 등록",
+     "at": "2026-12-20T18:00"
+    },
+    {
+     "k": "jv",
+     "label": "공동수급협정서 제출",
+     "at": "2026-12-20T18:00"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2026-12-21T10:00"
+    },
+    {
+     "k": "open",
+     "label": "개찰",
+     "at": "2026-12-21T11:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-15 06:55 KST"
+  },
+  {
+   "no": "R26BK01857395",
+   "title": "[설계공모] 공주시 유용미생물 배양실 스마트 기반 구축사업 건축설계공모",
+   "org": "충청남도 공주시",
+   "category": "건축설계(설계공모)",
+   "base": 199150000,
+   "est": 181045455,
+   "rate": null,
+   "ev": null,
+   "deadline": "2026-12-21T18:00",
+   "regClose": "-",
+   "jv": "공동이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": []
+    }
+   ],
+   "groupSource": "업종제한 없음",
+   "method": "설계공모",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 없음 · 설계공모",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01857395",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01857395&bidPbancOrd=000",
+   "methodKind": "no-price",
+   "rec": null,
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "participate",
+     "label": "설계공모 참가신청",
+     "at": null,
+     "note": "나라장터 진행정보에 없음 — 공고문 확인"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2026-12-21T18:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-15 06:55 KST"
   },
   {
    "no": "R26BK01899114",
