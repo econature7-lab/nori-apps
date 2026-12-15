@@ -321,6 +321,32 @@
   .fine-body li{padding-left:14px;position:relative}
   .fine-body li::before{content:"";position:absolute;left:0;top:8px;width:4px;height:4px;border-radius:50%;background:linear-gradient(135deg,#FF5A1F,#FFC24D)}
 
+  /* ── 읽을거리(사주 안내) ───────────────────── */
+  .reading{display:flex;flex-direction:column;gap:14px;margin-top:26px}
+  .readcard{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:22px 20px;box-shadow:var(--shadow)}
+  .readcard > h2{font-size:19px;font-weight:900;letter-spacing:-.035em;line-height:1.35;color:var(--ink);margin:0 0 6px;display:flex;gap:9px;align-items:flex-start}
+  .readcard > h2::before{content:"";display:inline-block;width:7px;height:7px;border-radius:3px;margin-top:9px;flex:none;background:linear-gradient(135deg,#FF5A1F,#FFC24D)}
+  .readcard .rlead{font-size:12.5px;line-height:1.8;color:var(--muted-2);font-weight:600;margin:0 0 14px;padding-left:16px}
+  .readcard h3{font-size:14px;font-weight:900;letter-spacing:-.02em;color:var(--ink-2);margin:18px 0 7px}
+  .readcard h3:first-of-type{margin-top:2px}
+  .readcard p{font-size:12.8px;line-height:1.85;color:var(--muted);font-weight:600;margin:0 0 9px}
+  .readcard p:last-child{margin-bottom:0}
+  .readcard b{color:var(--ink);font-weight:900}
+  .readcard ol,.readcard ul{margin:2px 0 10px}
+  .readcard li{font-size:12.6px;line-height:1.8;color:var(--muted);font-weight:600;padding-left:14px;position:relative;margin-bottom:6px}
+  .readcard li::before{content:"";position:absolute;left:0;top:8px;width:4px;height:4px;border-radius:50%;background:linear-gradient(135deg,#FF5A1F,#FFC24D)}
+  .readcard ol{counter-reset:r}
+  .readcard ol li{padding-left:22px}
+  .readcard ol li::before{counter-increment:r;content:counter(r);top:1px;width:auto;height:auto;color:var(--orange-deep);font-weight:900;font-size:11.5px;border:1px solid var(--orange-soft-2);background:var(--orange-soft);border-radius:999px;padding:1px 6px;line-height:1.5}
+  .readcard .note{background:#FDF7EC;border:1px solid var(--line-2);border-radius:16px;padding:13px 15px;font-size:12.2px;line-height:1.8;color:var(--muted);font-weight:600;margin-top:12px}
+  .readcard .note b{color:var(--orange-deep)}
+  .readcard details.rq{border:1px solid var(--line);border-radius:16px;background:#FDF7EC;padding:0 14px;margin-bottom:8px}
+  .readcard details.rq summary{list-style:none;cursor:pointer;padding:13px 0;font-size:12.8px;font-weight:800;color:var(--ink-2);display:flex;justify-content:space-between;gap:10px;letter-spacing:-.02em}
+  .readcard details.rq summary::-webkit-details-marker{display:none}
+  .readcard details.rq summary::after{content:"+";color:var(--orange-deep);font-weight:900;flex:none}
+  .readcard details.rq[open] summary::after{content:"–"}
+  .readcard details.rq p{font-size:12.2px;padding:0 0 13px;margin:0}
+
   footer{position:relative;z-index:1;margin-top:30px;padding:20px 0 46px;border-top:1px solid var(--line);font-size:11px;color:var(--muted-2);line-height:1.9;font-weight:600}
   footer b{color:var(--ink-2);font-weight:900}
   .flinks{display:flex;flex-wrap:wrap;gap:6px 8px;margin:10px 0}
@@ -468,7 +494,7 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
             <li><b>서버로 보내는 개인정보 — 없음.</b> 생년월일시는 화면 계산에만 쓰고 어디에도 전송하지 않습니다.</li>
             <li><b>선택 저장</b> — ‘이 사주를 내 폰에 기억하기’를 직접 체크한 경우에만 생년월일시가 이 브라우저(localStorage)에 저장됩니다. 서버로는 가지 않으며, ‘저장 삭제’로 언제든 지울 수 있습니다. 체크하지 않으면 아무것도 저장되지 않습니다.</li>
             <li><b>광고</b> — 배너가 게재될 경우 광고 사업자가 쿠키·기기 식별자를 사용할 수 있으며, 이는 해당 사업자의 정책을 따릅니다.</li>
-            <li>운영: 노리짱 웹앱 · 4호 · 문의 <a href="mailto:econature7@gmail.com">econature7@gmail.com</a></li>
+            <li>운영: 에브리랩(everylab.kr) · 문의 <a href="mailto:econature7@gmail.com">econature7@gmail.com</a></li>
           </ul>
         </div>
       </section>
@@ -824,6 +850,87 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
       </details>
     </section>
   </section>
+
+  <!-- ══════════════════ 읽을거리 · 사주 안내 ══════════════════ -->
+  <div class="reading" id="reading">
+
+    <section class="readcard">
+      <h2>사주, 처음 봐도 읽을 수 있습니다</h2>
+      <p class="rlead">한자와 용어가 많아 어렵게 느껴지지만, 순서만 알면 내 사주를 스스로 읽을 수 있습니다. 이 앱이 무엇을 계산하는지, 결과를 어떤 순서로 보면 좋은지 정리했습니다.</p>
+
+      <h3>1. 사주팔자(四柱八字)란</h3>
+      <p>태어난 <b>연·월·일·시</b>를 각각 한 기둥으로 보고, 기둥마다 위아래 두 글자를 붙여 모두 여덟 글자로 만든 것입니다. 위 글자를 <b>천간</b>(갑·을·병·정·무·기·경·신·임·계 열 개), 아래 글자를 <b>지지</b>(자·축·인·묘·진·사·오·미·신·유·술·해 열둘)라고 합니다. 그래서 ‘년주·월주·일주·시주’ 네 기둥, 여덟 글자, 사주팔자입니다.</p>
+      <p>태어난 시간을 모르면 시주를 뺀 <b>여섯 글자</b>로 계산합니다. 여섯 글자만으로도 기질과 흐름을 보는 데는 큰 지장이 없습니다.</p>
+
+      <h3>2. 오행 — 나무·불·흙·쇠·물 다섯 기운</h3>
+      <p>여덟 글자는 다시 다섯 가지 기운으로 나뉩니다. <b>목(나무)·화(불)·토(흙)·금(쇠)·수(물)</b>입니다. 이 다섯은 서로 살려 주기도 하고(나무는 불을 피우고, 불은 흙을 만들고, 흙은 쇠를 품고, 쇠는 물을 머금고, 물은 나무를 키웁니다) 누르기도 합니다. 사주에서는 여덟 글자에 어느 기운이 몇 개 있는지 세어 <b>균형</b>을 봅니다.</p>
+      <p>중요한 것은 <b>많다고 좋고 적다고 나쁘지 않다</b>는 점입니다. 많은 기운은 그 사람의 강점으로, 적은 기운은 채워 주면 좋은 부분으로 읽습니다. 이 앱의 ‘오행 밸런스’와 ‘행운 정보’가 그 안내입니다.</p>
+
+      <h3>3. 일간(日干) — 사주에서 ‘나’를 뜻하는 글자</h3>
+      <p>태어난 날의 천간을 <b>일간</b>이라고 하고, 사주에서 나 자신을 뜻합니다. 일간이 나무면 곧게 자라려는 사람, 불이면 밝히고 데우는 사람처럼 비유로 기질을 설명합니다. 다른 글자들은 일간을 기준으로 ‘나를 돕는 기운인지, 내가 쓰는 기운인지’를 따지므로, <b>결과 화면에서 일간을 먼저 확인</b>하면 나머지 설명이 훨씬 쉽게 읽힙니다.</p>
+
+      <h3>4. 2027 정미년 토정비결이란</h3>
+      <p>토정비결은 한 해의 흐름을 <b>144괘</b>로 나눠 보는 전통 방식입니다. 세는나이와 그해의 태세수로 상괘를, 음력 생월의 날수와 월건수로 중괘를, 음력 생일과 그날의 일진수로 하괘를 정해 144개 중 내 괘 하나를 찾습니다. 그래서 <b>같은 해에 태어났어도 생월·생일에 따라 괘가 다릅니다.</b></p>
+      <p>결과 화면에서는 그 괘를 총운·재물·연애·직업·건강·세운으로 나눠 보여 주고, 상반기·하반기와 월별 포인트를 함께 정리합니다. 한 해를 길게 보는 지도라고 생각하면 됩니다.</p>
+
+      <h3>5. 입력 항목 안내</h3>
+      <ul>
+        <li><b>양력·음력</b> — 신분증에 적힌 생일이 양력이면 그대로 넣으세요. 음력을 고르면 내장된 음양력표로 양력으로 바꿔 계산합니다. 윤달 출생이면 윤달 표시가 자동으로 붙습니다.</li>
+        <li><b>연·월·일</b> — 1940년부터 2026년까지 넣을 수 있습니다. 입춘(2월 4일 전후) 전에 태어났다면 해가 바뀌지 않은 것으로 계산합니다.</li>
+        <li><b>태어난 시진</b> — 자시 23:00~00:59처럼 두 시간 단위로 고릅니다. 모르면 <b>‘시간 모름’</b>을 고르세요. 시주만 빠지고 나머지는 그대로 계산됩니다.</li>
+      </ul>
+      <div class="note"><b>알아 두세요</b> — 입력한 생년월일시는 어디로도 전송되지 않고 이 브라우저 안에서만 계산됩니다. ‘내 폰에 기억하기’를 직접 체크한 경우에만 이 기기에 저장되고, ‘저장 삭제’로 언제든 지울 수 있습니다.</div>
+    </section>
+
+    <section class="readcard">
+      <h2>결과는 이 순서로 읽으면 쉽습니다</h2>
+      <p class="rlead">위에서 아래로 내려가며 한 카드씩 보세요. 처음에는 결론(기질·총운)만 봐도 충분합니다.</p>
+      <ol>
+        <li><b>타고난 기질</b> — 일간을 중심으로 성향과 일하는 방식, 조심할 점을 읽습니다. ‘나와 비슷한가?’를 기준으로 보면 재미있습니다.</li>
+        <li><b>오행 밸런스</b> — 어떤 기운이 많은지, 적은지 봅니다. 많은 기운은 이미 잘하는 것, 적은 기운은 채우면 좋은 부분입니다.</li>
+        <li><b>사주 원국표</b> — 년·월·일·시 글자를 표로 확인합니다. 한자와 한글을 함께 표시하니 외울 필요는 없습니다.</li>
+        <li><b>2027 토정비결</b> — 총운부터 읽고, 궁금한 탭(재물·연애·직업·건강·세운)만 골라 봅니다.</li>
+        <li><b>상·하반기와 월별 포인트</b> — 올해 어느 달에 힘을 주면 좋은지 달력처럼 봅니다.</li>
+        <li><b>행운 정보</b> — 부족한 기운을 색·숫자·방향으로 채우는 제안입니다. 재미로만 받아들이세요.</li>
+      </ol>
+      <p>결과 전체는 ‘결과 복사하기’로 문자나 메모장에 옮겨 둘 수 있습니다. 스크린샷보다 읽기 편하고, 나중에 다시 볼 때도 좋습니다.</p>
+    </section>
+
+    <section class="readcard">
+      <h2>오늘의 운세와 궁합은 이렇게 다릅니다</h2>
+      <h3>오늘의 운세 — 하루 단위</h3>
+      <p>오늘 날짜(한국 시간)의 일진이 내 일간과 어떤 관계를 맺는지로 그날의 기운을 봅니다. 같은 날이면 누구나 같은 일진이지만, 내 사주와 만나는 자리가 달라 사람마다 결과가 다릅니다. 날짜가 바뀌면 자동으로 새로 계산됩니다. 하루를 시작할 때 <b>‘오늘은 어디에 힘을 줄까’</b> 정도로 가볍게 보세요.</p>
+      <h3>둘이 보는 궁합 — 사람 사이</h3>
+      <p>두 사람의 일간 오행이 서로 살리는 사이인지, 천간합처럼 끌리는 짝인지, 태어난 날의 지지가 합인지 충인지를 봅니다. 관계 유형(연인·썸·친구·동료)에 따라 비중이 달라지므로, 같은 두 사람이라도 유형을 바꾸면 점수가 조금 달라집니다. <b>시간을 몰라도 볼 수 있고</b>, 상대방 정보는 저장하지 않습니다.</p>
+      <div class="note"><b>점수는 판단이 아닙니다</b> — 높고 낮음은 사주의 글자 조합을 숫자로 바꾼 것일 뿐, 그 관계가 잘될지 못될지를 정하지 않습니다. 사람을 고르거나 멀리하는 기준으로 쓰지 마세요.</div>
+    </section>
+
+    <section class="readcard">
+      <h2>흔한 오해 다섯 가지</h2>
+      <ul>
+        <li><b>“사주가 나쁘면 인생이 힘들다?”</b> — 아닙니다. 사주는 타고난 재료이고, 그 재료를 어떻게 쓰는지는 살아가며 달라집니다. 이 앱도 좋고 나쁨을 점수로 매기지 않습니다.</li>
+        <li><b>“오행이 비면 안 좋은 사주다?”</b> — 비어 있다는 것은 그 기운을 <b>다른 곳에서 채우면 된다</b>는 뜻으로 읽습니다. 부족한 기운을 알려 주는 것이 ‘행운 정보’입니다.</li>
+        <li><b>“토정비결은 한 해 운명이 정해져 있다?”</b> — 144괘는 그해의 흐름을 크게 나눈 지도입니다. 달마다 준비하는 방법이 다르다는 정도로 보세요.</li>
+        <li><b>“같은 생일이면 사주도 같다?”</b> — 여덟 글자가 같아도 태어난 지역과 시간대, 자라는 환경이 다릅니다. 1954~1961년 출생은 당시 표준시가 UTC+8:30이어서 최대 30분 차이가 날 수 있습니다.</li>
+        <li><b>“운세는 꼭 맞힌다?”</b> — 아닙니다. 이 앱의 운세는 계산값을 조합해 만든 해석이며, 미래를 맞히는 도구가 아닙니다. 재미와 자기 점검을 위한 것입니다.</li>
+      </ul>
+    </section>
+
+    <section class="readcard">
+      <h2>자주 묻는 질문</h2>
+      <details class="rq"><summary>계산은 정말 만세력으로 하나요?</summary><p>네. 년주·월주는 24절기 중 12절기의 시각을 기준으로 세우고, 일주는 60갑자 순환으로 계산합니다. 23시 이후는 전통 방식대로 다음 날 일주로 넘깁니다(조자시). 음양력 변환은 한국천문연구원 기준 표를 내장해 처리합니다.</p></details>
+      <details class="rq"><summary>태어난 시간을 모르는데 볼 수 있나요?</summary><p>볼 수 있습니다. 시간 칸에서 ‘시간 모름’을 고르면 시주를 뺀 여섯 글자로 계산합니다. 오행 밸런스와 원국표도 여섯 글자 기준으로 표시되며, 기질·토정비결·오늘의 운세는 그대로 나옵니다.</p></details>
+      <details class="rq"><summary>음력 생일인데 양력으로 바꿔 넣어야 하나요?</summary><p>아니요. 달력에서 ‘음력’을 고르고 음력 생일을 그대로 넣으면 앱이 양력으로 바꿔 계산합니다. 윤달에 태어났다면 윤달 여부도 함께 표시됩니다.</p></details>
+      <details class="rq"><summary>입춘 전에 태어났는데 해가 어떻게 되나요?</summary><p>사주에서는 입춘(2월 4일 전후)을 새해의 시작으로 봅니다. 그래서 1월이나 2월 초에 태어났다면 달력상 해와 사주의 해가 다를 수 있습니다. 앱은 절기 시각을 기준으로 자동 처리합니다.</p></details>
+      <details class="rq"><summary>입력한 생년월일이 저장되나요?</summary><p>체크하지 않으면 아무것도 저장되지 않습니다. ‘이 사주를 내 폰에 기억하기’를 직접 체크한 경우에만 이 브라우저에 저장되어, 다음에 오늘의 운세를 볼 때 다시 입력하지 않아도 됩니다. 서버로는 전송되지 않고, ‘저장 삭제’로 바로 지울 수 있습니다.</p></details>
+      <details class="rq"><summary>궁합 점수가 낮게 나왔는데 괜찮을까요?</summary><p>점수는 글자 조합을 숫자로 바꾼 참고값입니다. 관계 유형을 바꾸면 점수도 달라지고, 사주에 없는 부분은 대화와 태도로 채워집니다. 낮은 점수를 이유로 관계를 정하지 마세요.</p></details>
+      <details class="rq"><summary>오늘의 운세는 언제 바뀌나요?</summary><p>한국 시간 자정을 기준으로 날짜가 바뀌면 새 일진으로 다시 계산됩니다. 기기 시계가 틀어져 있으면 날짜가 다르게 보일 수 있으니, 폰의 시간을 자동 설정으로 두세요.</p></details>
+      <details class="rq"><summary>결과를 저장하거나 보내려면 어떻게 하나요?</summary><p>결과 화면 아래 ‘결과 복사하기’를 누르면 전체 내용이 복사되어 문자·메모장에 붙여넣을 수 있습니다. 카드 형태로 간단히 보여 주고 싶다면 화면을 캡처해도 됩니다.</p></details>
+      <details class="rq"><summary>이 결과를 결정에 써도 되나요?</summary><p>안 됩니다. 사주·운세는 오락과 자기 점검을 위한 콘텐츠입니다. 병원 진료, 투자·계약, 사람을 고르는 일처럼 결과가 중요한 결정은 전문가와 원본 자료를 기준으로 판단하세요.</p></details>
+      <div class="note">운영: 에브리랩(everylab.kr) · 문의 <a href="mailto:econature7@gmail.com" style="color:var(--orange-deep);font-weight:900">econature7@gmail.com</a><br>이 앱의 운세 콘텐츠는 오락 목적이며, 의학적·재정적 판단의 근거가 아닙니다.</div>
+    </section>
+
+  </div>
 </main>
 
 <footer>
@@ -836,9 +943,10 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
       <a href="../privacy.html">방침 전문</a>
       <a href="../terms.html">이용약관</a>
       <a href="../about.html">사이트 소개</a>
+      <a href="#reading">사주 읽는 법</a>
       <a href="#main" id="toTop">맨 위로</a>
     </div>
-    입력값은 서버에 전송되지 않고 브라우저에서만 계산됩니다 · 노리짱 웹앱 · 4호
+    입력값은 서버에 전송되지 않고 브라우저에서만 계산됩니다 · 에브리랩(everylab.kr)
   </div>
 </footer>
 
@@ -855,7 +963,7 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
       <li><b>선택 저장</b> — ‘이 사주를 내 폰에 기억하기’를 직접 체크한 경우에만 내 생년월일시가 이 브라우저(localStorage)에 저장됩니다. 서버로는 전송되지 않고, 오늘의 운세 화면의 ‘저장 삭제’로 언제든 지울 수 있습니다. 궁합에 입력한 상대방 정보는 저장하지 않습니다.</li>
       <li><b>전송</b> — 입력값을 서버로 보내는 코드가 없습니다. 모든 계산은 자바스크립트로 기기 안에서 끝납니다.</li>
       <li><b>광고</b> — 배너가 게재될 경우 광고 사업자(카카오애드핏·쿠팡 파트너스)가 쿠키·기기 식별자를 사용할 수 있으며, 이는 해당 사업자의 개인정보처리방침을 따릅니다. 쿠팡 파트너스 배너를 통해 구매가 이뤄지면 운영자가 일정액의 수수료를 받습니다. 광고는 입력값과 무관합니다.</li>
-      <li><b>문의</b> — <a href="mailto:econature7@gmail.com">econature7@gmail.com</a> · 운영: 노리짱 웹앱 · 4호</li>
+      <li><b>문의</b> — <a href="mailto:econature7@gmail.com">econature7@gmail.com</a> · 운영: 에브리랩(everylab.kr)</li>
     </ul>
     <p style="margin-top:12px;font-size:11.5px">이 앱의 운세 콘텐츠는 오락 목적이며, 의학적·재정적 판단의 근거가 아닙니다.</p>
     <button class="btn btn-ghost" type="button" data-close="1" style="width:100%;margin-top:6px">확인</button>

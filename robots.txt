@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /bid-lab/
 
 Sitemap: https://everylab.kr/sitemap.xml

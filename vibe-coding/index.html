@@ -593,6 +593,30 @@
   .howto-body li{margin:4px 0}
   .howto-body b{color:var(--navy)}
   .howto-body .fine{display:block;margin-top:8px;font-size:11.5px;color:var(--ink-3)}
+  /* ── 읽을거리(지시서 가이드) ──────────────── */
+  .reading{position:relative;z-index:1;padding:6px 0 30px}
+  .rcard{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:26px 24px;box-shadow:0 1px 2px rgba(16,31,56,.04),0 18px 36px -30px rgba(16,31,56,.4)}
+  .rcard h2{font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--ink);margin:26px 0 10px;display:flex;gap:9px;align-items:flex-start;line-height:1.4}
+  .rcard h2:first-child{margin-top:0}
+  .rcard h2::before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;margin-top:9px;flex:none;background:linear-gradient(135deg,var(--gold),var(--gold-2))}
+  .rcard p{font-size:13.8px;line-height:1.9;color:var(--ink-3);margin:0 0 10px}
+  .rcard p:last-child{margin-bottom:0}
+  .rcard b{color:var(--ink);font-weight:800}
+  .rcard .rlist{margin:4px 0 12px;counter-reset:rc}
+  .rcard .rlist li{list-style:none;font-size:13.4px;line-height:1.85;color:var(--ink-3);padding-left:16px;position:relative;margin-bottom:7px}
+  .rcard .rlist li::before{content:"";position:absolute;left:0;top:9px;width:5px;height:5px;border-radius:50%;background:var(--gold)}
+  .rcard ol.rlist{counter-reset:rc}
+  .rcard ol.rlist li{padding-left:26px}
+  .rcard ol.rlist li::before{counter-increment:rc;content:counter(rc);top:2px;width:18px;height:18px;border-radius:999px;background:var(--gold-soft);color:var(--gold-deep);font-size:11px;font-weight:800;display:grid;place-items:center}
+  .rcard details.rq{border:1px solid var(--line-2);background:var(--cream);border-radius:14px;padding:0 15px;margin-bottom:8px}
+  .rcard details.rq summary{list-style:none;cursor:pointer;padding:13px 0;font-size:13.2px;font-weight:800;color:var(--ink-2);display:flex;justify-content:space-between;gap:10px}
+  .rcard details.rq summary::-webkit-details-marker{display:none}
+  .rcard details.rq summary::after{content:"+";color:var(--gold-deep);font-weight:800;flex:none}
+  .rcard details.rq[open] summary::after{content:"–"}
+  .rcard details.rq p{font-size:13px;padding:0 0 13px;margin:0}
+  .rcard .rmeta{font-size:12px;color:var(--ink-4);margin-top:18px;padding-top:14px;border-top:1px solid var(--line-2);line-height:1.8}
+  .rcard .rmeta a{color:var(--gold-deep);font-weight:700;text-decoration:none}
+
   footer{position:relative;z-index:1;padding:22px 0 40px;text-align:center;font-size:11.5px;color:#5C6675;line-height:1.7}
   footer b{color:var(--gold-deep)}
   .flinks{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:7px}
@@ -1025,8 +1049,50 @@
   </div>
 </div>
 
+<div class="reading">
+  <div class="wrap">
+    <section class="rcard">
+      <h2>AI 지시서(프롬프트)란 무엇인가요</h2>
+      <p>AI에게 일을 시키는 말을 <b>지시서</b> 또는 <b>프롬프트</b>라고 합니다. 같은 AI라도 무엇을 어떻게 적어 보내느냐에 따라 결과가 크게 달라집니다. “가계부 앱 만들어줘”만 보내면 AI가 자기 마음대로 만들고, “누가 쓸지·무엇을 기록할지·어떤 모양으로 보여 줄지”를 적어 보내면 실제로 쓸 만한 것이 나옵니다.</p>
+      <p>이 도우미는 그 ‘적어 보내는 일’을 대신해 줍니다. 하고 싶은 일을 한 줄로 적으면 AI가 알아듣기 좋은 순서와 항목으로 정리한 지시서를 만들어 줍니다. 만들어진 지시서는 복사해 ChatGPT · Claude · Gemini 같은 AI 채팅창에 붙여넣으면 됩니다.</p>
+
+      <h2>좋은 지시서에 꼭 들어가는 다섯 가지</h2>
+      <ol class="rlist">
+        <li><b>무엇을</b> — 만들 것 또는 받고 싶은 결과를 한 문장으로. 예: “직원 다섯 명 근무표를 짜 주는 화면”.</li>
+        <li><b>누가 쓸지</b> — 사용자를 밝히면 말투와 난이도가 맞춰집니다. 예: “컴퓨터를 잘 모르는 사장님”, “초등 3학년”.</li>
+        <li><b>결과 형태</b> — 표·목록·체크박스·달력처럼 보이는 모양을 정합니다. 이 한 줄이 결과를 가장 크게 바꿉니다.</li>
+        <li><b>꼭 지킬 조건</b> — 글자는 크게, 휴대폰에서 한 화면에, 저장은 기기에만 — 이런 제약을 적습니다.</li>
+        <li><b>빼고 싶은 것</b> — 회원가입 없이, 광고 없이, 결제 없이처럼 원하지 않는 것을 분명히 적습니다.</li>
+      </ol>
+
+      <h2>예시로 보는 차이</h2>
+      <p><b>아쉬운 지시</b> — “가계부 앱 만들어줘.”</p>
+      <p><b>좋은 지시</b> — “부부가 같이 쓰는 가계부 화면을 만들어 줘. 날짜·내용·금액·카테고리를 입력하고, 이번 달 합계와 카테고리별 비율을 막대그래프로 보여 줘. 로그인·서버는 쓰지 말고 휴대폰 브라우저에 저장되게 해 줘. 글자는 크게, 한 화면에 다 들어오게.”</p>
+      <p>같은 ‘가계부’라도 뒤엣것은 바로 써 볼 수 있는 결과가 나옵니다. 이 도우미의 2·3단계는 이런 조건을 골라 넣는 칸입니다. 필요한 때만 펼쳐 쓰세요.</p>
+
+      <h2>자주 하는 실수 다섯 가지</h2>
+      <ul class="rlist">
+        <li><b>한 번에 다 시키기</b> — 기능 열 개를 한꺼번에 넣으면 AI도 놓칩니다. 하나씩 만들고 고치는 편이 빠릅니다.</li>
+        <li><b>결과 모양을 안 정하기</b> — “표로 보여 줘” 한마디가 없으면 긴 문장만 쏟아집니다.</li>
+        <li><b>AI가 준 코드를 그대로 쓰기</b> — 미리보기로 먼저 확인하고, 돈·개인정보를 다루는 화면은 그대로 배포하지 마세요.</li>
+        <li><b>개인정보를 넣기</b> — 주민등록번호·카드번호·다른 사람 연락처는 지시서에도 대화창에도 넣지 마세요.</li>
+        <li><b>대화를 새로 열기</b> — 고칠 때는 같은 대화에서 “이 부분만 바꿔 줘”라고 이어 가야 앞의 내용을 기억합니다.</li>
+      </ul>
+
+      <h2>자주 묻는 질문</h2>
+      <details class="rq"><summary>코딩을 전혀 모르는데 쓸 수 있나요?</summary><p>네. 이 도구는 코딩이 아니라 ‘하고 싶은 일을 설명하는 일’만 하면 됩니다. 다만 AI가 만든 결과를 내 폰에 올리는 마지막 단계(파일 열기, 홈화면 추가)는 한 번 안내를 따라 해 보셔야 합니다.</p></details>
+      <details class="rq"><summary>무료 AI로도 되나요?</summary><p>대부분의 경우 됩니다. 무료 버전은 한 번에 답하는 길이에 제한이 있어, 긴 화면은 “나눠서 만들어 줘”라고 하면 됩니다.</p></details>
+      <details class="rq"><summary>어떤 AI에 붙여넣어야 하나요?</summary><p>ChatGPT · Claude · Gemini 어디든 괜찮습니다. 같은 지시서로 두 곳에 넣어 결과를 비교해 보면 내게 맞는 쪽을 빨리 찾을 수 있습니다.</p></details>
+      <details class="rq"><summary>만든 지시서는 어디에 저장되나요?</summary><p>보관함에 담은 지시서는 이 브라우저에만 저장됩니다. 서버로 가지 않으므로 다른 기기에서는 보이지 않고, 브라우저 기록을 지우면 함께 사라집니다. 꼭 간직할 것은 복사해 메모장에도 두세요.</p></details>
+      <details class="rq"><summary>AI가 엉뚱한 결과를 내놓으면요?</summary><p>같은 대화에서 “내가 원한 것은 이게 아니고, 이렇게 바꿔 줘”라고 구체적으로 말해 보세요. 그래도 안 되면 1단계로 돌아가 조건을 한두 개 더 적는 편이 빠릅니다.</p></details>
+      <details class="rq"><summary>AI가 만든 결과물을 팔아도 되나요?</summary><p>AI가 만든 결과물을 어디까지 쓸 수 있는지는 쓰신 AI 서비스의 이용약관을 따릅니다. 남의 사진·글·상표를 넣었다면 그것과도 별개로 권리 확인이 필요합니다.</p></details>
+      <p class="rmeta">운영: 에브리랩(everylab.kr) · 문의 <a href="mailto:econature7@gmail.com">econature7@gmail.com</a><br>입력한 내용은 서버로 전송되지 않고 이 브라우저에서만 처리됩니다.</p>
+    </section>
+  </div>
+</div>
+
 <footer>
-  <b>대박이</b>가 만든 웹앱 · 서버·로그인 없이 내 브라우저에서만 동작합니다.<br>
+  <b>에브리랩(everylab.kr)</b> 웹앱 · 서버·로그인 없이 내 브라우저에서만 동작합니다.<br>
   <div class="flinks">
     <a href="../about.html">사이트 소개</a>
     <a href="../privacy.html">개인정보처리방침</a>

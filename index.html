@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>에브리랩 EveryLab — 매일 쓰는 생활 웹앱 7종</title>
-<meta name="description" content="투찰가 계산기, 사주 풀이, 앱테크 수첩, AI 지시서 도우미, 블로그 쇼츠 만들기까지. 설치·회원가입 없이 브라우저에서 바로 쓰는 무료 웹앱 모음입니다.">
+<title>에브리랩 EveryLab — 매일 쓰는 생활 웹앱 6종</title>
+<meta name="description" content="투찰가 계산기, 사주 풀이, 앱테크 수첩, AI 지시서 도우미, 사진으로 만드는 쇼츠까지. 설치·회원가입 없이 브라우저에서 바로 쓰는 무료 웹앱 모음입니다. 도구별 사용법과 자주 묻는 질문도 함께 정리했습니다.">
 <link rel="canonical" href="https://everylab.kr/">
 <meta name="robots" content="index,follow">
 <meta name="google-adsense-account" content="ca-pub-4573835949367886">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4573835949367886" crossorigin="anonymous"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="에브리랩 EveryLab">
-<meta property="og:title" content="에브리랩 EveryLab — 매일 쓰는 생활 웹앱 7종">
+<meta property="og:title" content="에브리랩 EveryLab — 매일 쓰는 생활 웹앱 6종">
 <meta property="og:description" content="설치·회원가입 없이 브라우저에서 바로 쓰는 무료 웹앱 모음. 계산기·수첩·사주·트렌드 큐레이션.">
 <meta property="og:url" content="https://everylab.kr/">
 <meta property="og:locale" content="ko_KR">
@@ -101,18 +101,62 @@
   footer .fl a{color:#7d8ea6;font-weight:600;text-decoration:none}
   footer .fl a:hover{color:var(--accent)}
   footer .fr{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;}
+
+  /* ── 본문 읽을거리 ─────────────────────── */
+  .reading{margin-top:46px;}
+  .reading > section{margin-bottom:40px;}
+  .reading > section:last-child{margin-bottom:0;}
+  .reading h2{font-size:21px;line-height:1.4;margin:0 0 12px;letter-spacing:-.02em;}
+  .reading h3{font-size:15.5px;margin:22px 0 8px;letter-spacing:-.015em;}
+  .reading p{font-size:14px;color:#3d4c60;line-height:1.9;margin:0 0 10px;}
+  .reading ul,.reading ol{margin:6px 0 12px;padding-left:20px;}
+  .reading li{font-size:13.8px;color:#3d4c60;line-height:1.85;margin:0 0 6px;}
+  .reading b{color:var(--ink);}
+  .reading a{color:#2258d8;text-decoration:none;font-weight:600;}
+  .reading a:hover{text-decoration:underline;}
+  .principles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:14px 0 4px;}
+  .principles div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;}
+  .principles b{display:block;font-size:13.5px;margin-bottom:4px;}
+  .principles span{font-size:12.8px;color:var(--sub);line-height:1.7;display:block;}
+  .tbl-wrap{overflow-x:auto;margin:14px 0 6px;border:1px solid var(--line);border-radius:14px;background:#fff;}
+  table.pick{width:100%;border-collapse:collapse;font-size:13.3px;min-width:520px;}
+  table.pick th,table.pick td{padding:11px 14px;border-top:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.7;color:#3d4c60;}
+  table.pick thead th{background:#f2f6fd;border-top:0;font-size:12.3px;color:#5b6b80;font-weight:800;white-space:nowrap;}
+  table.pick td:first-child{font-weight:700;color:var(--ink);min-width:132px;}
+  table.pick td:last-child{font-size:12.8px;color:var(--sub);}
+  .guides{display:grid;gap:16px;margin-top:14px;}
+  .guide{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 1px 2px rgba(22,32,46,.04);}
+  .guide h3{margin:0 0 4px;font-size:17px;letter-spacing:-.02em;}
+  .guide .gsub{font-size:12.5px;color:#8b9ab0;font-weight:700;margin:0 0 12px;}
+  .guide p{font-size:13.8px;}
+  .guide .how{font-size:13px;font-weight:800;color:var(--ink);margin:14px 0 4px;}
+  .guide ul{padding-left:18px;margin:4px 0 10px;}
+  .guide li{font-size:13.4px;margin:0 0 5px;}
+  .guide .tip{background:#f6f9ff;border:1px solid #e2ebfb;border-radius:10px;padding:11px 14px;font-size:13px;color:#44536a;line-height:1.8;margin:10px 0 0;}
+  .guide .tip b{color:#2258d8;}
+  .guide .lnk{display:inline-block;margin-top:12px;font-size:13.2px;font-weight:800;color:var(--accent);text-decoration:none;}
+  .guide .lnk:hover{text-decoration:underline;}
+  .guide .lnk::after{content:" →";}
+  details.faq{background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 18px;margin-bottom:9px;}
+  details.faq summary{cursor:pointer;list-style:none;padding:15px 0;font-size:14px;font-weight:800;color:var(--ink);letter-spacing:-.01em;display:flex;gap:8px;}
+  details.faq summary::-webkit-details-marker{display:none;}
+  details.faq summary::before{content:"Q";color:var(--accent);font-weight:900;flex:none;}
+  details.faq p{margin:0 0 15px;font-size:13.4px;color:#3d4c60;line-height:1.85;padding-left:20px;}
   @media (max-width:520px){
     .wrap{padding:40px 18px 56px;}
     h1{font-size:25px;}
+    .reading h2{font-size:19px;}
+    .guide{padding:18px 16px;}
+    .reading > section{margin-bottom:34px;}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <span class="badge">에브리랩 · 노리짱이 만든 무료 웹앱</span>
+    <span class="badge">에브리랩 · 무료 생활 웹앱 모음</span>
     <h1>매일 쓰는 생활 도구를<br>설치 없이, 브라우저에서</h1>
-    <p>카드를 누르면 바로 열립니다. 회원가입·로그인은 없고, 입력한 값은 내 폰 브라우저에만 남습니다.</p>
+    <p>카드를 누르면 바로 열립니다. 회원가입·로그인은 없고, 입력한 값은 내 폰 브라우저에만 남습니다. 아래에 도구별 사용법과 자주 묻는 질문을 함께 정리했습니다.</p>
   </header>
 
   <div class="intro">
@@ -120,7 +164,7 @@
     <p>모든 앱은 <b>서버 없이 브라우저에서 동작</b>하고 개인정보를 서버로 보내지 않습니다. 화면의 광고(Google AdSense·쿠팡 파트너스)로 운영하며, 광고 자리는 늘 ‘광고’로 표시합니다. 자세한 내용은 <a href="./about.html">사이트 소개</a>에 적었습니다.</p>
   </div>
 
-  <p class="sec-title">웹앱 7종</p>
+  <p class="sec-title">웹앱 6종</p>
   <div class="grid">
     <a class="card" href="./vibe-coding/">
       <span class="num">1호</span>
@@ -150,26 +194,183 @@
       <span class="go">열기</span>
     </a>
 
-    <a class="card" href="./bid-lab/">
-      <span class="num">5호 <em class="new">NEW</em></span>
-      <h2>🏛️ 하우재 BID LAB</h2>
-      <p>진행 중 입찰공고 판정 · 원 단위 추천 입찰가 · 분담협정 파트너 매칭</p>
-      <span class="go">열기</span>
-    </a>
-
     <a class="card" href="./bid-calc/">
-      <span class="num">6호 <em class="new">NEW</em></span>
+      <span class="num">5호 <em class="new">NEW</em></span>
       <h2>🔨 비드픽 — 나라장터 투찰가 계산기</h2>
       <p>기초금액 → 낙찰하한가·추천 투찰가 · 복수예비가격 1,000회 시뮬레이션 (공개용)</p>
       <span class="go">열기</span>
     </a>
 
     <a class="card" href="./shorts/">
-      <span class="num">7호 <em class="new">NEW</em></span>
+      <span class="num">6호 <em class="new">NEW</em></span>
       <h2>🎬 쇼츠픽 — 사진·키워드·쇼핑·가족으로 세로 쇼츠</h2>
       <p>사진만, 키워드 한 줄, 상품 후기, 가족 사진으로 대본이 자동으로. 음악 16종·목소리 6종·속도 조절·쇼핑 배지까지 붙은 9:16 쇼츠를 만들고 저장합니다 (무료·서버 없음)</p>
       <span class="go">열기</span>
     </a>
+  </div>
+
+  <!-- ══════════════ 읽을거리 · 본문 콘텐츠 ══════════════ -->
+  <div class="reading" id="guide">
+
+    <section>
+      <p class="sec-title">에브리랩 이야기</p>
+      <h2>계산기 하나, 수첩 하나 때문에 앱을 깔지 않도록</h2>
+      <p>에브리랩(everylab.kr)은 <b>한 달에 몇 번이지만 꼭 필요할 때 쓰는 일</b>을 위해 만들었습니다. 나라장터에 낼 투찰가를 계산할 때, 아이가 갑자기 사주가 궁금하다고 할 때, 앱테크로 모은 기프티콘 유효기간이 걱정될 때, 가게 홍보용 짧은 영상을 하나 만들어야 할 때 같은 일입니다. 엑셀을 새로 열거나, 그 일 하나 때문에 앱을 새로 깔고 회원가입을 하는 것이 번거로웠습니다.</p>
+      <p>그래서 여섯 개의 도구를 <b>설치와 회원가입 없이</b>, 주소만 열면 바로 쓰도록 만들었습니다. 계산과 저장은 모두 내 폰·PC의 브라우저 안에서 끝나고, 입력한 값을 운영자에게 보내는 서버는 없습니다.</p>
+      <p>서버가 없다는 것은 <b>내 기록을 서버에 백업하지 않는다</b>는 뜻이기도 합니다. 폰을 바꾸거나 브라우저의 사이트 데이터를 지우면 저장된 값도 함께 사라집니다. 오래 남겨야 하는 값은 화면의 ‘복사’ 버튼으로 문자·메모장에 옮겨 두세요.</p>
+
+      <h3>에브리랩이 지키는 다섯 가지</h3>
+      <div class="principles">
+        <div><b>1. 설치·가입 없이 바로</b><span>앱스토어도 로그인도 없습니다. 카드를 누르면 그 화면에서 바로 쓰고, 끝내면 닫으면 됩니다.</span></div>
+        <div><b>2. 입력값은 서버로 보내지 않습니다</b><span>생년월일, 금액, 응모 기록은 계산에만 쓰고 어디로도 전송하지 않습니다.</span></div>
+        <div><b>3. 무료, 광고로 운영</b><span>화면의 광고 자리는 모두 ‘AD’로 표시합니다. 광고를 눌러야 쓸 수 있는 기능은 없습니다.</span></div>
+        <div><b>4. 결과를 과장하지 않습니다</b><span>수익이나 적중률을 보장하지 않고, 계산에 쓴 근거를 가능한 한 화면에 함께 보여 줍니다.</span></div>
+        <div><b>5. 한 화면에 하나씩</b><span>입력은 필요한 것만 받고, 선택지는 한 줄로 줄였습니다. 처음 쓴 사람도 설명 없이 쓸 수 있게 하는 것이 목표입니다.</span></div>
+      </div>
+    </section>
+
+    <section>
+      <p class="sec-title">도구 고르기</p>
+      <h2>오늘 할 일에 맞는 도구부터</h2>
+      <p>처음 오셨다면 아래 표에서 지금 상황과 가까운 줄을 찾아 보세요. 도구마다 잘하는 일이 다르고, 모두 같은 폰에서 오늘 바로 쓸 수 있습니다.</p>
+      <div class="tbl-wrap">
+        <table class="pick">
+          <thead><tr><th>지금 이런 상황이라면</th><th>먼저 열어 볼 도구</th><th>이 도구가 하는 일</th></tr></thead>
+          <tbody>
+            <tr><td>나라장터 입찰에 낼 금액을 정해야 한다</td><td>🔨 비드픽</td><td>기초금액만 넣으면 낙찰하한율·추천 투찰가·끝자리 조정까지 한 화면에서 정리합니다.</td></tr>
+            <tr><td>내 사주와 올해 흐름이 궁금하다</td><td>🔮 MZ 사주</td><td>만세력으로 사주 여덟 글자를 세우고, 2027 정미년 토정비결 144괘와 오늘의 운세, 둘의 궁합을 봅니다.</td></tr>
+            <tr><td>출석·체험단 마감·기프티콘 유효기간을 자꾸 놓친다</td><td>📌 앱테크 수첩</td><td>출석 체크, 응모한 체험단, 기프티콘 유효기간을 한 화면에 모아 D-day로 알려 줍니다.</td></tr>
+            <tr><td>가게·블로그·아이 사진으로 짧은 영상을 만들고 싶다</td><td>🎬 쇼츠픽</td><td>사진과 한 줄 설명만 있으면 9:16 세로 영상에 자막·음악·목소리까지 입혀 저장합니다.</td></tr>
+            <tr><td>요즘 사람들이 뭘 찾는지 보고 소재를 골라야 한다</td><td>📈 트렌드픽</td><td>커뮤니티·뉴스·유튜브·부동산·앱 순위를 하루 두 번 모아 보여 줍니다.</td></tr>
+            <tr><td>챗GPT·클로드에 뭘 어떻게 시켜야 할지 모르겠다</td><td>💬 AI 지시서 도우미</td><td>하고 싶은 일을 한 줄 적으면 AI에게 붙여넣을 지시서로 만들어 줍니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <p class="sec-title">도구별 활용 가이드</p>
+      <h2>무엇을 하는 도구이고, 어떻게 쓰면 좋은지</h2>
+      <p>여섯 도구의 사용법과 실전 요령을 한 번에 정리했습니다. 필요한 도구만 골라 읽어도 됩니다.</p>
+
+      <div class="guides">
+        <article class="guide">
+          <h3>1. 말로 만드는 AI 앱 도우미</h3>
+          <p class="gsub">1호 · AI 지시서 만들기</p>
+          <p>‘직원 다섯 명 근무표 짜 주는 앱’, ‘우리 동네 맛집을 표로 정리하는 앱’처럼 하고 싶은 일을 한 줄로 적으면, AI에게 그대로 붙여넣을 수 있는 <b>지시서(프롬프트)</b>로 만들어 줍니다. 무엇을 물어야 할지 몰라 검색창만 쳐다보게 되는 일을 줄이려고 만든 도구입니다.</p>
+          <p class="how">이렇게 씁니다</p>
+          <ul>
+            <li>하고 싶은 일을 <b>한 줄</b>로 적습니다. 길게 쓸 필요 없습니다.</li>
+            <li>필요하면 대상(초보자·어르신·직장인), 형식(표·목록·문장), 빼고 싶은 조건을 덧붙입니다.</li>
+            <li>나온 지시서를 <b>복사</b>해 챗GPT·클로드·제미나이 같은 AI에 붙여넣고 대화를 이어 갑니다.</li>
+          </ul>
+          <p class="tip"><b>잘 쓰는 팁</b> — 결과가 마음에 안 들면 지시서를 버리지 말고 “더 짧게”, “중학생도 알아듣게”, “표로”처럼 조건을 한 줄만 더해 다시 만들어 보세요. AI가 짜 준 코드나 안내는 실제로 쓰기 전에 한 번은 직접 확인하는 것이 안전합니다.</p>
+          <a class="lnk" href="./vibe-coding/">AI 앱 도우미 열기</a>
+        </article>
+
+        <article class="guide">
+          <h3>2. 트렌드픽 — 오늘의 흐름 보기</h3>
+          <p class="gsub">2호 · 트렌드 큐레이션 (trend.everylab.kr)</p>
+          <p>커뮤니티·뉴스·유튜브·부동산·앱에서 지금 많이 보는 것들을 <b>하루 두 번</b> 모아 순위로 보여 줍니다. 블로그나 SNS에 무엇을 쓸지 고를 때, 요즘 무슨 일이 있었는지 빠르게 훑을 때 씁니다.</p>
+          <p class="how">이렇게 씁니다</p>
+          <ul>
+            <li>아침·저녁에 한 번씩 열어 순위가 크게 바뀐 항목을 봅니다.</li>
+            <li>소재로 삼을 항목은 <b>원문 링크</b>로 들어가 사실과 날짜를 확인합니다.</li>
+            <li>순위는 ‘많이 본다’는 뜻일 뿐 ‘좋다’는 뜻이 아닙니다. 광고·이벤트 글이 섞여 있을 수 있습니다.</li>
+          </ul>
+          <p class="tip"><b>잘 쓰는 팁</b> — 순위만 보고 글을 쓰면 이미 늦은 경우가 많습니다. 순위에 오른 주제에서 <b>내 경험과 연결되는 한 가지</b>를 골라 쓰는 편이 훨씬 오래 읽힙니다.</p>
+          <a class="lnk" href="https://trend.everylab.kr/">트렌드픽 열기</a>
+        </article>
+
+        <article class="guide">
+          <h3>3. 앱테크 · 체험단 · 기프티콘 수첩</h3>
+          <p class="gsub">3호 · 기록 수첩</p>
+          <p>앱테크 출석, 응모한 체험단, 받은 기프티콘은 <b>마감일이 제각각</b>이라 종이에 적어 두면 잃어버리기 쉽습니다. 세 가지를 한 화면에 모아 D-day로 보여 주는 수첩입니다.</p>
+          <p class="how">이렇게 씁니다</p>
+          <ul>
+            <li>매일 아침 출석할 앱을 목록에 올려 두고 한 번에 체크합니다.</li>
+            <li>체험단은 <b>응모 마감</b>과 <b>리뷰 마감</b>을 따로 적습니다. 발표일도 함께 적으면 당첨 확인을 놓치지 않습니다.</li>
+            <li>기프티콘은 발행일·유효기간·금액을 적고, 만료 전에 쓸 순서대로 봅니다.</li>
+          </ul>
+          <p class="tip"><b>잘 쓰는 팁</b> — 기프티콘은 한 장씩 여러 개보다 <b>금액권</b>이 교환·잔액 처리에 유리한 경우가 많습니다. 기간이 지난 것도 버리지 말고 발행사 고객센터에 환불 가능 여부를 먼저 물어보세요. 기록은 이 브라우저에만 남으므로 시크릿 모드에서는 사라집니다.</p>
+          <a class="lnk" href="./apptech/">앱테크 수첩 열기</a>
+        </article>
+
+        <article class="guide">
+          <h3>4. MZ 사주 · 2027 토정비결 · 오늘의 운세</h3>
+          <p class="gsub">4호 · 만세력 계산</p>
+          <p>생년월일시로 <b>사주 여덟 글자(년·월·일·시)</b>를 세우고, 오행 밸런스와 타고난 기질, 2027 정미년 토정비결 144괘, 오늘의 운세, 두 사람의 궁합을 한곳에서 봅니다. 절기 시각을 기준으로 계산하고, 음력 생일도 양력으로 바꿔 씁니다.</p>
+          <p class="how">이렇게 씁니다</p>
+          <ul>
+            <li>양력·음력을 고르고 생년월일을 넣습니다. <b>태어난 시간을 모르면 ‘시간 모름’</b>을 고르면 됩니다.</li>
+            <li>결과의 ‘타고난 기질’에서 일간(내 사주의 중심 글자)을 먼저 읽고, 그 아래 오행 밸런스와 월별 포인트를 봅니다.</li>
+            <li>마음에 들면 ‘내 폰에 기억하기’를 체크해 두고, 다음부터는 저장된 사주로 오늘의 운세만 봅니다.</li>
+          </ul>
+          <p class="tip"><b>잘 쓰는 팁</b> — 오행이 하나 비어 있다고 나쁜 사주가 아닙니다. 부족한 기운을 어떻게 채우면 좋은지 알려 주는 안내로 읽으세요. 사주·운세는 <b>오락과 자기 점검</b>을 위한 것이며, 병원 진료나 돈에 관한 결정의 근거가 아닙니다.</p>
+          <a class="lnk" href="./saju/">사주 앱 열기</a>
+        </article>
+
+        <article class="guide">
+          <h3>5. 비드픽 — 나라장터 투찰가 계산기</h3>
+          <p class="gsub">5호 · 투찰 준비 계산</p>
+          <p>기초금액을 넣으면 예정가격 구간에 맞는 <b>낙찰하한율</b>(10억 원 미만 89.745%, 10억~50억 원 88.745%, 50억 원 이상 87.495%)을 적용해 낙찰하한가와 추천 투찰가를 보여 줍니다. 복수예비가격 15개 중 2개를 뽑는 과정도 화면에서 연습할 수 있습니다.</p>
+          <p class="how">이렇게 씁니다</p>
+          <ul>
+            <li>공고문에서 <b>기초금액</b>을 확인해 넣습니다.</li>
+            <li>추천가 아래 <b>끝자리 [-100] [-10] [원] [+10] [+100]</b>으로 1~999원을 더하고 뺍니다. 같은 금액으로 몰리는 것을 피하려는 것입니다.</li>
+            <li>정한 금액은 복사해 투찰 화면에 그대로 붙여넣습니다.</li>
+          </ul>
+          <p class="tip"><b>꼭 기억하세요</b> — 이 계산기는 <b>참고용</b>입니다. 실제 투찰 전에는 나라장터 공고문의 낙찰자 결정 방법과 예정가격 산정 방식을 직접 확인하고, 최종 판단과 책임은 투찰자에게 있습니다. 이 도구는 어떤 낙찰도 보장하지 않습니다.</p>
+          <a class="lnk" href="./bid-calc/">비드픽 열기</a>
+        </article>
+
+        <article class="guide">
+          <h3>6. 쇼츠픽 — 사진으로 만드는 세로 영상</h3>
+          <p class="gsub">6호 · 9:16 쇼츠 만들기</p>
+          <p>사진 몇 장과 한 줄 설명만 있으면 <b>9:16 세로 영상</b>을 만들어 폰에 저장합니다. 자막, 음악, 목소리, 속도를 고를 수 있고 상품 후기·가족 사진·여행 사진처럼 종류를 고르면 그에 맞는 대본 흐름을 잡아 줍니다. 서버 없이 브라우저에서 영상 파일을 만듭니다.</p>
+          <p class="how">이렇게 씁니다</p>
+          <ul>
+            <li>사진을 고르고(많아도 됩니다) 주제와 한 줄 설명을 적습니다.</li>
+            <li>음악·목소리·속도·글꼴을 고르고 미리 보기로 확인합니다.</li>
+            <li>저장을 누르면 영상 파일이 내려받아집니다. 저장 중에는 화면을 닫거나 앱을 바꾸지 마세요.</li>
+          </ul>
+          <p class="tip"><b>꼭 지켜 주세요</b> — 사진과 음악은 <b>내가 찍거나 사용 허락을 받은 것</b>만 쓰세요. 다른 사람 얼굴이 나오면 올리기 전에 동의를 받아야 하고, 상품 사진은 판매처의 이용 조건을 확인해야 합니다. AI 목소리를 쓰려면 개인 API 키를 넣게 되는데, 키는 내 브라우저에만 저장되고 서버로 보내지 않습니다.</p>
+          <a class="lnk" href="./shorts/">쇼츠픽 열기</a>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <p class="sec-title">쓰기 전에</p>
+      <h2>알아 두면 좋은 다섯 가지</h2>
+      <h3>1. 기록은 ‘이 브라우저’에만 남습니다</h3>
+      <p>같은 폰이라도 사파리와 크롬은 서로 다른 저장소를 씁니다. PC에서 적은 기록은 폰에서 보이지 않고, 폰을 바꾸면 자동으로 옮겨지지 않습니다. 브라우저의 ‘기록·사이트 데이터 삭제’를 하면 저장된 값도 함께 지워집니다.</p>
+      <h3>2. 시크릿(비공개) 모드에서는 사라집니다</h3>
+      <p>비공개 창을 닫으면 그 창에서 적은 기록은 없어집니다. 오래 남길 기록은 일반 창에서 쓰세요.</p>
+      <h3>3. 광고로 운영합니다</h3>
+      <p>화면의 광고 자리는 모두 ‘AD’로 표시합니다. Google AdSense와 쿠팡 파트너스 배너가 쓰이며, 쿠팡 배너를 거쳐 물건을 사면 운영자가 일정액의 수수료를 받습니다. <b>이용자가 내는 금액은 달라지지 않고</b>, 광고를 클릭해야 쓸 수 있는 기능도 없습니다. 쿠키와 맞춤 광고 설정은 <a href="./privacy.html">개인정보처리방침</a>에 적었습니다.</p>
+      <h3>4. 계산 결과는 ‘참고’입니다</h3>
+      <p>세금·계약·투찰·건강처럼 결과가 중요한 일은 이 화면의 숫자만 믿지 말고 원본 서류와 담당 기관·전문가의 안내를 함께 확인하세요. 도구는 판단을 돕는 계산기일 뿐, 결정을 대신하지 않습니다.</p>
+      <h3>5. 오류와 제안은 메일로</h3>
+      <p>화면이 이상하거나 계산이 틀린 것 같으면, 쓰던 기기(아이폰·갤럭시·PC)와 브라우저 이름, 어떤 값을 넣었을 때 그랬는지를 적어 <a href="mailto:econature7@gmail.com">econature7@gmail.com</a>으로 보내 주세요. 확인해서 고치겠습니다.</p>
+    </section>
+
+    <section>
+      <p class="sec-title">자주 묻는 질문</p>
+      <h2>FAQ</h2>
+
+      <details class="faq"><summary>회원가입이나 로그인을 꼭 해야 하나요?</summary><p>아니요. 에브리랩의 모든 도구는 회원가입·로그인 없이 바로 쓸 수 있습니다. 개인 계정을 만들지 않기 때문에 아이디를 잊어버릴 일도, 비밀번호를 관리할 일도 없습니다.</p></details>
+      <details class="faq"><summary>입력한 생년월일·금액이 서버로 전송되나요?</summary><p>전송되지 않습니다. 사주 앱에 넣은 생년월일시, 비드픽에 넣은 기초금액, 수첩에 적은 기록은 모두 지금 보고 있는 브라우저 안에서만 계산·저장됩니다. 운영자가 그 값을 열람할 방법은 없습니다. 다만 사주 앱에서 ‘내 폰에 기억하기’를 직접 체크하면 그 브라우저에 저장되어, 다음에 열 때 다시 입력하지 않아도 됩니다.</p></details>
+      <details class="faq"><summary>폰을 바꾸면 적어 둔 기록이 사라지나요?</summary><p>네, 자동으로 옮겨지지 않습니다. 기록은 서버가 아니라 그 기기의 브라우저에 저장되기 때문입니다. 꼭 남겨야 하는 값은 화면의 ‘복사’ 버튼으로 문자나 메모장에 옮겨 두세요.</p></details>
+      <details class="faq"><summary>왜 무료인가요? 나중에 유료로 바뀌나요?</summary><p>화면의 광고로 서버·도메인 같은 운영 비용을 충당하기 때문에 도구 자체는 무료입니다. 지금 계획으로는 기존 도구를 유료로 바꾸지 않습니다. 새 도구나 기능에 비용이 드는 경우에는 쓰기 전에 화면에 분명히 알립니다.</p></details>
+      <details class="faq"><summary>사주와 운세는 믿어도 되나요?</summary><p>오락과 자기 점검을 위한 콘텐츠입니다. 계산은 만세력의 절기·60갑자 규칙을 따르지만, 문장은 그 계산값을 조합해 만든 해석입니다. 미래를 맞히는 도구가 아니며, 건강·돈·사람 사이의 결정을 이 결과만으로 정하지 마세요.</p></details>
+      <details class="faq"><summary>비드픽 추천가로 그대로 투찰하면 되나요?</summary><p>참고용으로만 쓰세요. 실제 낙찰은 공고문의 낙찰자 결정 방법, 예정가격 산정, 경쟁사의 투찰가에 따라 달라집니다. 투찰 전에는 공고문을 직접 확인하고, 최종 금액과 책임은 투찰자에게 있습니다.</p></details>
+      <details class="faq"><summary>쇼츠픽으로 만든 영상을 올려도 되나요?</summary><p>내가 만든 사진과 문장으로 만든 영상이라면 올릴 수 있습니다. 다만 사진 속 다른 사람 얼굴, 상품 이미지, 음악에는 각각 권리가 있습니다. 다른 사람이 찍은 사진이나 마음대로 쓸 수 없는 음악을 넣으면 문제가 될 수 있으니, 올리기 전에 권리를 한 번 확인해 주세요.</p></details>
+      <details class="faq"><summary>광고를 끌 수 있나요?</summary><p>사이트 운영을 위해 광고를 끄는 기능은 따로 두지 않았습니다. 대신 맞춤 광고는 구글 광고 설정에서 끌 수 있고, 브라우저에서 쿠키를 차단할 수도 있습니다. 광고를 차단해도 도구 기능은 그대로 작동합니다.</p></details>
+      <details class="faq"><summary>원하는 도구를 하나 더 만들어 줄 수 있나요?</summary><p>제안은 언제나 환영합니다. 어떤 일을 하는데 지금은 어떻게 하고 있는지, 어느 부분이 번거로운지를 적어 메일로 보내 주세요. 만들 수 있는 것과 없는 것을 솔직하게 답하고, 만든다면 이 사이트에 올립니다.</p></details>
+      <details class="faq"><summary>휴대폰에서 잘 안 열리거나 화면이 깨집니다.</summary><p>먼저 브라우저를 최신으로 업데이트하고, 페이지를 새로 고침해 보세요. 사파리·크롬·엣지에서 동작하도록 만들었지만 오래된 브라우저나 일부 앱의 내부 브라우저에서는 일부 기능이 제한될 수 있습니다. 그래도 안 되면 기기와 브라우저 이름을 알려 주세요.</p></details>
+    </section>
+
   </div>
 
   <footer>
@@ -178,11 +379,12 @@
       <a href="./privacy.html">개인정보처리방침</a>
       <a href="./terms.html">이용약관</a>
       <a href="mailto:econature7@gmail.com">문의</a>
+      <a href="./#guide">도구 사용법</a>
       <a href="https://trend.everylab.kr/">트렌드픽</a>
     </div>
     <div class="fr">
-      <span>© 2026 에브리랩 everylab.kr · 노리짱이 만들고 운영합니다.</span>
-      <span>최종 수정 2026-12-12</span>
+      <span>© 2026 에브리랩 everylab.kr</span>
+      <span>최종 수정 2026-12-15</span>
     </div>
   </footer>
 </div>
