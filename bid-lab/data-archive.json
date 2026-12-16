@@ -524,5 +524,392 @@
   "autoAddedAt": "2026-12-13 06:55 KST",
   "prunedAt": "2026-12-16 06:55 KST",
   "pruneReason": "투찰·개찰 일정 모두 지남"
+ },
+ {
+  "no": "R26BK01892286",
+  "title": "김포 잔해보관소 등 시설개선 공사 감리용역",
+  "org": "국무조정실 항공철도사고조사위원회",
+  "category": "건축감리",
+  "base": 217225000,
+  "est": 200649091,
+  "rate": 89.745,
+  "ev": "예비가격 -2% ~ +2%",
+  "deadline": "2026-12-16T10:00",
+  "regClose": "12/14(월) 18:00 (지남)",
+  "jv": "분담이행",
+  "regions": [
+   "서울특별시"
+  ],
+  "groups": [
+   {
+    "g": "A",
+    "codes": [
+     "4817",
+     "1109",
+     "1493",
+     "1494"
+    ]
+   }
+  ],
+  "groupSource": "나라장터 업종제한",
+  "method": "적격심사제",
+  "contract": "총액계약",
+  "pq": false,
+  "note": "1109(전문감리)·1493·1494(소방감리) 협정 필요 — 씨엔아이엔지니어링이 3종 모두 보유",
+  "hold": null,
+  "seq": "000",
+  "link": "https://work.00data.kr/projects/R26BK01892286",
+  "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01892286&bidPbancOrd=000",
+  "methodKind": "price",
+  "rec": {
+   "ep": 217768063,
+   "low": 195435948,
+   "rec": 195479393,
+   "bidRate": 89.9894
+  },
+  "baseDerived": false,
+  "force": null,
+  "forceLabel": null,
+  "sched": [
+   {
+    "k": "reg",
+    "label": "입찰참가자격 등록",
+    "at": "2026-12-14T18:00"
+   },
+   {
+    "k": "jv",
+    "label": "공동수급협정서 제출",
+    "at": "2026-12-15T18:00",
+    "mode": "전자"
+   },
+   {
+    "k": "submit",
+    "label": "입찰서 제출",
+    "from": "2026-12-11T10:00",
+    "to": "2026-12-16T10:00"
+   },
+   {
+    "k": "open",
+    "label": "개찰",
+    "at": "2026-12-16T11:00"
+   }
+  ],
+  "srcNote": "소스(공공일감) 기초금액 220,714,000원 — 앱 값 217,225,000원과 다릅니다. 추천가는 앱 값(공고문 확인값) 기준입니다. 원문에서 확인하세요.",
+  "prunedAt": "2026-12-17 06:55 KST",
+  "pruneReason": "투찰·개찰 일정 모두 지남"
+ },
+ {
+  "no": "R26BK01877608",
+  "title": "고강동 한오아파트 가로주택정비사업 주택건설공사 감리자(건축) 모집 공고",
+  "org": "경기도 부천시",
+  "category": "주택건설 감리자(건축)",
+  "base": 393026219,
+  "est": 405181669,
+  "rate": 84.95,
+  "ev": "예비가격 -3% ~ +3%",
+  "deadline": "2026-12-16T10:00",
+  "regClose": "12/15(화) 18:00 (지남)",
+  "jv": "공동수급불허",
+  "regions": [],
+  "groups": [
+   {
+    "g": "A",
+    "codes": []
+   }
+  ],
+  "groupSource": "나라장터 업종제한",
+  "method": "제한적최저가(낙찰하한율)",
+  "contract": "총액계약",
+  "pq": false,
+  "note": "가로주택정비 감리자 · 부천 소재 현장 · 상주",
+  "hold": null,
+  "seq": "000",
+  "link": "https://work.00data.kr/projects/R26BK01877608",
+  "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01877608&bidPbancOrd=000",
+  "methodKind": "price",
+  "rec": {
+   "ep": 394008785,
+   "low": 334710462,
+   "rec": 334789068,
+   "bidRate": 85.1824
+  },
+  "baseDerived": false,
+  "force": null,
+  "forceLabel": null,
+  "sched": [
+   {
+    "k": "reg",
+    "label": "입찰참가자격 등록",
+    "at": "2026-12-15T18:00"
+   },
+   {
+    "k": "submit",
+    "label": "입찰서 제출",
+    "from": "2026-12-14T09:00",
+    "to": "2026-12-16T10:00"
+   },
+   {
+    "k": "open",
+    "label": "개찰",
+    "at": "2026-12-16T14:00"
+   }
+  ],
+  "srcNote": "소스(공공일감) 기초금액 445,699,836원 — 앱 값 393,026,219원과 다릅니다. 추천가는 앱 값(공고문 확인값) 기준입니다. 원문에서 확인하세요.",
+  "prunedAt": "2026-12-17 06:55 KST",
+  "pruneReason": "투찰·개찰 일정 모두 지남"
+ },
+ {
+  "no": "R26BK01834443",
+  "title": "응암2동 복합문화센터 건립공사 건설사업관리용역(감독권한대행)(장기계속,  PQ평가 후 가격입찰)",
+  "org": "서울특별시 은평구",
+  "category": "건축 CM(상주)",
+  "base": 2689500000,
+  "est": 2445000000,
+  "rate": 79.995,
+  "ev": "예비가격 -3% ~ +3%",
+  "deadline": "2026-12-16T10:00",
+  "regClose": "12/15(화) 18:00 (지남)",
+  "jv": "혼합방식",
+  "regions": [],
+  "groups": [
+   {
+    "g": "A",
+    "codes": []
+   }
+  ],
+  "groupSource": "나라장터 업종제한",
+  "method": "적격심사제",
+  "contract": "총액계약",
+  "pq": true,
+  "note": "24.5억 규모 상주 CM · PQ 수행실적 90점(15개사 미만이면 60점) 이상만 가격입찰",
+  "hold": "24.5억 상주 건설사업관리 — 하우재 사무소 체급(비상주·5천만~3억) 밖이고 PQ 실적 문턱이 높습니다.",
+  "force": "r",
+  "forceLabel": "비추천 · 규모 초과",
+  "seq": "000",
+  "link": "https://work.00data.kr/projects/R26BK01834443",
+  "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01834443&bidPbancOrd=000",
+  "methodKind": "price",
+  "rec": {
+   "ep": 2696223750,
+   "low": 2156844189,
+   "rec": 2157382089,
+   "bidRate": 80.215
+  },
+  "baseDerived": false,
+  "sched": [
+   {
+    "k": "pq",
+    "label": "PQ심사 신청",
+    "at": "2026-11-25T16:00",
+    "mode": "수기",
+    "note": "발주기관 별도 접수(공고서 참조)"
+   },
+   {
+    "k": "reg",
+    "label": "입찰참가자격 등록",
+    "at": "2026-12-15T18:00"
+   },
+   {
+    "k": "jv",
+    "label": "공동수급협정서 제출",
+    "at": "2026-12-15T18:00",
+    "mode": "전자"
+   },
+   {
+    "k": "submit",
+    "label": "입찰서 제출",
+    "from": "2026-12-09T10:00",
+    "to": "2026-12-16T10:00"
+   },
+   {
+    "k": "open",
+    "label": "개찰",
+    "at": "2026-12-16T11:00"
+   }
+  ],
+  "prunedAt": "2026-12-17 06:55 KST",
+  "pruneReason": "투찰·개찰 일정 모두 지남"
+ },
+ {
+  "no": "R26BK01857390",
+  "title": "탄천변 동측도로 확장공사 실시설계 건설사업관리(설계감리) 용역",
+  "org": "서울특별시 도시기반시설본부",
+  "category": "도로 설계감리",
+  "base": 751782000,
+  "est": 683438182,
+  "rate": 85.495,
+  "ev": "예비가격 -3% ~ +3%",
+  "deadline": "2026-12-16T12:00",
+  "regClose": "12/15(화) 18:00 (지남)",
+  "jv": "공동이행",
+  "regions": [],
+  "groups": [
+   {
+    "g": "A",
+    "codes": []
+   }
+  ],
+  "groupSource": "나라장터 업종제한",
+  "method": "적격심사제",
+  "contract": "총액계약",
+  "pq": true,
+  "note": "도로(토목) 실시설계 감리 · PQ",
+  "hold": "도로·토목 분야 설계감리로 건축사사무소 업종과 맞지 않습니다.",
+  "force": "r",
+  "forceLabel": "비추천 · 분야 불일치",
+  "seq": "000",
+  "link": "https://work.00data.kr/projects/R26BK01857390",
+  "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01857390&bidPbancOrd=000",
+  "methodKind": "price",
+  "rec": {
+   "ep": 753661455,
+   "low": 644342861,
+   "rec": 644493217,
+   "bidRate": 85.7287
+  },
+  "baseDerived": false,
+  "sched": [
+   {
+    "k": "pq",
+    "label": "PQ심사 신청",
+    "at": "2026-12-04T17:00",
+    "mode": "수기",
+    "note": "발주기관 별도 접수(공고서 참조)"
+   },
+   {
+    "k": "reg",
+    "label": "입찰참가자격 등록",
+    "at": "2026-12-15T18:00"
+   },
+   {
+    "k": "jv",
+    "label": "공동수급협정서 제출",
+    "at": "2026-12-15T18:00",
+    "mode": "전자"
+   },
+   {
+    "k": "submit",
+    "label": "입찰서 제출",
+    "from": "2026-12-14T09:00",
+    "to": "2026-12-16T12:00"
+   },
+   {
+    "k": "open",
+    "label": "개찰",
+    "at": "2026-12-16T13:00"
+   }
+  ],
+  "prunedAt": "2026-12-17 06:55 KST",
+  "pruneReason": "투찰·개찰 일정 모두 지남"
+ },
+ {
+  "no": "R26BK01852097",
+  "title": "영축산 산림복합체험센터 작은도서관 공간디자인 및 디자인가구 제작·설치 용역",
+  "org": "서울특별시 노원구",
+  "category": "공간디자인·가구 제작설치",
+  "base": 250000000,
+  "est": 227272727,
+  "rate": null,
+  "ev": null,
+  "deadline": "2026-12-16T17:00",
+  "regClose": "-",
+  "jv": "분담이행",
+  "regions": [],
+  "groups": [
+   {
+    "g": "A",
+    "codes": []
+   }
+  ],
+  "groupSource": "나라장터 업종제한",
+  "method": "협상에의한계약 · 기술 90 : 가격 10",
+  "contract": "총액계약",
+  "pq": false,
+  "note": "업종제한 없음 · 가격 10점 협상 — 공고문의 산업디자인 요구 확인",
+  "hold": null,
+  "seq": "000",
+  "link": "https://work.00data.kr/projects/R26BK01852097",
+  "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01852097&bidPbancOrd=000",
+  "methodKind": "no-price",
+  "rec": null,
+  "baseDerived": false,
+  "force": null,
+  "forceLabel": null,
+  "sched": [
+   {
+    "k": "jv",
+    "label": "공동수급협정서 제출",
+    "at": "2026-12-16T17:00",
+    "mode": "수기"
+   },
+   {
+    "k": "submit",
+    "label": "입찰서·제안서 제출(직찰)",
+    "at": "2026-12-16T17:00"
+   },
+   {
+    "k": "open",
+    "label": "개찰",
+    "at": "2026-12-16T17:00"
+   }
+  ],
+  "prunedAt": "2026-12-17 06:55 KST",
+  "pruneReason": "투찰·개찰 일정 모두 지남"
+ },
+ {
+  "no": "R26BK01800018",
+  "title": "원스톱 문화복합센터 조성 건축 설계용역(일반설계 공모)",
+  "org": "경상북도 경주시",
+  "category": "건축설계(설계공모)",
+  "base": 414400000,
+  "est": 376727273,
+  "rate": null,
+  "ev": null,
+  "deadline": "2026-12-16T18:00",
+  "regClose": "-",
+  "jv": "혼합방식",
+  "regions": [],
+  "groups": [
+   {
+    "g": "A",
+    "codes": []
+   }
+  ],
+  "groupSource": "업종제한 없음",
+  "method": "설계공모",
+  "contract": "총액계약",
+  "pq": false,
+  "note": "자동 수집 · 업종제한 없음 · 설계공모",
+  "hold": null,
+  "seq": "000",
+  "link": "https://work.00data.kr/projects/R26BK01800018",
+  "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01800018&bidPbancOrd=000",
+  "methodKind": "no-price",
+  "rec": null,
+  "baseDerived": false,
+  "force": null,
+  "forceLabel": null,
+  "sched": [
+   {
+    "k": "participate",
+    "label": "설계공모 참가신청",
+    "at": null,
+    "note": "나라장터 진행정보에 없음 — 공고문 확인"
+   },
+   {
+    "k": "desc",
+    "label": "현장설명회",
+    "at": "2026-11-17T00:00"
+   },
+   {
+    "k": "submit",
+    "label": "입찰서 제출",
+    "to": "2026-12-16T18:00"
+   }
+  ],
+  "source": "auto",
+  "autoAddedAt": "2026-12-13 06:55 KST",
+  "prunedAt": "2026-12-17 06:55 KST",
+  "pruneReason": "투찰·개찰 일정 모두 지남"
  }
 ]
