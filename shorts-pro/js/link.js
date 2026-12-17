@@ -324,7 +324,11 @@ function parseCafeJson(raw) {
   let j;
   try { j = JSON.parse(s.slice(i, e + 1)); } catch (err) { throw new Error('카페 글을 읽지 못했어요'); }
   const a = j && j.result && (j.result.article || j.result);
-  if (!a || (!a.subject && !a.contentHtml)) throw new Error('카페 글을 받지 못했어요');
+  if (!a || (!a.subject && !a.contentHtml)) {
+    const err = new Error('카페 글을 받지 못했어요');
+    err.reason = 'notarticle';
+    throw err;
+  }
   const title = tidyText(a.subject || '');
   const html = a.contentHtml || '';
   const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -418,7 +422,6 @@ function chainFor(target, site) {
       }
     }
     head.push({ ...PROXIES.find((p) => p.id === 'jina'), label: '카페 글 불러오는 중 (2/3)' });
-    head.push(PROXIES.find((p) => p.id === 'microlink'));
     return { list: head, site };
   }
   try {
@@ -466,6 +469,12 @@ async function one(proxy, target, site) {
   if (!raw || raw.length < 120) throw new Error('내용이 비어 있어요');
   let parsed;
   if (proxy.kind === 'md') {
+    // 카페는 글 화면이어야 한다 — 목록·홈 화면을 글처럼 가져오면 안 된다
+    if (site === '네이버 카페' && !/작성일\s*\d{4}\./.test(raw)) {
+      const err = new Error('카페 글 화면이 아니에요');
+      err.reason = 'notarticle';
+      throw err;
+    }
     parsed = parseMarkdown(raw, site);
     const title = parseReaderTitle(raw);
     if (site === '네이버 카페' && title && !parsed.text.startsWith(title)) parsed.text = tidyText(`${title}\n\n${parsed.text}`);
@@ -528,6 +537,7 @@ export async function fetchArticle(url, onStage) {
   const { list } = chainFor(target, site);
   let last = null;
   let badPage = false;
+  let noArticle = false;
   for (const p of list) {
     try {
       onStage && onStage(p.label, p.id);
@@ -535,6 +545,7 @@ export async function fetchArticle(url, onStage) {
       return { ...r, site, resolvedUrl: resolvedUrl || target, sourceUrl: url, resolvedVia: via };
     } catch (e) {
       if (e && e.reason === 'blocked') badPage = true;
+      if (e && e.reason === 'notarticle') noArticle = true;
       last = e;
       // 직접 요청 실패는 정상 흐름(대부분의 사이트가 CORS를 막는다) — 조용히 다음으로
     }
@@ -542,7 +553,7 @@ export async function fetchArticle(url, onStage) {
   const err = new Error(last && /HTTP 429/.test(last.message)
     ? '지금 링크를 너무 많이 열었어요. 1분 뒤 다시 시도해 주세요.'
     : '이 링크에서는 본문을 자동으로 읽지 못했어요.');
-  err.code = badPage ? 'BAD_PAGE' : 'NO_BODY';
+  err.code = noArticle ? 'NO_ARTICLE' : badPage ? 'BAD_PAGE' : 'NO_BODY';
   err.cause = last;
   throw err;
 }

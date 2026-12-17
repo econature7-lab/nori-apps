@@ -374,6 +374,9 @@ function fetchFailHtml(url, e) {
   if (code === 'SHORT_FAIL') {
     return `<b>단축 링크의 원래 주소를 확인하지 못했어요.</b> 주소가 만료됐거나 일부 글자가 빠졌을 수 있어요.<br/><span class="small">잠시 뒤 다시 시도하거나, 원문 화면에서 <b>URL 복사</b>한 긴 주소(blog.naver.com/…, cafe.naver.com/…)를 넣어 주세요.</span>${open}`;
   }
+  if (code === 'NO_ARTICLE') {
+    return `<b>카페 글을 찾지 못했어요.</b> 글이 삭제됐거나 주소가 달라졌을 수 있어요.<br/><span class="small">글 화면에서 <b>URL 복사</b>한 주소를 다시 넣어 보세요.</span>${open}`;
+  }
   if (code === 'BAD_PAGE') {
     return `<b>그 주소는 로그인·차단 안내 화면만 보여요.</b> 본문을 자동으로 읽을 수 없어요.<br/><span class="small">비공개·회원 전용 글이면 <b>메모·대본</b> 칸에 본문을 붙여넣어 주세요.</span>${open}`;
   }
