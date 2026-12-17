@@ -244,6 +244,7 @@ function showView(v) {
   root.lastView = v;
   saveRoot();
   window.scrollTo(0, 0);
+  resetHScroll();
   if (ed) setTimeout(refreshAds, 400); else renderProjects();
 }
 async function openProject(id, silent) {
@@ -292,6 +293,15 @@ function goStep(n, initial) {
   if (n === 4) renderExport();
   S.dirty = true;
   if (!initial) { window.scrollTo({ top: 0, behavior: 'smooth' }); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); }
+  resetHScroll();
+}
+/* 아이폰 사파리에서 입력칸 초점 뒤 화면이 좌우로 밀린 채 남는 문제 방지 */
+function resetHScroll() {
+  try {
+    if (document.documentElement.scrollLeft) document.documentElement.scrollLeft = 0;
+    if (document.body.scrollLeft) document.body.scrollLeft = 0;
+    document.querySelectorAll('.ed-body, .panel, .tabs, .timeline').forEach((el) => { if (el.scrollLeft) el.scrollLeft = 0; });
+  } catch (e) { /* noop */ }
 }
 function refreshLive() {
   if (!P || $('#editor').hidden) return;
@@ -311,7 +321,8 @@ function updateLinkDetect() {
   const el = $('#linkDetect');
   if (!v) { el.textContent = ''; return; }
   const site = L.detectSite(v);
-  el.textContent = site === null ? 'https:// 로 시작하는 주소를 넣어 주세요.' : `${site} 링크를 인식했어요.`;
+  el.textContent = site === null ? 'https:// 로 시작하는 주소를 넣어 주세요.'
+    : (/링크$/.test(site) ? `${site}를 인식했어요.` : `${site} 링크를 인식했어요.`);
 }
 function linkNotice(html, cls = '') { const n = $('#linkNotice'); n.className = `notice ${cls}`; n.innerHTML = html || ''; n.hidden = !html; }
 function renderLinkResult() {
@@ -351,6 +362,23 @@ function showMakeState(msg, cls = 'soft') {
 }
 
 /* 링크 자동 수집 */
+function shortUrl(u) {
+  try { const x = new URL(u); return `${x.hostname}${x.pathname}`.slice(0, 64); } catch (e) { return String(u).slice(0, 64); }
+}
+function fetchFailHtml(url, e) {
+  const open = `<div class="row wrap-row mt8"><a class="btn btn-soft btn-sm" href="${esc(url)}" target="_blank" rel="noopener">원문 열기</a></div>`;
+  const code = e && e.code;
+  if (code === 'SHORT_DEAD') {
+    return `<b>단축 링크가 열리지 않아요.</b> 주소가 만료됐거나 일부 글자가 빠졌을 수 있어요.<br/><span class="small">네이버 단축 링크(naver.me)는 만료되면 열리지 않아요. 원문 화면에서 <b>URL 복사</b>한 주소(blog.naver.com/…, cafe.naver.com/…)를 그대로 넣어 주세요.</span>${open}`;
+  }
+  if (code === 'SHORT_FAIL') {
+    return `<b>단축 링크의 원래 주소를 확인하지 못했어요.</b> 주소가 만료됐거나 일부 글자가 빠졌을 수 있어요.<br/><span class="small">잠시 뒤 다시 시도하거나, 원문 화면에서 <b>URL 복사</b>한 긴 주소(blog.naver.com/…, cafe.naver.com/…)를 넣어 주세요.</span>${open}`;
+  }
+  if (code === 'BAD_PAGE') {
+    return `<b>그 주소는 로그인·차단 안내 화면만 보여요.</b> 본문을 자동으로 읽을 수 없어요.<br/><span class="small">비공개·회원 전용 글이면 <b>메모·대본</b> 칸에 본문을 붙여넣어 주세요.</span>${open}`;
+  }
+  return `<b>자동으로 읽지 못했어요.</b> 사이트가 잠깐 막혔거나 오늘 무료 사용량을 넘었을 수 있어요.<br/>아래 <b>메모·대본</b> 칸에 원문 본문을 복사해 넣으면 똑같이 만들 수 있어요.${open}`;
+}
 async function runFetch(quiet) {
   const url = ($('#linkUrl').value || '').trim();
   if (!url) return false;
@@ -359,6 +387,7 @@ async function runFetch(quiet) {
   const btn = $('#linkFetch');
   btn.disabled = true;
   const old = btn.textContent;
+  window.__lastFetch = null;
   linkNotice('');
   try {
     const r = await L.fetchArticle(url, (label) => {
@@ -367,7 +396,7 @@ async function runFetch(quiet) {
     });
     P.source.linkUrl = url;
     P.source.linkText = r.text;
-    P.source.fetchedUrl = url;
+    P.source.fetchedUrl = r.resolvedUrl || url;
     // 사진: 본문 이미지 최대 10장을 프록시로 받아 넣는다
     let ok = 0;
     const errs = [];
@@ -386,15 +415,18 @@ async function runFetch(quiet) {
       }
     }
     resolveImageSource(P);
-    window.__lastFetch = { url, via: r.via, site: r.site, text: r.text.length, found: imgs.length, saved: ok, errs };
+    window.__lastFetch = { url, via: r.via, resolvedVia: r.resolvedVia, site: r.site, resolvedUrl: r.resolvedUrl, text: r.text.length, found: imgs.length, saved: ok, errs };
     renderPhotos(); renderLinkResult();
     showMakeState('');
+    const moved = r.resolvedUrl && r.resolvedUrl !== url;
     if (r.via === 'naver-rss') linkNotice('블로그 최근 목록(RSS)에서 이 글을 찾아 가져왔어요. 본문이 짧으면 원문을 복사해 <b>메모·대본</b> 칸에 붙여넣으세요.', 'soft');
+    else if (moved) linkNotice(`단축 링크를 원래 주소로 열었어요 → <b>${esc(shortUrl(r.resolvedUrl))}</b>`, 'soft');
+    else if (E.charLen(r.text) < 120) linkNotice(`사진 위주 글이라 글자가 적어요(${E.charLen(r.text)}자). <b>메모·대본</b> 칸에 한두 줄만 더 넣으면 자막이 풍성해져요.`, 'soft');
     if (!quiet) toast(ok ? `본문과 사진 ${ok}장을 가져왔어요.` : '본문을 가져왔어요.', 'ok');
     changed();
     return true;
   } catch (e) {
-    linkNotice(`<b>자동으로 읽지 못했어요.</b> 사이트가 잠깐 막혔거나 오늘 무료 사용량을 넘었을 수 있어요.<br/>아래 <b>메모·대본</b> 칸에 원문 본문을 복사해 넣으면 똑같이 만들 수 있어요.<div class="row wrap-row mt8"><a class="btn btn-soft btn-sm" href="${esc(url)}" target="_blank" rel="noopener">원문 열기</a></div>`, 'err');
+    linkNotice(fetchFailHtml(url, e), 'err');
     showMakeState('');
     return false;
   } finally {
