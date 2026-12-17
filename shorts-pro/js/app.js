@@ -370,6 +370,34 @@ async function openProject(id, silent) {
   await restorePhotos(body);
   loadProject(normalizeProject(body));
 }
+/* 예전 버전에서 저장한 프로젝트는 사진에 160px 썸네일이 없어서, 목록·타임라인이 원본(5MB)을 그대로 쓴다.
+   그 상태로 두면 아이폰 메모리가 다시 차오르므로, 프로젝트를 열 때 한 장씩(동시에 한 장만) 썸네일을 만들어 채운다. */
+let thumbMigrating = false;
+async function migrateThumbs() {
+  if (thumbMigrating || !P) return;
+  const todo = P.photos.filter((ph) => ph && ph.origin !== 'sample' && !ph.thumb && ph.src);
+  if (!todo.length) return;
+  thumbMigrating = true;
+  let n = 0;
+  try {
+    for (const ph of todo) {
+      if (!P || !P.photos.includes(ph)) continue;
+      try {
+        const im = await loadImage(ph.src);
+        ph.thumb = imageToDataURL(im, 160, 0.72);
+        n++;
+      } catch (e) { /* 이 사진은 건너뛴다 */ }
+      if (n % 3 === 0) await new Promise((r) => setTimeout(r, 0));
+    }
+  } finally { thumbMigrating = false; }
+  if (n && P) {
+    photoSavedSig = '';
+    saveNow();
+    if (stepIs(1)) renderPhotos();
+    S.dirty = true;
+  }
+}
+
 /** localStorage에 남은 구조 + IndexedDB의 사진 원본을 합친다 */
 async function restorePhotos(body) {
   if (!body || !body.id) return;
@@ -396,6 +424,7 @@ function loadProject(p) {
   goStep(P.step || 1, true);
   photoSavedSig = photoSig();
   saveNow();
+  migrateThumbs();
 }
 function allText() { return [P.design.title1, P.design.title2, ...P.scenes.map((s) => s.text)].join(' '); }
 function goHome() { pause(); stopPreview(); if (P) saveNow(); showView('landing'); }
