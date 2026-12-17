@@ -354,8 +354,19 @@ export const VOICES = [
   { id: 'Charon', name: '카론', gender: '남성', tone: '차분한 내레이션', pitch: 0.8, rate: 0.95 },
   { id: 'Fenrir', name: '펜리르', gender: '남성', tone: '힘 있는 에너지', pitch: 0.75, rate: 1.12 },
 ];
-/** 추천 BGM 5곡 — 화면 맨 앞에 보여 주는 순서 (media.BGM_PRESETS 의 id) */
-export const BGM_RECOMMENDED = ['brightPiano', 'ukulele', 'lofi', 'cafeJazz', 'travel'];
+/** 추천 BGM 10곡 — 분위기가 서로 겹치지 않게 골라 화면 맨 앞에 보여 주는 순서 (media.BGM_PRESETS 의 id) */
+export const BGM_RECOMMENDED = [
+  'brightPiano',  // 긍정·정보 (밝은 피아노)
+  'ukulele',      // 산뜻·일상
+  'travel',       // 설렘·여행
+  'cafeJazz',     // 여유·카페
+  'lofi',         // 공부·밤
+  'warmGuitar',   // 포근·리뷰
+  'calmPiano',    // 차분·감성
+  'cinematic',    // 웅장·반전
+  'pop',          // 신남·쇼핑
+  'water',        // 힐링·자연
+];
 export const bgmOf = (id) => BGM_PRESETS.find((b) => b.id === id) || null;
 const API = 'https://generativelanguage.googleapis.com/v1beta/models/';
 // 무료 티어에서 쓸 수 있는 모델만 쓴다 (Google AI Studio 결제 없이 동작).
