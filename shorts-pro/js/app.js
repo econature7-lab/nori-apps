@@ -1233,10 +1233,10 @@ function renderExportPlay() {
   if (t) t.textContent = `${fmtT(S.time)} / ${fmtT(T.total)}`;
   const hint = $('#exportPlayHint');
   if (hint) {
-    hint.textContent = P.design.voice === 'none' ? '자막만 모드라 음악만 재생돼요'
-      : !root.apiKey ? '키가 없어 음악만 재생돼요 (목소리는 빠짐)'
-        : voiceFresh() ? `${speedText()} 목소리와 음악이 함께 재생돼요`
-          : '목소리를 아직 안 만들었어요 — 위 “목소리 만들기”를 누르면 들려요';
+    hint.textContent = P.design.voice === 'none' ? '자막만 모드 · 음악만 재생돼요'
+      : !root.apiKey ? '키가 없어 음악만 재생돼요'
+        : voiceFresh() ? `${speedText()} · 목소리+음악 재생`
+          : '목소리를 먼저 만들어 주세요';
   }
 }
 /** 4단계 상단 박스의 목소리 만들기 · 속도 버튼 상태
