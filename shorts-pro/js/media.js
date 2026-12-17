@@ -339,10 +339,16 @@ export async function geminiScript(key, source, plan, sceneHint) {
 규칙:
 - 원문에 있는 사실만 사용, 원문 순서 유지
 - 유형: ${typeName}, 말투: ${toneName}
+- 말하기 톤 tone: 글의 주제와 분위기에 맞춰 아래 다섯 중 하나만 고르기
+  · bright = 여행·일상·맛집처럼 밝고 경쾌하게
+  · clear = 정보·꿀팁·부동산처럼 또렷하고 신뢰감 있게
+  · warm = 후기·감성처럼 따뜻하고 차분하게
+  · lively = 도전·운동처럼 활기차고 힘 있게
+  · calm = 명상·수면처럼 담담하게
 - 장면 약 ${sceneHint}개, 장면마다 1~2문장, 한 문장은 45자 이하
 - 말줄임표(…) 금지, 이모지·해시태그 금지
 - title1(14자 이내 훅), title2(14자 이내, 핵심 키워드)도 만들 것
-JSON만 출력: {"title1":"","title2":"","scenes":["",""]}
+JSON만 출력: {"title1":"","title2":"","tone":"bright","scenes":["",""]}
 
 원문:
 ${source.slice(0, 12000)}`;
@@ -397,16 +403,35 @@ export function pcmToBuffer(bytes, mime = '') {
 }
 function b64bytes(b64) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
 
-export async function geminiTTS(key, text, opt, signal) {
-  const base = {
-    contents: [{ role: 'user', parts: [{ text }] }],
+/**
+ * 모델별 TTS 요청 본문.
+ * Gemini 3.8 TTS는 본문을 그대로 읽기만 하므로 말하기 톤은 parts[].speechMetadata.style에 넣고,
+ * 2.x TTS는 본문에 넣은 지시문을 읽지 않으므로 'Say in …' 문구를 본문 앞에 붙는다.
+ */
+function ttsBody(model, text, opt, style) {
+  const legacy = /^gemini-2/.test(model);
+  const part = legacy
+    ? { text: style ? `Say in ${style}: ${text}` : text }
+    : { text, ...(style ? { speechMetadata: { style } } : {}) };
+  return {
+    contents: [{ role: 'user', parts: [part] }],
     generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: opt.voice } } } },
   };
+}
+export async function geminiTTS(key, text, opt, signal) {
+  const style = String(opt.style || '').trim();
   let lastErr = null;
   for (const model of TTS_MODELS) {
     try {
       // 요청은 모델당 한 번만 보낸다(중복 호출로 한도를 낭비하지 않도록).
-      const j = await gfetch(model, key, base, signal);
+      // 다만 모델이 톤 지정 필드를 모르면(400) 톤 없이 한 번만 더 시도해 목소리는 나오게 한다.
+      let j;
+      try {
+        j = await gfetch(model, key, ttsBody(model, text, opt, style), signal);
+      } catch (se) {
+        if (se.name === 'AbortError' || !style || se.status !== 400) throw se;
+        j = await gfetch(model, key, ttsBody(model, text, opt, ''), signal);
+      }
       const part = (j?.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData || p.inline_data);
       const inl = part && (part.inlineData || part.inline_data);
       if (!inl || !inl.data) throw new Error('응답에 오디오가 없어요');

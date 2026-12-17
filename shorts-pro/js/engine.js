@@ -262,6 +262,62 @@ export function suggestTitle(src, plan) {
   return [l1, kw && !l1.includes(kw) ? `${kw} ${suf}` : suf];
 }
 
+/* ───────────────────────── 말하기 톤 (글 분위기 자동 분석) ───────────────────────── */
+/**
+ * 내레이션 말하기 톤 — 사람이 입력하지 않고 대본의 주제·분위기를 보고 자동으로 고른다.
+ * label: 화면에 보여 줄 우리말, en: Gemini TTS style 지시문에 넣는 영어 표현.
+ */
+export const SPEECH_TONES = {
+  bright: { label: '밝고 경쾌하게', en: 'a bright, cheerful and upbeat tone' },
+  clear: { label: '또렷하고 신뢰감 있게', en: 'a clear, confident and trustworthy tone' },
+  warm: { label: '따뜻하고 차분하게', en: 'a warm, gentle and calm tone' },
+  lively: { label: '활기차고 힘 있게', en: 'an energetic, lively and confident tone' },
+  calm: { label: '담담하고 차분하게', en: 'a calm, steady and low-key tone' },
+};
+export const DEFAULT_SPEECH_TONE = 'bright';
+// 대본에 이 말이 나오면 그 분위기로 센다 (긴 낱말일수록 점수를 더 준다)
+const TONE_HINTS = {
+  bright: ['여행', '휴가', '나들이', '주말', '맛집', '카페', '브이로그', '일상', '산책', '데이트', '축제', '놀러', '즐거', '신나', '새로', '오픈', '선물', '체험', '숲', '아이들'],
+  clear: ['부동산', '매매', '전세', '월세', '시세', '대출', '계약', '세금', '지원금', '신청', '절차', '방법', '조건', '꿀팁', '정보', '안내', '주의', '확인', '서류', '등기', '중개', '아파트', '상가', '주택', '투자', '수익', '비교', '정리', '가격', '얼마'],
+  warm: ['후기', '솔직', '추억', '기억', '마음', '위로', '가족', '엄마', '아빠', '그리움', '감성', '힐링', '고마', '함께', '편지', '사랑', '아이'],
+  lively: ['도전', '열정', '운동', '루틴', '습관', '갓생', '마라톤', '목표', '성공', '시작', '용기', '해냈'],
+  calm: ['명상', '수면', '차분', '새벽', '고요', '사색', '독서', '책', '쉼', '천천히'],
+};
+export function speechTone(id) {
+  const key = Object.prototype.hasOwnProperty.call(SPEECH_TONES, id) ? id : DEFAULT_SPEECH_TONE;
+  return { id: key, ...SPEECH_TONES[key] };
+}
+/** TTS 지시문에 넣을 영어 스타일 문구 (말하기 속도가 빠르면 그것도 함께) */
+export function speechToneStyle(id, speed) {
+  const t = speechTone(id);
+  return +speed > 1.1 ? `${t.en}, speaking a little faster` : t.en;
+}
+/** AI가 고른 톤 값(영문 id 또는 우리말)을 id로 맞춘다. 알아보지 못하면 '' */
+export function normalizeSpeechTone(v) {
+  const s = String(v || '').trim();
+  if (!s) return '';
+  const low = s.toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(SPEECH_TONES, low)) return low;
+  const ids = Object.keys(SPEECH_TONES);
+  const exact = ids.find((id) => SPEECH_TONES[id].label === s);
+  if (exact) return exact;
+  // '밝고 경쾌한 톤'처럼 조금 다르게 와도 앞 두 글자로 알아본다
+  return ids.find((id) => s.includes(SPEECH_TONES[id].label.slice(0, 2))) || '';
+}
+/** 대본 글 분위기로 말하기 톤 고르기 (API 호출 없이 내장 규칙) */
+export function analyzeTone(text, plan) {
+  const t = String(text || '');
+  const score = {};
+  Object.keys(SPEECH_TONES).forEach((id) => { score[id] = 0; });
+  Object.keys(TONE_HINTS).forEach((id) => {
+    TONE_HINTS[id].forEach((w) => { if (t.includes(w)) score[id] += Math.min(3, w.length); });
+  });
+  const byType = { info: 'clear', story: 'warm', clip: 'bright' }[(plan && plan.type) || ''] || '';
+  if (byType) score[byType] += 2;
+  const best = Object.keys(score).reduce((a, b) => (score[b] > score[a] ? b : a), DEFAULT_SPEECH_TONE);
+  return score[best] > 0 ? best : (byType || DEFAULT_SPEECH_TONE);
+}
+
 /* ───────────────────────── 자막 큐 ───────────────────────── */
 /** 한 줄(문장)을 9~15자 큐로 — 어절 단위 누적, 어절 중간 절단 금지 */
 export function chunkLine(s) {

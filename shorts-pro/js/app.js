@@ -1,8 +1,8 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js';
-import * as M from './media.js';
-import * as L from './link.js';
-import { initAds, refreshAds } from './ads.js';
+import * as E from './engine.js?v=20261217k';
+import * as M from './media.js?v=20261217k';
+import * as L from './link.js?v=20261217k';
+import { initAds, refreshAds } from './ads.js?v=20261217k';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
@@ -33,12 +33,14 @@ function toast(msg, type = '') {
 let root = null;
 function loadRoot() {
   const r = safeParse(localStorage.getItem(KEY)) || {};
+  const settings = { voiceSpeed: 1, ...(r.settings || {}) };
+  delete settings.voiceStyle; // 말하기 스타일 입력칸은 없앴다(대본 분위기에 맞춰 자동) — 예전 저장값은 지운다
   return {
     v: 1,
     projects: Array.isArray(r.projects) ? r.projects : [],
     currentId: r.currentId || null,
     lastView: r.lastView || 'landing',
-    settings: { voiceStyle: '밝고 편안하게', voiceSpeed: 1, ...(r.settings || {}) },
+    settings,
     apiKey: r.apiKey || '',
   };
 }
@@ -63,6 +65,7 @@ function newProject(name) {
     face: { mode: 'none' },
     bgm: { id: 'brightPiano', db: -18, fade: true },
     voice: { db: 0 },
+    speech: { tone: '' }, // 글 분위기에 맞춰 자동으로 정해지는 말하기 톤
   };
 }
 function normalizeProject(p) {
@@ -74,6 +77,7 @@ function normalizeProject(p) {
   out.face = { ...d.face, ...(p.face || {}) };
   out.bgm = { ...d.bgm, ...(p.bgm || {}) };
   out.voice = { ...d.voice, ...(p.voice || {}) };
+  out.speech = { ...d.speech, ...(p.speech || {}) };
   out.faces = p.faces || {};
   out.ai = p.ai || {};
   out.photos = (p.photos || []).filter((ph) => ph && ph.id && (ph.origin === 'sample' || ph.src));
@@ -177,9 +181,16 @@ async function fileToDataURL(file) {
 }
 
 /* ───────────────────────── 타임라인 / 음성 ───────────────────────── */
+const toneText = () => [P.design.title1, P.design.title2, ...P.scenes.map((s) => s.text)].filter(Boolean).join(' ');
+/** 말하기 톤 id — 대본을 만들 때 정해 두고, 비어 있으면 지금 대본 분위기로 계산한다 (API 호출 없음) */
+function toneId() {
+  if (!P.speech.tone) P.speech.tone = E.analyzeTone(toneText(), P.plan);
+  return P.speech.tone;
+}
+const toneLabel = () => E.speechTone(toneId()).label;
 function voiceSig() {
   const st = root.settings;
-  return [P.design.voice, st.voiceStyle, st.voiceSpeed, ...P.scenes.map((s) => s.text)].join('\u0001');
+  return [P.design.voice, toneId(), st.voiceSpeed, ...P.scenes.map((s) => s.text)].join('\u0001');
 }
 const voiceFresh = () => !!(S.voice.buffers && S.voice.sig === voiceSig() && P.design.voice !== 'none');
 function tl() {
@@ -493,12 +504,14 @@ function addSamplePhotos() {
 
 /* 대본 생성 */
 const estScenes = (len) => Math.max(4, Math.round((len - 3) / 3.6));
-function setScenes(texts, titles, src) {
+function setScenes(texts, titles, src, tone) {
   P.scenes = texts.map((text) => ({ id: uid('s'), text, cues: null, photoId: null, transition: 'cut', dur: 0 }));
   if (P.design.titleAuto || !P.design.title1.trim()) {
     const t = titles && titles[0] ? titles.map((x) => E.normalizeText(x || '').replace(/\n/g, ' ').slice(0, 22)) : E.suggestTitle(src, P.plan);
     P.design.title1 = t[0] || ''; P.design.title2 = t[1] || ''; P.design.titleAuto = true;
   }
+  // 말하기 톤: AI가 대본과 함께 고른 톤을 쓰고, 없으면 내장 규칙으로 글 분위기를 본다
+  P.speech.tone = E.normalizeSpeechTone(tone) || E.analyzeTone(texts.join(' '), P.plan);
   P.scriptSig = srcSig();
   S.sel = 0; S.time = 0;
   changed();
@@ -516,7 +529,7 @@ async function generate() {
     showMakeState(`${icon('spark')} AI가 대본을 쓰고 있어요…`);
     try {
       const r = await M.geminiScript(root.apiKey, src, P.plan, estScenes(P.plan.length));
-      setScenes(E.tidyScenes(r.scenes), [r.title1, r.title2], src);
+      setScenes(E.tidyScenes(r.scenes), [r.title1, r.title2], src, r.tone);
       const label = /2\.5/.test(r.model) ? M.TEXT_MODEL_LABEL : r.model;
       showMakeState(`${icon('spark')} AI(${esc(label)})가 대본 ${P.scenes.length}장면과 제목을 만들었어요.`);
       return P.scenes.length;
@@ -594,7 +607,7 @@ function updateVoiceNote() {
     el.innerHTML = '키 없이도 대본·자막·2줄 제목이 자동으로 만들어지고, 영상 제작·저장까지 무료로 다 돼요. 목소리만 빠지고, 카드를 누르면 브라우저 음성으로 미리듣기돼요. AI 성우 목소리를 넣으려면 오른쪽 위 <b>열쇠</b>에서 무료 Gemini 키를 넣어 주세요.';
     return;
   }
-  el.textContent = '카드를 누르면 그 목소리로 바로 미리듣기가 재생돼요.';
+  el.textContent = `카드를 누르면 그 목소리로 바로 미리듣기가 재생돼요. 말하기 톤은 대본 분위기에 맞춰 자동으로 정해져요(지금: ${toneLabel()}).`;
 }
 function renderTitle() {
   const t1 = P.design.title1 || '', t2 = P.design.title2 || '';
@@ -654,11 +667,14 @@ async function previewVoice(id) {
   if (root.apiKey) {
     try {
       await engine.resume();
-      let buf = pvCache.get(id);
+      // 미리듣기도 지금 대본의 말하기 톤을 그대로 쓴다 (대본이 없으면 안내 문구로 톤만 고른다)
+      const style = E.speechToneStyle(P && P.scenes.length ? toneId() : E.analyzeTone(PREVIEW_TEXT, P && P.plan), root.settings.voiceSpeed);
+      const ck = `${id}|${style}`;
+      let buf = pvCache.get(ck);
       if (!buf) {
         toast(`${v.name} 목소리를 준비하고 있어요…`);
-        buf = await M.geminiTTS(root.apiKey, PREVIEW_TEXT, { voice: id, style: root.settings.voiceStyle, speed: root.settings.voiceSpeed });
-        pvCache.set(id, buf);
+        buf = await M.geminiTTS(root.apiKey, PREVIEW_TEXT, { voice: id, style });
+        pvCache.set(ck, buf);
       }
       S.preview = engine.playBuffer(buf, 0);
       return;
@@ -704,7 +720,7 @@ function renderEdit() {
   M.getBgmBuffer(P.bgm.id || 'brightPiano').catch(() => null);
   if (root.apiKey && P.design.voice !== 'none') {
     $('#voiceStatus').className = 'voice-status';
-    $('#voiceStatus').textContent = `영상을 만들 때 ${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name} 목소리를 함께 만들어요.`;
+    $('#voiceStatus').textContent = `영상을 만들 때 ${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name} 목소리로 읽어요 · 말하기 톤 ${toneLabel()}(대본 분위기 자동)`;
   } else if (P.design.voice !== 'none') {
     $('#voiceStatus').className = 'voice-status';
     $('#voiceStatus').textContent = '키 없이도 대본·자막·저장까지 무료예요. 목소리만 빠지고 자막·음악은 그대로 들어가요.';
@@ -945,9 +961,10 @@ function renderExportInfo() {
   const bgmName = (!P.bgm.id || P.bgm.id === 'none') ? '없음' : (M.bgmOf(P.bgm.id) || {}).name || P.bgm.id;
   const set = E.setOf(P.design.set);
   const voice = why && !strong ? '<span style="color:#FF8A8C">없음 (음악만)</span>' : `${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name}${voiceFresh() ? ' · 포함' : ` · 함께 생성`}`;
+  const tone = P.design.voice === 'none' ? '' : `<dt>말하기 톤</dt><dd>${esc(toneLabel())} · 대본 분위기에 맞춰 자동</dd>`;
   $('#exportInfo').innerHTML = `<dt>길이</dt><dd>${fmtT(T.total)} (${T.scenes.length}장면${T.intro ? ' + 인트로 3초' : ''})</dd>
     <dt>디자인</dt><dd>${esc(set.name)}</dd>
-    <dt>목소리</dt><dd>${voice}</dd><dt>배경음악</dt><dd>${esc(bgmName)}</dd>
+    <dt>목소리</dt><dd>${voice}</dd>${tone}<dt>배경음악</dt><dd>${esc(bgmName)}</dd>
     <dt>형식</dt><dd>${fmt}${fmtNote} · 1080×1920 · 30fps (최대 12Mbps)</dd>`;
   if (saved && /webm/i.test(saved)) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>이 브라우저에서는 MP4 대신 WebM(VP9)으로 저장했어요. 유튜브·인스타그램에 그대로 올릴 수 있어요.</dd>');
   else if (!saved && predicted !== null && !/mp4/i.test(predicted)) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>이 브라우저에서는 MP4 대신 WebM으로 저장돼요. 파일 이름 뒤 확장자(.webm)를 확인하세요.</dd>');
@@ -983,7 +1000,7 @@ async function ensureVoice() {
   el.className = 'voice-status'; el.textContent = '목소리 만드는 중… 0%';
   await engine.resume();
   const sig = voiceSig();
-  const bufs = await M.synthesizeScenes(root.apiKey, P.scenes.map((s) => s.text), { voice: P.design.voice, style: root.settings.voiceStyle, speed: root.settings.voiceSpeed }, (p) => { el.textContent = `목소리 만드는 중… ${Math.round(p * 100)}%`; });
+  const bufs = await M.synthesizeScenes(root.apiKey, P.scenes.map((s) => s.text), { voice: P.design.voice, style: E.speechToneStyle(toneId(), root.settings.voiceSpeed) }, (p) => { el.textContent = `목소리 만드는 중… ${Math.round(p * 100)}%`; });
   S.voice = { sig, buffers: bufs };
   S.tl = null; S.tlSig = '';
   el.className = 'voice-status ok';
@@ -1101,7 +1118,7 @@ async function copyScript() {
 /* ───────────────────────── 설정 ───────────────────────── */
 function openSettings() {
   const d = $('#settings');
-  $('#apiKey').value = root.apiKey; $('#voiceStyle').value = root.settings.voiceStyle;
+  $('#apiKey').value = root.apiKey;
   if (d.showModal) d.showModal(); else d.setAttribute('open', '');
 }
 function closeSettings() { const d = $('#settings'); if (d.close) d.close(); else d.removeAttribute('open'); }
@@ -1404,7 +1421,6 @@ function bind() {
   // 설정
   $('#apiKeySave').addEventListener('click', () => {
     root.apiKey = $('#apiKey').value.trim();
-    root.settings.voiceStyle = $('#voiceStyle').value.trim() || '밝고 편하고 따뜻하게';
     saveRoot(); closeSettings(); pvCache.clear();
     toast(root.apiKey ? 'API 키를 이 브라우저에 저장했어요.' : '설정을 저장했어요.', 'ok');
     if (P && !$('#editor').hidden) { goStep(S.step, true); invalidate(); }
