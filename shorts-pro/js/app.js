@@ -1,8 +1,8 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js?v=20261218a';
-import * as M from './media.js?v=20261218a';
-import * as L from './link.js?v=20261218a';
-import { initAds, refreshAds } from './ads.js?v=20261218a';
+import * as E from './engine.js?v=20261218b';
+import * as M from './media.js?v=20261218b';
+import * as L from './link.js?v=20261218b';
+import { initAds, refreshAds } from './ads.js?v=20261218b';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
@@ -175,11 +175,17 @@ function cachedImg(key, src) {
   let c = imgCache.get(key);
   if (c && c.src === src) { c.t = t; return c.bmp; }
   c = { src, bmp: null, t };
+  c.ready = new Promise((res) => { c.resolve = res; });
   imgCache.set(key, c);
   imgEvict(key);
   const ready = (bmp) => {
-    if (imgCache.get(key) !== c) { if (bmp && bmp.close) { try { bmp.close(); } catch (e) { /* noop */ } } return; }
+    if (imgCache.get(key) !== c) {
+      if (bmp && bmp.close) { try { bmp.close(); } catch (e) { /* noop */ } }
+      if (c.resolve) { c.resolve(null); c.resolve = null; }
+      return;
+    }
     c.bmp = bmp; c.t = performance.now();
+    if (c.resolve) { c.resolve(bmp); c.resolve = null; }
     S.dirty = true; scheduleThumbs();
   };
   if (window.createImageBitmap && /^data:/.test(src)) {
@@ -193,14 +199,34 @@ function cachedImg(key, src) {
   return null;
 }
 const photoImg = (ph) => (ph.origin === 'sample' ? sampleCanvas(ph.sample) : cachedImg(ph.id, ph.src));
+/** 사진이 풀릴 때까지 기다리는 약속 — 녹화 시작 전에 첫 프레임 사진을 보장한다 */
+function photoReady(ph) {
+  if (!ph) return Promise.resolve(null);
+  if (ph.origin === 'sample') return Promise.resolve(sampleCanvas(ph.sample) || null);
+  const img = cachedImg(ph.id, ph.src);
+  if (img) return Promise.resolve(img);
+  const c = imgCache.get(ph.id);
+  return c && c.ready ? c.ready : Promise.resolve(null);
+}
 const thumbSrc = (ph) => (!ph ? '' : ph.origin === 'sample' ? sampleThumb(ph.sample) : (ph.thumb || ph.src));
 function findPhoto(Pr, id) { return Pr.photos.find((p) => p.id === id) || SAMPLE_PHOTOS.find((p) => p.id === id) || null; }
 const A = {
   faceMode: 'none',
+  last: null,
   get(id) {
     const ph = findPhoto(P, id);
     if (!ph) return null;
-    return { img: photoImg(ph), faces: (P.faces && P.faces[id]) || [], ai: false };
+    const img = photoImg(ph);
+    if (img) { A.last = { id, img }; return { img, faces: (P.faces && P.faces[id]) || [], ai: false }; }
+    // 아직 디코딩 중이면 직전 사진을 그대로 깐다 — 녹화 중 검은/빈 배경 프레임을 막는다
+    const l = A.last;
+    if (l) {
+      const lp = findPhoto(P, l.id);
+      const e = imgCache.get(l.id);
+      const alive = lp && lp.origin === 'sample' ? true : !!(e && e.bmp === l.img);
+      if (alive) return { img: l.img, faces: (P.faces && P.faces[l.id]) || [], ai: false };
+    }
+    return { img: null, faces: (P.faces && P.faces[id]) || [], ai: false };
   },
 };
 function getPool(Pr) {
@@ -264,6 +290,8 @@ const toneLabel = () => E.speechTone(toneId()).label;
 /* 목소리는 (목소리·톤·대본)이 같으면 다시 만들지 않고, 속도만 바꿔 다시 늘렸다 줄인다.
    속도를 바꿀 때마다 Gemini를 다시 부르면 무료 한도를 낭비하므로 원본(raw)을 들고 있는다. */
 const speedNow = () => { const v = +root.settings.voiceSpeed; return M.VOICE_SPEEDS.includes(v) ? v : 1; };
+/** 화면 표기용 속도 — 1.0x · 1.2x · 1.75x · 2.0x 처럼 항상 소수 한 자리는 보여 준다 */
+const speedText = (v = speedNow()) => `${Number.isInteger(+v) ? (+v).toFixed(1) : +v}x`;
 function voiceSig() {
   return [P.design.voice, toneId(), ...P.scenes.map((s) => s.text)].join('\u0001');
 }
@@ -443,7 +471,7 @@ function goStep(n, initial) {
     if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
   $('#prevStep').disabled = n === 1;
-  $('#nextStep').innerHTML = n === 4 ? `${icon('down')}영상 만들기` : `다음${icon('right')}`;
+  updateNextStep();
   $('#stepLabel').textContent = `${n} / 4 ${STEP_NAMES[n]}`;
   if (n === 1) renderStep1();
   if (n === 2) renderDesign();
@@ -618,14 +646,33 @@ function renderPhotos() {
   const g = $('#photoGrid');
   const n = P.photos.length;
   $('#photoCount').textContent = `${n} / ${MAX_PHOTOS}장`;
-  g.innerHTML = P.photos.map((ph, i) => `<li draggable="true" data-i="${i}">
+  const hint = $('#introPickHint');
+  if (hint) hint.hidden = n === 0;
+  const introId = P.design.introPhotoId;
+  g.innerHTML = P.photos.map((ph, i) => `<li draggable="true" data-i="${i}" class="${ph.id === introId ? 'is-rep' : ''}">
     <img src="${esc(thumbSrc(ph))}" alt="사진 ${i + 1}${ph.origin === 'source' ? ' (링크)' : ph.origin === 'sample' ? ' (샘플)' : ''}" loading="lazy" />
     <span class="no">${i + 1}${ph.origin === 'source' ? ' 링크' : ''}</span>
+    ${ph.id === introId ? '<span class="rep">대표</span>' : ''}
     <div class="acts">
       <button type="button" data-act="left" aria-label="사진 ${i + 1} 앞으로">${icon('left')}</button>
       <button type="button" data-act="del" aria-label="사진 ${i + 1} 삭제">${icon('x')}</button>
       <button type="button" data-act="right" aria-label="사진 ${i + 1} 뒤로">${icon('right')}</button>
     </div></li>`).join('');
+}
+/** 인트로(첫 화면·썸네일) 배경 사진 고르기 — 같은 사진을 다시 누르면 해제(첫 장면 사진) */
+function setIntroPhoto(id) {
+  if (!P) return false;
+  if (id && P.design.introPhotoId === id) {
+    P.design.introPhotoId = null;
+    toast('인트로 배경을 첫 장면 사진으로 되돌렸어요.');
+  } else {
+    P.design.introPhotoId = id || null;
+    const i = P.photos.findIndex((x) => x.id === id);
+    toast(i >= 0 ? `${i + 1}번 사진을 인트로(첫 화면) 배경으로 정했어요.` : '인트로 배경을 정했어요.', 'ok');
+  }
+  renderPhotos(); changed();
+  if (stepIs(4)) renderOGCard();
+  return true;
 }
 function movePhoto(from, to) {
   if (to < 0 || to >= P.photos.length || from === to) return;
@@ -754,7 +801,21 @@ function renderDesign() {
 }
 function setSpeed(v) {
   const cur = M.VOICE_SPEEDS.includes(+v) ? +v : 1;
-  $$('#speedSeg button').forEach((b) => b.setAttribute('aria-checked', String(+(b.dataset.speed) === cur)));
+  $$('#speedSeg button, #speedSeg4 button').forEach((b) => b.setAttribute('aria-checked', String(+(b.dataset.speed) === cur)));
+}
+/** 말하기 속도 바꾸기 — 2·4단계 어느 쪽에서 눌러도 같은 settings.voiceSpeed를 쓴다.
+   이미 만들어 둔 목소리는 Gemini를 다시 부르지 않고 WSOLA로만 늘렸다 줄여 타임라인 길이까지 즉시 갱신한다. */
+function applySpeed(v) {
+  const cur = M.VOICE_SPEEDS.includes(+v) ? +v : 1;
+  if (speedNow() === cur) { setSpeed(cur); return; }
+  unlockAudio();
+  root.settings.voiceSpeed = cur; saveRoot(); setSpeed(cur);
+  S.voice.stretch = null;
+  S.tlSig = '';
+  invalidate();                       // 타임라인 재계산 · 재생 중이면 같은 지점에서 새 속도로 다시 시작
+  if (S.step === 2) { updateDesignNotes(); if (P.design.voice !== 'none') previewVoice(P.design.voice); }
+  else if (S.step === 3) { renderEdit(); }
+  else if (S.step === 4) { renderExport(); saveNow(); }
 }
 function updateVoiceNote() {
   const el = $('#voiceNote');
@@ -768,7 +829,7 @@ function updateVoiceNote() {
     el.innerHTML = '키 없이도 대본·자막·2줄 제목이 자동으로 만들어지고, 영상 제작·저장까지 무료로 다 돼요. 목소리만 빠지고, 카드를 누르면 브라우저 음성으로 미리듣기돼요. AI 성우 목소리를 넣으려면 오른쪽 위 <b>열쇠</b>에서 무료 Gemini 키를 넣어 주세요.';
     return;
   }
-  el.textContent = `카드를 누르면 그 목소리로 바로 미리듣기가 재생돼요. 말하기 톤은 대본 분위기에 맞춰 자동으로, 속도는 ${speedNow()}x(높낮이는 그대로)로 들어가요. 지금 톤: ${toneLabel()}`;
+  el.textContent = `카드를 누르면 그 목소리로 바로 미리듣기가 재생돼요. 말하기 톤은 대본 분위기에 맞춰 자동으로, 속도는 ${speedText()}(높낮이는 그대로)로 들어가요. 지금 톤: ${toneLabel()}`;
 }
 function renderTitle() {
   const t1 = P.design.title1 || '', t2 = P.design.title2 || '';
@@ -918,8 +979,8 @@ function renderEdit() {
     $('#voiceStatus').className = 'voice-status';
     const vname = (M.VOICES.find((v) => v.id === P.design.voice) || {}).name;
     $('#voiceStatus').textContent = voiceFresh()
-      ? `${vname} 목소리 준비 완료 · ${speedNow()}x · 재생 버튼을 누르면 목소리까지 들려요`
-      : `영상을 만들 때 ${vname} 목소리로 ${speedNow()}x 속도로 읽어요 · 말하기 톤 ${toneLabel()}(대본 분위기 자동)`;
+      ? `${vname} 목소리 준비 완료 · ${speedText()} · 재생 버튼을 누르면 목소리까지 들려요`
+      : `영상을 만들 때 ${vname} 목소리로 ${speedText()} 속도로 읽어요 · 말하기 톤 ${toneLabel()}(대본 분위기 자동)`;
   } else if (P.design.voice !== 'none') {
     $('#voiceStatus').className = 'voice-status';
     $('#voiceStatus').textContent = '키 없이도 대본·자막·저장까지 무료예요. 목소리만 빠지고 자막·음악은 그대로 들어가요.';
@@ -1058,7 +1119,7 @@ async function play() {
   stopPreview();
   const T = tl();
   if (S.time >= T.total - 0.05) S.time = 0;
-  S.playing = true; S.needRestart = false; updatePlayBtn();
+  S.playing = true; S.needRestart = false; updatePlayBtn(); renderExportPlay();
   await engine.resume();
   let bgm = null;
   try { const b = P.bgm.id === 'none' ? null : await M.getBgmBuffer(P.bgm.id); if (b) bgm = { buffer: b, db: P.bgm.db, fade: P.bgm.fade }; } catch (e) { /* 음악 없이 진행 */ }
@@ -1174,9 +1235,25 @@ function renderExportPlay() {
   if (hint) {
     hint.textContent = P.design.voice === 'none' ? '자막만 모드라 음악만 재생돼요'
       : !root.apiKey ? '키가 없어 음악만 재생돼요 (목소리는 빠짐)'
-        : voiceFresh() ? '목소리·음악이 함께 재생돼요'
-          : '목소리는 아직 안 만들었어요 — “목소리 먼저 만들기”로 들을 수 있어요';
+        : voiceFresh() ? `${speedText()} 목소리와 음악이 함께 재생돼요`
+          : '목소리를 아직 안 만들었어요 — 위 “목소리 만들기”를 누르면 들려요';
   }
+}
+/** 4단계 상단 박스의 목소리 만들기 · 속도 버튼 상태
+   목소리가 선택되고 Gemini 키가 있을 때만 속도 조절을 보여 준다(자막만 모드에서는 숨김). */
+function renderExportTools() {
+  const box = $('#exportVoiceTools');
+  if (!box || !P) return;
+  const usable = P.design.voice !== 'none' && !!root.apiKey;
+  box.hidden = !usable;
+  if (!usable) return;
+  setSpeed(root.settings.voiceSpeed);
+  const btn = $('#voicePrepTop');
+  const tx = $('#voicePrepTopTx');
+  if (!btn) return;
+  // 만들 수 있을 때만 버튼을 보여 준다 — 이미 만든 목소리는 재생 버튼으로 바로 듣는다
+  btn.hidden = !(!!root.apiKey && P.design.voice !== 'none' && !voiceFresh() && !S.result);
+  if (!btn.disabled && tx) tx.textContent = '목소리 만들기';
 }
 async function playExportPreview() {
   if (S.playing) { pause(); return; }
@@ -1186,19 +1263,58 @@ async function playExportPreview() {
   await play();
   renderExportPlay();
 }
-/** 녹화 전에 목소리를 미리 만들어 둔다 → 미리보기에서 소리를 확인할 수 있다 */
+/* ── 저장: 아이폰은 <a download>가 어디로 가는지 보이지 않는다 ──────────────
+   iOS 사파리는 내려받은 파일을 '파일 → 다운로드'에 조용히 넣어 버려서 사용자는 저장이
+   안 된 줄 안다. 그래서 아이폰에서는 공유 시트(비디오 저장 · 파일에 저장)를 먼저 띄운다. */
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const isAndroid = () => /Android/i.test(navigator.userAgent);
+function resultFile() {
+  const r = S.result;
+  if (!r || !r.blob) return null;
+  try { return new File([r.blob], r.name, { type: r.blob.type || r.type || 'video/mp4' }); } catch (e) { return null; }
+}
+async function saveResult(e) {
+  const r = S.result;
+  if (!r) return;
+  if (!isIOS()) {
+    // 안드로이드·PC: 브라우저 내려받기를 그대로 쓴다(다운로드 폴더·갤러리에 저장)
+    toast(isAndroid() ? '영상을 저장했어요. 다운로드 폴더·갤러리에서 확인해 보세요.' : '영상을 내려받았어요. 다운로드 폴더에서 확인해 보세요.', 'ok');
+    return;
+  }
+  const file = resultFile();
+  if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+    e.preventDefault();                       // 같은 제스처 안에서 공유 시트를 띄운다
+    try {
+      await navigator.share({ files: [file], title: r.name });
+      toast('공유 시트에서 “비디오 저장”을 누르면 사진 앱에, “파일에 저장”을 누르면 파일 앱에 저장돼요.', 'ok');
+    } catch (err) {
+      if (err && (err.name === 'AbortError' || err.code === 20)) return;   // 사용자가 닫았을 뿐
+      toast(`공유 시트를 열지 못했어요. 영상을 길게 눌러 “비디오 저장”을 골라 주세요. (${(err && err.name) || 'error'})`, 'err');
+    }
+    return;
+  }
+  toast('아이폰은 파일 앱 → 다운로드 폴더에 저장돼요. 저장이 안 되면 영상을 길게 눌러 “비디오 저장”을 골라 주세요.', 'ok');
+}
+/** 녹화 전에 목소리를 미리 만들어 둔다 → 미리보기에서 소리를 확인할 수 있다
+   버튼(#voicePrepTop)과 버튼 글자(#voicePrepTopTx)에 진행률을 바로 보여 준다. */
 async function prepVoice() {
+  const btn = $('#voicePrepTop');
+  if (!btn || btn.disabled) return;
   if (!root.apiKey) { toast('목소리는 Gemini 키를 넣어야 만들 수 있어요. 오른쪽 위 열쇠에서 무료 키를 넣어 주세요.', 'err'); return; }
-  const btn = $('#voicePrep');
+  unlockAudio();
   btn.disabled = true;
+  const tx = $('#voicePrepTopTx');
   try {
-    await ensureVoice($('#voicePrepNote'));
+    await ensureVoice(null, (t) => { if (tx) tx.textContent = t; });
     S.tl = null; S.tlSig = ''; S.dirty = true;
-    renderExport(); 
-    toast('목소리를 만들었어요. 미리보기 버튼으로 소리를 확인해 보세요.', 'ok');
+    renderExport();
+    toast('목소리를 만들었어요. 미리보기 재생 버튼을 누르면 목소리까지 들려요.', 'ok');
   } catch (e) {
     toast(e.message || '목소리를 만들지 못했어요.', 'err');
-  } finally { btn.disabled = false; }
+  } finally {
+    btn.disabled = false;
+    renderExportTools();
+  }
 }
 /** 기기별 녹화 크기·비트레이트 — 아이폰은 720×1280으로 낮춰 메모리 초과(새로고침)를 막는다 */
 function exportSize() {
@@ -1224,7 +1340,61 @@ function renderExport() {
   $('#exportCanvas').hidden = done;
   $('#exportPrev').classList.toggle('has-video', done);
   $('#exportStale').hidden = !(done && S.result.sig && S.result.sig !== exportSig());
+  renderDoneHints();
   renderOGCard();
+  updateNextStep();
+}
+/** 완성 카드의 안내 — 아이폰은 <a download>가 어디로 가는지 보이지 않아 저장 방법을 글로도 알려 준다 */
+function renderDoneHints() {
+  const hint = $('#doneHint');
+  if (!hint) return;
+  const r = S.result || {};
+  const ios = isIOS();
+  const webm = /webm/i.test(r.codecType || r.type || '');
+  const mp4 = /mp4/i.test(r.codecType || r.type || '');
+  // 저장 버튼 글자 — 아이폰은 공유 시트의 '비디오 저장'(사진첩)으로 바로 이어진다
+  const dl = $('#downloadLink');
+  if (dl) dl.innerHTML = ios
+    ? `${icon('down')}${mp4 ? '사진첩에 저장하기 (MP4)' : '공유 시트로 저장하기'}`
+    : `${icon('down')}영상 저장하기`;
+  hint.textContent = ios
+    ? (mp4
+      ? '위 버튼을 누르면 공유 시트가 열려요. “비디오 저장”을 고르면 사진 앱에, “파일에 저장”을 고르면 파일 앱에 저장됩니다.'
+      : '위 버튼을 누르면 공유 시트가 열려요. “파일에 저장”으로 저장되고, 사진 앱에 넣으려면 MP4로 다시 만들어 주세요.')
+    : '위 영상을 재생해 목소리·자막을 확인하고 저장하세요.';
+  const extra = $('#doneHintSub');
+  if (extra) {
+    const android = isAndroid();
+    extra.hidden = !((ios || android) && webm);
+    extra.textContent = ios && webm
+      ? '아이폰은 WebM을 사진 앱에 넣지 못해요. 사진 앱(앨범)에 저장하려면 사파리에서 MP4로 다시 만들어 주세요.'
+      : android && webm ? '갤럭시 기본 갤러리·사진 앱은 WebM을 목록에 안 보여 줄 수 있어요. 다운로드 폴더에서 확인하거나, MP4가 나오는 브라우저(크롬 최신)에서 다시 만들어 주세요.' : '';
+  }
+  // 녹화가 중간에 멈춘 경우 — 완성이라고만 알리지 않고 길이를 짚어 준다
+  const warn = $('#doneWarn');
+  if (warn) {
+    const exp = r.expected || 0, got = r.dur || 0;
+    const short = (got && exp && exp - got > 1.5) || r.early;
+    warn.hidden = !short;
+    if (short) {
+      const gotTxt = got ? `${got.toFixed(1)}초` : '중간';
+      warn.textContent = `녹화가 ${gotTxt}에서 멈췄어요(목표 ${exp ? exp.toFixed(1) : '-'}초). 화면을 켜 둔 채 “다시 만들기”로 한 번 더 만들어 주세요.`;
+    }
+  }
+}
+/** 하단 버튼 — 4단계에서 영상이 이미 완성됐으면 하단 '영상 만들기'를 숨긴다.
+ *  완성 카드의 큰 '영상 저장하기' 하나만 남겨 두 버튼이 헷갈리지 않게 한다. */
+function updateNextStep() {
+  const b = $('#nextStep');
+  if (!b) return;
+  if (S.step !== 4) {
+    b.hidden = false; b.innerHTML = `다음${icon('right')}`; b.disabled = false;
+    return;
+  }
+  if (S.result) { b.hidden = true; b.disabled = true; b.innerHTML = `${icon('down')}영상 저장하기`; return; }
+  b.hidden = false;
+  b.innerHTML = `${icon('down')}${S.exporting ? '만드는 중…' : '영상 만들기'}`;
+  b.disabled = !!S.exporting;
 }
 function renderExportInfo() {
   if (!stepIs(4)) return;
@@ -1242,16 +1412,14 @@ function renderExportInfo() {
   const voice = why && !strong ? '<span style="color:#FF8A8C">없음 (음악만)</span>' : `${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name}${voiceFresh() ? ' · 포함' : ` · 함께 생성`}`;
   const tone = P.design.voice !== 'none' && root.apiKey ? `<dt>말하기 톤</dt><dd>${esc(toneLabel())} · 대본 분위기에 맞춰 자동</dd>` : '';
   const ES = exportSize();
-  const speedTxt = P.design.voice !== 'none' && root.apiKey ? ` · ${speedNow()}x` : '';
+  const speedTxt = P.design.voice !== 'none' && root.apiKey ? ` · ${speedText()}` : '';
   $('#exportInfo').innerHTML = `<dt>길이</dt><dd>${fmtT(T.total)} (${T.scenes.length}장면${T.intro ? ' + 인트로 3초' : ''}${T.photoCount ? ` · 사진 ${T.photoCount}장` : ''})</dd>
     <dt>디자인</dt><dd>${esc(set.name)}</dd>
     <dt>목소리</dt><dd>${voice}${speedTxt}</dd>${tone}<dt>배경음악</dt><dd>${esc(bgmName)}</dd>
     <dt>형식</dt><dd>${fmt}${fmtNote} · ${ES.w}×${ES.h} · ${ES.fps}fps (${Math.round(ES.vbps / 1e6)}Mbps)</dd>`;
   if (ES.mobile) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>아이폰·모바일에서는 녹화가 끊기지 않도록 720×1280으로 저장해요. PC에서는 1080×1920이에요.</dd>');
-  // 목소리를 아직 안 만들었으면 4단계에서 바로 만들 수 있게 버튼을 보여 준다
-  const needVoice = P.design.voice !== 'none' && !!root.apiKey && !voiceFresh() && !S.result && !S.exporting;
-  const vp = $('#voicePrepRow');
-  if (vp) vp.hidden = !needVoice;
+  // 목소리를 아직 안 만들었으면 4단계 상단 박스에 '목소리 만들기' 버튼과 속도 조절을 보여 준다
+  renderExportTools();
   if (saved && /webm/i.test(saved)) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>이 브라우저에서는 MP4 대신 WebM(VP9)으로 저장했어요. 유튜브·인스타그램에 그대로 올릴 수 있어요.</dd>');
   else if (saved && /mp4/i.test(saved) && !/avc1|h264/i.test(saved)) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>MP4 안에 VP9 화면이 담겼어요. 아이폰 사진 앱처럼 일부 앱에서는 안 열릴 수 있으니, 그럴 때는 크롬에서 다시 만들면 WebM으로 저장돼요.</dd>');
   else if (!saved && predicted !== null && !/mp4/i.test(predicted)) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>이 브라우저에서는 MP4 대신 WebM으로 저장돼요. 파일 이름 뒤 확장자(.webm)를 확인하세요.</dd>');
@@ -1264,34 +1432,60 @@ function renderOGCard() {
   const c = $('#ogCanvas'); const ctx = c.getContext('2d');
   A.faceMode = P.face.mode;
   const pool = getPool(P);
-  E.renderOG(ctx, P, A, (tl().scenes[0] || {}).photoId || (pool[0] || {}).id);
+  E.renderOG(ctx, P, A, P.design.introPhotoId || (tl().scenes[0] || {}).photoId || (pool[0] || {}).id);
 }
 /* 녹화 전 사진 확인 — 예전에는 49장을 모두 미리 풀어 두었는데, 그것만으로 아이폰 메모리가 터졌다.
    지금은 첫 장면 몇 장만 풀어 보고(나머지는 그릴 때 LRU 캐시가 순서대로 풀고 닫는다) 바로 시작한다. */
 async function waitImages() {
   const T = tl();
-  const ids = [...new Set(T.scenes.slice(0, 3).flatMap((s) => (s.photos && s.photos.length ? s.photos.slice(0, 2) : [s.photoId])).filter(Boolean))];
-  for (const id of ids) {
-    const a = A.get(id);
-    const im = a && a.img;
-    if (!im) continue;
-    if (im.decode) { try { await im.decode(); } catch (e) { /* noop */ } }
+  const ids = [];
+  const push = (id) => { if (id && !ids.includes(id)) ids.push(id); };
+  // 인트로(0~3초) 배경은 첫 장면 사진이다 — 이 사진이 가장 먼저 풀려야 첫 프레임이 글자만 남지 않는다
+  push(P.design.introPhotoId);          // 인트로 배경으로 고른 사진이 있으면 그것부터
+  const s0 = T.scenes[0];
+  if (s0) { push(s0.photoId); (s0.photos || []).slice(0, 2).forEach(push); }
+  T.scenes.slice(1, 3).forEach((s) => { push(s.photoId); (s.photos || []).slice(0, 1).forEach(push); });
+  const settle = (list) => Promise.all(list.map((id) => photoReady(findPhoto(P, id)).catch(() => null)));
+  await Promise.race([settle(ids), new Promise((r) => setTimeout(r, 8000))]);
+  // 그래도 인트로 사진이 없으면 조금 더 기다린다(사진 없이 녹화를 시작하지 않기 위해)
+  const introId = P.design.introPhotoId || (s0 && s0.photoId);
+  for (let i = 0; i < 12; i++) {
+    const a = introId ? A.get(introId) : null;
+    if (!a || a.img) break;
+    photoReady(findPhoto(P, introId));
+    await new Promise((r) => setTimeout(r, 500));
   }
   S.dirty = true;
 }
-/** 목소리를 미리 만들어 둔다 (내 키). statusEl을 주면 그 자리에 진행률을 보여 준다 */
-async function ensureVoice(statusEl) {
+/** 녹화 중 다음 장면 사진을 3초 앞서 풀어 둔다 — 사진이 아직 안 풀려 빈 배경이 찍히는 것을 막는다 */
+function preloadAhead(t) {
+  const T = S.tl || tl();
+  if (t < 3.5 && P.design.introPhotoId) { const ip = findPhoto(P, P.design.introPhotoId); if (ip) photoImg(ip); }
+  for (const s of T.scenes) {
+    if (s.start + s.dur < t) continue;
+    if (s.start > t + 3) break;
+    ((s.photos && s.photos.length ? s.photos : [s.photoId])).slice(0, 2).forEach((id) => {
+      const ph = findPhoto(P, id);
+      if (ph) photoImg(ph);
+    });
+  }
+}
+/** 목소리를 미리 만들어 둔다 (내 키). statusEl을 주면 그 자리에 진행률을 보여 주고,
+ *  onProg를 주면 진행 문구를 받아 다른 곳(4단계 상단 버튼 등)에 보여 준다. */
+async function ensureVoice(statusEl, onProg) {
   if (P.design.voice === 'none' || !root.apiKey || !P.scenes.length) return false;
   if (voiceFresh()) return true;
   const el = statusEl || $('#voiceStatus');
-  el.className = 'voice-status'; el.textContent = '목소리 만드는 중… 0%';
+  const show = (t) => { if (el) el.textContent = t; if (onProg) onProg(t); };
+  if (el) el.className = 'voice-status';
+  show('목소리 만드는 중… 0%');
   await engine.resume();
   const sig = voiceSig();
-  const bufs = await M.synthesizeScenes(root.apiKey, P.scenes.map((s) => s.text), { voice: P.design.voice, style: E.speechToneStyle(toneId()) }, (p) => { el.textContent = `목소리 만드는 중… ${Math.round(p * 100)}%`; });
+  const bufs = await M.synthesizeScenes(root.apiKey, P.scenes.map((s) => s.text), { voice: P.design.voice, style: E.speechToneStyle(toneId()) }, (p) => show(`목소리 만드는 중… ${Math.round(p * 100)}%`));
   S.voice = { sig, raws: bufs, stretch: null };
   S.tl = null; S.tlSig = '';
-  el.className = 'voice-status ok';
-  el.textContent = '목소리 준비 완료 · 영상을 녹화합니다.';
+  if (el) el.className = 'voice-status ok';
+  show(`목소리 준비 완료 · ${speedText()}로 들을 수 있어요`);
   return true;
 }
 async function startExport() {
@@ -1299,8 +1493,9 @@ async function startExport() {
   if (!P.scenes.length) { toast('대본이 없어요. 1단계에서 링크나 메모를 넣어 주세요.', 'err'); return; }
   if (P.design.voice !== 'none' && root.apiKey && !voiceFresh()) {
     let ok = false;
+    const tx = S.step === 4 ? $('#voicePrepTopTx') : null;
     try {
-      ok = await ensureVoice(S.step === 4 ? $('#voicePrepNote') : null);
+      ok = await ensureVoice(null, tx ? ((t) => { tx.textContent = t; }) : null);
     } catch (e) {
       $('#voiceStatus').className = 'voice-status err';
       $('#voiceStatus').textContent = '목소리를 만들지 못했어요. 잠시 후 다시 시도해 주세요.';
@@ -1319,7 +1514,15 @@ async function startExport() {
   window.addEventListener('beforeunload', unload);
   try {
     await withTimeout(E.ensureFonts(allText(), [P.design.font]), 4000);
+    const canvas = $('#exportCanvas');
+    const ES = exportSize();
+    // 아이폰은 720×1280으로 녹화한다 — 1080×1920을 12Mbps로 돌리면 사파리가 메모리 초과로 새로고침된다
+    canvas.width = ES.w; canvas.height = ES.h;
+    // 녹화 전에 사진 비트맵을 모두 돌려준다(메모리 확보) —
+    // 단, 캐시를 비운 '뒤에' 첫 장면 사진을 다시 풀어 둬야 첫 프레임이 글자만 남지 않는다.
+    clearImageCache();
     await waitImages();
+    renderTo(canvas, 0);          // 인트로(첫 프레임)를 실제로 그려 사진이 올라온 것을 확인
     let bgm = null;
     try {
       const b = P.bgm.id === 'none' ? null : await M.getBgmBuffer(P.bgm.id);
@@ -1328,16 +1531,11 @@ async function startExport() {
     const T = tl();
     const vb2 = voiceBuffers();
     const voices = vb2 ? T.scenes.filter((s) => s.i >= 0).map((s) => ({ buffer: vb2[s.i], at: s.start })) : [];
-    const canvas = $('#exportCanvas');
-    const ES = exportSize();
-    // 아이폰은 720×1280으로 녹화한다 — 1080×1920을 12Mbps로 돌리면 사파리가 메모리 초과로 새로고침된다
-    canvas.width = ES.w; canvas.height = ES.h;
-    clearImageCache();
     S.time = 0;
     window.__lastExport = null; window.__lastExportErr = null;
     const res = await M.recordVideo({
       canvas, engine, total: T.total,
-      frame: (t) => renderTo(canvas, t),
+      frame: (t) => { renderTo(canvas, t); preloadAhead(t); },
       videoBitsPerSecond: ES.vbps, audioBitsPerSecond: ES.abps, maxFps: ES.fps,
       startAudio: (dest) => engine.start({ offset: 0, total: T.total, bgm, voices, voiceDb: P.voice.db, dest }),
       onProgress: (p) => {
@@ -1351,13 +1549,14 @@ async function startExport() {
       if (S.result && S.result.url) URL.revokeObjectURL(S.result.url);
       const url = URL.createObjectURL(res.blob);
       const name = `쇼츠픽Pro_${fileStamp()}.${res.ext}`;
-      S.result = { url, name, size: res.blob.size, ext: res.ext, type: res.type, codecType: res.codecType || res.type, sig: exportSig() };
+      S.result = { url, blob: res.blob, name, size: res.blob.size, ext: res.ext, type: res.type, codecType: res.codecType || res.type, sig: exportSig(), early: !!res.early, expected: T.total, dur: null };
       const a = $('#downloadLink'); a.href = url; a.download = name;
       $('#doneMeta').textContent = `${name} · ${(res.blob.size / 1048576).toFixed(1)}MB`;
       const v = $('#resultVideo'); v.src = url; fixBlobDuration(v);
       // 완성 카드가 바로 아래에 크게 뜨므로 토스트는 생략(모바일에서 저장 버튼을 가리지 않도록)
       window.__lastExport = { size: res.blob.size, type: res.type, codecType: res.codecType || res.type, name, duration: T.total, hadAudio: !!res.hadAudio, w: canvas.width, h: canvas.height };
       if (!res.hadAudio) toast('소리 트랙 없이 저장됐어요. 다시 만들기를 한 번 더 시도해 주세요.', 'err');
+      else if (res.early) toast('녹화가 중간에 멈췄어요. 화면을 켜 둔 채 “다시 만들기”로 한 번 더 만들어 주세요.', 'err');
     } else toast('녹화를 취소했어요.');
   } catch (e) {
     window.__lastExportErr = String((e && e.message) || e);
@@ -1387,9 +1586,9 @@ function releaseResult() {
   v.removeAttribute('src');
   try { v.load(); } catch (e) { /* noop */ }
 }
-/** 지금 프로젝트 내용으로 만든 영상인지 비교하기 위한 서명 */
+/** 지금 프로젝트 내용으로 만든 영상인지 비교하기 위한 서명 (말하기 속도도 영상 모양을 바꾸므로 함께 넣는다) */
 function exportSig() {
-  return JSON.stringify([P.design, P.bgm, P.face, P.faces, P.photos.map((p) => p.id), P.scenes.map((s) => [s.text, s.photoId, s.dur, s.transition])]);
+  return JSON.stringify([P.design, P.bgm, P.face, P.faces, speedNow(), P.photos.map((p) => p.id), P.scenes.map((s) => [s.text, s.photoId, s.dur, s.transition])]);
 }
 function resetExport() {
   releaseResult();
@@ -1397,7 +1596,17 @@ function resetExport() {
 }
 /** MediaRecorder로 만든 WebM은 길이나 Infinity/inf로 보여서, 메타데이터에서 길이를 한 번 확정해 준다 */
 function fixBlobDuration(v) {
+  // MediaRecorder 결과는 길이가 Infinity로 나오는 경우가 있어 메타데이터에서 한 번 확정한다
+  const measure = () => {
+    if (!S.result || !isFinite(v.duration) || v.duration <= 0) return;
+    if (S.result.dur && Math.abs(S.result.dur - v.duration) < 0.05) return;
+    S.result.dur = v.duration;
+    renderDoneHints();
+  };
+  v.addEventListener('loadedmetadata', measure);
+  v.addEventListener('durationchange', measure);
   v.onloadedmetadata = () => {
+    measure();
     if (!v.currentSrc || v.duration !== Infinity) return;
     const onT = () => { v.ontimeupdate = null; v.currentTime = 0; };
     v.ontimeupdate = onT;
@@ -1538,7 +1747,10 @@ function bind() {
   $('#prevStep').addEventListener('click', () => goStep(S.step - 1));
   $('#nextStep').addEventListener('click', () => {
     if (S.step === 1) { prepareAndNext(); return; }
-    if (S.step === 4) { if (S.result) toast('이미 완성됐어요. 다시 만들려면 "다시 만들기"를 눌러 주세요.'); else startExport(); return; }
+    if (S.step === 4) {
+      if (S.result) return;          // 완성 뒤에는 하단 버튼이 숨겨진다(저장은 완성 카드에서)
+      startExport(); return;
+    }
     goStep(S.step + 1);
   });
   $('#projName').addEventListener('input', (e) => { P.name = e.target.value.trim() || '이름 없는 쇼츠'; changed(); });
@@ -1574,6 +1786,15 @@ function bind() {
   $('#addSamples').addEventListener('click', addSamplePhotos);
   const pg = $('#photoGrid');
   pg.addEventListener('click', (e) => {
+    // 사진(그림)을 한 번 누르면 인트로·썸네일 배경으로 지정 — 한 번 더 누르면 해제
+    if (!e.target.closest('[data-act]')) {
+      const li = e.target.closest('li[data-i]');
+      if (!li) return;
+      const ph = P.photos[+li.dataset.i];
+      if (!ph) return;
+      setIntroPhoto(ph.id);
+      return;
+    }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const i = +b.closest('li').dataset.i;
     if (b.dataset.act === 'left') movePhoto(i, i - 1);
@@ -1581,6 +1802,7 @@ function bind() {
     if (b.dataset.act === 'del') {
       const [ph] = P.photos.splice(i, 1);
       delete P.faces[ph.id];
+      if (P.design.introPhotoId === ph.id) P.design.introPhotoId = null;
       P.scenes.forEach((s) => { if (s.photoId === ph.id) s.photoId = null; });
       renderPhotos(); changed();
     }
@@ -1601,13 +1823,11 @@ function bind() {
   });
   $('#speedSeg').addEventListener('click', (e) => {
     const b = e.target.closest('[data-speed]'); if (!b) return;
-    unlockAudio();
-    root.settings.voiceSpeed = +b.dataset.speed; saveRoot(); setSpeed(root.settings.voiceSpeed);
-    // 이미 만들어 둔 목소리가 있으면 다시 부르지 않고 속도만 바꿔 늘린다 → 타임라인·길이도 바로 갱신
-    S.voice.stretch = null;
-    invalidate();
-    if (P.design.voice !== 'none') previewVoice(P.design.voice);
-    updateDesignNotes();
+    applySpeed(b.dataset.speed);
+  });
+  $('#speedSeg4').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-speed]'); if (!b) return;
+    applySpeed(b.dataset.speed);
   });
   $('#titleEditBtn').addEventListener('click', () => {
     const box = $('#titleInputs'); box.hidden = !box.hidden;
@@ -1733,7 +1953,8 @@ function bind() {
     } catch (e) { toast(e.message || '목소리를 만들지 못했어요.', 'err'); }
     finally { btn.disabled = false; }
   });
-  $('#voicePrep').addEventListener('click', prepVoice);
+  $('#voicePrepTop').addEventListener('click', prepVoice);
+  $('#downloadLink').addEventListener('click', saveResult);
   $('#exportCancel').addEventListener('click', () => { S.cancelExport = true; });
   $('#exportAgain').addEventListener('click', resetExport);
   $('#backToEdit').addEventListener('click', () => goStep(3));

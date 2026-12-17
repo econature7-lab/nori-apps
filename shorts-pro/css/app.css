@@ -201,6 +201,10 @@ input[type=range] { width: 100%; accent-color: var(--mint); }
 .thumbs .acts { position: absolute; inset: auto 4px 4px 4px; display: flex; justify-content: space-between; gap: 2px; }
 .thumbs .acts button { width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; display: grid; place-items: center; padding: 0; }
 .thumbs .acts svg { width: 14px; height: 14px; }
+/* 인트로(첫 화면·썸네일) 배경으로 고른 사진 */
+.thumbs li.is-rep { border-color: var(--mint); box-shadow: 0 0 0 2px rgba(6,195,154,.45) inset; }
+.thumbs .rep { position: absolute; right: 6px; top: 6px; background: linear-gradient(90deg,#06C39A,#C8F751); color: #0B0E13; font-size: 10.5px; font-weight: 900; padding: 1px 7px; border-radius: 999px; letter-spacing: -.02em; }
+#introPickHint b { color: var(--mint); }
 
 .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 860px; }.opt { text-align: left; background: var(--ed-panel); border: 1.5px solid var(--ed-line); border-radius: 18px; padding: 16px; color: var(--ed-text); transition: .15s; }
 .opt b { display: block; font-size: 17px; font-weight: 800; }
@@ -508,15 +512,24 @@ button.voice.playing { border-color: var(--mint); box-shadow: 0 0 0 2px rgba(6,1
 button.voice.playing .pv { animation: pvPulse 1s ease-in-out infinite; }
 @keyframes pvPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.86); opacity: .65; } }
 
-.prev-controls { display: flex; align-items: center; gap: 10px; max-width: 340px; margin: 0 auto 12px; padding: 9px 12px; border-radius: 16px; background: #0E1219; border: 1px solid var(--ed-line); }
+.prev-controls { display: flex; flex-direction: column; align-items: stretch; gap: 9px; max-width: 340px; margin: 0 auto 12px; padding: 9px 12px; border-radius: 16px; background: #0E1219; border: 1px solid var(--ed-line); }
+.prev-controls .pc-main { display: flex; align-items: center; gap: 10px; }
 .prev-controls .play-btn.sm { width: 40px; height: 40px; }
 .prev-controls .play-btn.sm svg { width: 17px; height: 17px; }
 .prev-controls .pc-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
 .prev-controls .pc-tx b { font-size: 13px; color: var(--ed-text); }
 .prev-controls .pc-tx span { font-size: 11.5px; }
 .prev-controls .time { font-size: 12px; color: var(--ed-mute); flex: none; }
+/* 4단계 상단에서 바로 목소리 만들기 + 속도 조절 (스크롤 없이 보이게) */
+.prev-controls .pc-tools { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid rgba(255,255,255,.09); padding-top: 9px; }
+.prev-controls .pc-tools #voicePrepTop { padding: 9px 12px; font-size: 13.5px; }
+.prev-controls .pc-speed { display: flex; align-items: center; gap: 8px; }
+.prev-controls .pc-speed .lbl { flex: none; margin: 0; font-size: 11px; font-weight: 700; color: var(--ed-mute); }
+.prev-controls .pc-speed .seg { flex: 1; min-width: 0; }
 .export-prev.has-video .prev-controls { display: none; }
-@media (max-width: 600px) { .prev-controls { max-width: 320px; padding: 8px 10px; gap: 8px; } .prev-controls .pc-tx b { font-size: 12.5px; } .prev-controls .pc-tx span { font-size: 10.5px; } .prev-controls .time { font-size: 11px; } }
+@media (max-width: 600px) { .prev-controls { max-width: 320px; padding: 8px 10px; gap: 8px; } .prev-controls .pc-main { gap: 8px; } .prev-controls .pc-tx b { font-size: 12.5px; } .prev-controls .pc-tx span { font-size: 10.5px; } .prev-controls .time { font-size: 11px; } .prev-controls .pc-tools { gap: 7px; padding-top: 8px; } .prev-controls .pc-tools #voicePrepTop { padding: 8px 10px; font-size: 12.5px; } .prev-controls .pc-speed { gap: 6px; } .prev-controls .pc-speed .lbl { font-size: 10.5px; } }
 
 .voice-prep { margin-bottom: 12px; padding: 12px; border-radius: 14px; border: 1px dashed var(--ed-line); background: rgba(255,255,255,.03); }
 .voice-prep p { margin: 0 0 8px; }
+/* 4단계 속도 세그먼트는 상단 박스 안에서 한 줄로 — 5개 버튼이 좁은 폭에서도 깔끔하게 */
+#speedSeg4.seg5 button { white-space: nowrap; }

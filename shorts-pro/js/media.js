@@ -579,17 +579,53 @@ export async function synthesizeScenes(key, scenes, opt, onProgress, signal) {
 const isAppleWebKit = () => /Apple/i.test(navigator.vendor || '') && 'webkitAudioContext' in window;
 const isAppleTouch = () => isAppleWebKit() && (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints > 1);
 const isSafariOnly = () => isAppleWebKit() && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Whale|Android/i.test(navigator.userAgent);
-/** 이 기기에서 시도할 MIME 순서 — 아이폰(사파리)은 MP4, 크롬 계열은 WebM을 먼저 시도한다.
- *  iOS 사파리는 WebM 녹화를 지원하지 않고, 크롬은 VP9+Opus가 가장 안정적이다. */
+/** 아이폰·아이패드인지 — 아이폰 안의 모든 브라우저는 WebKit이라 navigator.vendor만으로는 다 안 잡힌다.
+ *  UA로 먼저 판단한다(앱 웹품·PWA 포함). */
+const isIOSDevice = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+/** MP4를 먼저 노리는 기기 — 아이폰(사진 앱은 MP4만 받음)과 안드로이드(갤러리가 WebM을 못 읽는 경우가 있음).
+ *  PC 크롬은 WebM(VP9)이 가장 안정적이라 지금처럼 WebM을 먼저 쓴다. */
+const prefersMp4 = () => isIOSDevice() || isAppleTouch() || isSafariOnly() || /Android/i.test(navigator.userAgent);
+/** 이 기기에서 시도할 MIME 순서 — 아이폰(아이패드는 Safari·Chrome·앱 웹품 모두)은 MP4를 무조건 먼저,
+ *  크롬 계열은 WebM을 먼저 시도한다. 아이폰 사진 앱은 MP4만 받고 WebM은 ‘파일’ 앱에만 들어간다.
+ *  아이폰에서 MP4가 선택되려면 codecs 표기(따옴표 유무·프로파일)가 브라우저 버전마다 달라서
+ *  여러 표기를 폭넓게 준비해 둔다. */
+export const MP4_MIMES = [
+  'video/mp4;codecs="avc1.42E01E,mp4a.40.2"',
+  'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+  'video/mp4;codecs=avc1,mp4a',
+  'video/mp4;codecs="avc1,mp4a"',
+  'video/mp4;codecs=h264,aac',
+  'video/mp4;codecs="h264,aac"',
+  'video/mp4;codecs="avc1.4d002a,mp4a.40.2"',
+  'video/mp4;codecs="avc1.640028,mp4a.40.2"',
+  'video/mp4',
+];
+export const WEBM_MIMES = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 export function mimeCandidates() {
-  const mp4 = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4'];
-  const webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
-  return (isAppleTouch() || isSafariOnly()) ? [...mp4, ...webm] : [...webm, ...mp4];
+  return prefersMp4() ? [...MP4_MIMES, ...WEBM_MIMES] : [...WEBM_MIMES, ...MP4_MIMES];
 }
 export function pickMime() {
   if (!window.MediaRecorder) return null;
   for (const m of mimeCandidates()) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) { /* noop */ } }
-  return '';
+  // 아이폰은 형식을 알려 주지 않는 브라우저라도 기본 녹화 형식이 MP4다
+  return prefersMp4() ? 'video/mp4' : '';
+}
+/** 실제 녹화에서 시도할 후보 목록.
+ *  아이폰에서는 isTypeSupported가 false여도 MP4를 한 번은 넣어 본다
+ *  (사파리 버전에 따라 지원 여부를 잘못 알려 주는 경우가 있고, 실패하면 다음 후보로 넘어간다). */
+export function mimeQueue() {
+  const ok = [];
+  for (const m of mimeCandidates()) { try { if (MediaRecorder.isTypeSupported(m)) ok.push(m); } catch (e) { /* noop */ } }
+  if (!prefersMp4()) return ok.length ? ok : [''];
+  // 아이폰: 지원된다고 나온 MP4 → 나머지 MP4 표기 → 브라우저 기본 형식 → WebM 순서.
+  // 아이폰 사진 앱은 MP4만 받으므로 WebM은 마지막 수단으로만 쓴다.
+  const first = ok.filter((m) => MP4_MIMES.includes(m));
+  const mp4Try = MP4_MIMES.filter((m) => !ok.includes(m));
+  const rest = ok.filter((m) => !MP4_MIMES.includes(m) && m !== '');
+  const queue = [...first, ...mp4Try];
+  if (!queue.includes('')) queue.push('');       // 형식 미지정 = 브라우저 기본(아이폰은 MP4)
+  queue.push(...rest);
+  return queue;
 }
 /**
  * canvas를 캡처 + 오디오 그래프를 MediaStreamDestination으로 합성해 녹화.
@@ -600,8 +636,7 @@ export function pickMime() {
 export function recordVideo(o) {
   // 기기마다 되는 MIME이 달라서, 지원되는 후보를 순서대로 시도한다.
   // (아이폰: MP4 → 실패하면 WebM, 크롬: WebM → 실패하면 MP4)
-  const list = mimeCandidates().filter((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } });
-  const queue = list.length ? list : [''];
+  const queue = mimeQueue();
   let i = 0;
   const attempt = () => recordVideoOnce(o, queue[i++]).catch((e) => {
     if (!(e && e.retryable) || i >= queue.length) throw e;
@@ -669,9 +704,10 @@ function recordVideoOnce({ canvas, engine, total, frame, startAudio, onProgress,
         const fullType = rec.mimeType || mime || 'video/webm';
         const type = fullType.split(';')[0];
         const blob = new Blob(chunks, { type });
-        if (!blob.size) { fail(new Error('녹화 결과가 비어 있어요. 다른 브라우저(크롬·엣지)에서 한 번 더 시도해 주세요.')); return; }
+        if (!blob.size) { fail(new Error('녹화 결과가 비어 있어요. 다른 브라우저(크롬·엣지)에서 한 번 더 시도해 주세요.'), true); return; }
         // 화면 표기는 요청값이 아니라 MediaRecorder가 실제로 만든 형식(codec 포함)을 쓴다.
-        resolve({ blob, type, codecType: fullType, ext: /mp4/.test(type) ? 'mp4' : 'webm', hadAudio: audioTracks.length > 0 });
+        // finished가 false면 우리가 멈춘 게 아니라 브라우저가 중간에 끊은 것 — 완성으로 넘기지 않고 알린다
+        resolve({ blob, type, codecType: fullType, ext: /mp4/.test(type) ? 'mp4' : 'webm', hadAudio: audioTracks.length > 0, early: !finished });
       };
       const t0wall = performance.now();
       const minStep = 1 / maxFps;

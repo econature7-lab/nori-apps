@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gowun+Dodum&family=Jua&family=Nanum+Brush+Script&family=Nanum+Myeongjo:wght@800&family=Nanum+Pen+Script&display=swap" />
-  <link rel="stylesheet" href="css/app.css?v=20261218a" />
+  <link rel="stylesheet" href="css/app.css?v=20261218b" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4573835949367886" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -224,6 +224,7 @@
             <input type="file" id="photoInput" accept="image/*" multiple hidden />
           </div>
           <div class="row between mt12"><span class="muted" id="photoCount">0 / 50장</span><button class="btn btn-soft btn-sm" type="button" id="addSamples">샘플 사진 넣기</button></div>
+          <p class="muted small" id="introPickHint" hidden>사진을 한 번 누르면 <b>인트로(첫 화면·썸네일) 배경</b>이 돼요. 다시 누르면 첫 장면 사진으로 돌아가요.</p>
           <ul class="thumbs" id="photoGrid" aria-label="사진 순서"></ul>
         </div>
 
@@ -344,14 +345,31 @@
         <div class="export-grid">
           <div class="export-prev" id="exportPrev">
             <div class="prev-controls" id="exportPlayBar">
-              <button class="play-btn sm" type="button" id="exportPlay" aria-label="소리까지 미리보기 재생"><svg><use href="#i-play"/></svg></button>
-              <div class="pc-tx"><b id="exportPlayLab">소리까지 미리보기</b><span class="muted small" id="exportPlayHint">누르면 목소리·음악이 함께 재생돼요</span></div>
-              <span class="time" id="exportTime">0:00.0 / 0:00.0</span>
+              <div class="pc-main">
+                <button class="play-btn sm" type="button" id="exportPlay" aria-label="소리까지 미리보기 재생"><svg><use href="#i-play"/></svg></button>
+                <div class="pc-tx"><b id="exportPlayLab">소리까지 미리보기</b><span class="muted small" id="exportPlayHint">누르면 목소리·음악이 함께 재생돼요</span></div>
+                <span class="time" id="exportTime">0:00.0 / 0:00.0</span>
+              </div>
+              <div class="pc-tools" id="exportVoiceTools" hidden>
+                <button class="btn btn-grad btn-sm block" type="button" id="voicePrepTop"><svg><use href="#i-mic"/></svg><span id="voicePrepTopTx">목소리 만들기</span></button>
+                <div class="pc-speed">
+                  <span class="lbl m0">말하기 속도</span>
+                  <div class="seg seg5" id="speedSeg4" role="radiogroup" aria-label="말하기 속도">
+                    <button type="button" data-speed="1" role="radio">1.0x</button>
+                    <button type="button" data-speed="1.2" role="radio">1.2x</button>
+                    <button type="button" data-speed="1.5" role="radio">1.5x</button>
+                    <button type="button" data-speed="1.75" role="radio">1.75x</button>
+                    <button type="button" data-speed="2" role="radio">2.0x</button>
+                  </div>
+                </div>
+              </div>
             </div>
             <div class="prev-frame" id="prevFrame"><canvas id="exportCanvas" width="1080" height="1920" aria-label="녹화 화면"></canvas><video id="resultVideo" controls playsinline webkit-playsinline preload="metadata" aria-label="완성 영상 미리보기" hidden></video></div>
             <div class="export-done" id="exportDone" hidden>
               <p class="ok-line"><svg><use href="#i-check"/></svg>완성! <span id="doneMeta"></span></p>
-              <p class="done-hint">위 영상을 재생해 목소리·자막을 확인하고 저장하세요.</p>
+              <p class="done-hint" id="doneHint">위 영상을 재생해 목소리·자막을 확인하고 저장하세요.</p>
+              <p class="done-hint" id="doneHintSub" hidden></p>
+              <p class="done-hint warn" id="doneWarn" hidden></p>
               <p class="done-hint warn" id="exportStale" hidden>편집한 내용이 있어요. 지금 영상은 수정 전 내용이라 다시 만드는 게 좋아요.</p>
               <a class="btn btn-grad btn-lg block" id="downloadLink" download><svg><use href="#i-down"/></svg>영상 저장하기</a>
               <div class="row mt8">
@@ -363,10 +381,6 @@
           <div class="export-side">
             <dl class="summary" id="exportInfo"></dl>
             <div class="export-actions" id="exportIdle">
-              <div class="voice-prep" id="voicePrepRow" hidden>
-                <p class="muted small" id="voicePrepNote">목소리를 먼저 만들면 위 미리보기에서 소리까지 확인할 수 있어요.</p>
-                <button class="btn btn-soft block" type="button" id="voicePrep"><svg><use href="#i-mic"/></svg>목소리 먼저 만들기</button>
-              </div>
               <button class="btn btn-grad btn-lg block" type="button" id="exportBtn"><svg><use href="#i-down"/></svg>영상 만들기</button>
             </div>
             <div class="export-run" id="exportRun" hidden>
@@ -419,6 +433,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script type="module" src="js/app.js?v=20261218a"></script>
+<script type="module" src="js/app.js?v=20261218b"></script>
 </body>
 </html>

@@ -795,7 +795,9 @@ function drawIntro(ctx, P, tl, t, A) {
   const d = P.design;
   ctx.fillStyle = '#0B0E13'; ctx.fillRect(0, 0, W, H);
   const first = tl.scenes[0];
-  if (first) drawPhoto(ctx, A, first, 0, 0, W, H, 1.1 - 0.04 * clamp(t / Math.max(0.1, tl.intro), 0, 1));
+  // 인트로(첫 화면·썸네일) 배경 = 사용자가 고른 대표 사진, 없으면 첫 장면 사진
+  const introId = (P.design && P.design.introPhotoId) || (first && first.photoId);
+  if (introId) drawPhoto(ctx, A, { photoId: introId }, 0, 0, W, H, 1.1 - 0.04 * clamp(t / Math.max(0.1, tl.intro), 0, 1));
   ctx.fillStyle = 'rgba(8,10,14,.6)'; ctx.fillRect(0, 0, W, H);
   const rg = ctx.createRadialGradient(540, 900, 0, 540, 900, 820);
   rg.addColorStop(0, 'rgba(6,195,154,.28)'); rg.addColorStop(1, 'rgba(6,195,154,0)');
