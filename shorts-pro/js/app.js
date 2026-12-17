@@ -1101,9 +1101,18 @@ function startHero() {
     E.renderFrame(ctx, heroP, heroT, el % heroT.total, heroA);
   };
   requestAnimationFrame(step);
+  renderHeroGallery();
+}
 
+/* 랜딩의 디자인 세트 6종 갤러리 — 샘플 사진이 늦게 도착하면 다시 그린다 */
+function renderHeroGallery() {
+  if (!heroP) return;
   const g = $('#layGallery');
-  g.innerHTML = E.DESIGN_SETS.map((s) => `<figure class="lay-item"><canvas width="360" height="640" data-gal="${s.id}" aria-label="${s.name} 예시"></canvas><figcaption>${s.name}<span>${s.desc}</span></figcaption></figure>`).join('');
+  if (!g) return;
+  if (!g.dataset.built) {
+    g.innerHTML = E.DESIGN_SETS.map((s) => `<figure class="lay-item"><canvas width="360" height="640" data-gal="${s.id}" aria-label="${s.name} 예시"></canvas><figcaption>${s.name}<span>${s.desc}</span></figcaption></figure>`).join('');
+    g.dataset.built = '1';
+  }
   $$('[data-gal]', g).forEach((cv, k) => {
     const s = E.DESIGN_SETS[k];
     const Pc = { ...heroP, design: { ...heroP.design, layout: s.layout, preset: s.preset, font: s.font } };
@@ -1359,7 +1368,7 @@ async function boot() {
   await fontsReady;
   startHero();
   requestAnimationFrame(loop);
-  E.preloadSamples();
+  E.preloadSamples().then(() => { renderHeroGallery(); S.dirty = true; });
   if (root.lastView === 'editor' && root.currentId && localStorage.getItem(PKEY(root.currentId))) await openProject(root.currentId, true);
   if (/[?&]selftest/.test(location.search)) selfTest();
 }
