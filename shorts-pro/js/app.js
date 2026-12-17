@@ -394,7 +394,7 @@ async function runFetch(quiet) {
     changed();
     return true;
   } catch (e) {
-    linkNotice(`자동으로 읽지 못했어요 (${esc(e.message || '')}). 아래 <b>메모·대본</b> 칸에 본문을 복사해 넣으면 똑같이 만들 수 있어요.<div class="row wrap-row mt8"><a class="btn btn-soft btn-sm" href="${esc(url)}" target="_blank" rel="noopener">원문 열기</a></div>`, 'err');
+    linkNotice(`<b>자동으로 읽지 못했어요.</b> 사이트가 잠깐 막혔거나 오늘 무료 사용량을 넘었을 수 있어요.<br/>아래 <b>메모·대본</b> 칸에 원문 본문을 복사해 넣으면 똑같이 만들 수 있어요.<div class="row wrap-row mt8"><a class="btn btn-soft btn-sm" href="${esc(url)}" target="_blank" rel="noopener">원문 열기</a></div>`, 'err');
     showMakeState('');
     return false;
   } finally {
