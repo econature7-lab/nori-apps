@@ -226,6 +226,56 @@ export function getBgmBuffer(id) {
   return bgmCache.get(id);
 }
 
+/* ───────────────────────── 목소리 속도 (높낮이는 그대로, 빠르기만) ─────────────────────────
+   재생 속도(playbackRate)만 올리면 1.5~2배에서 다람쥐 목소리가 된다.
+   그래서 목소리 버퍼를 미리 WSOLA로 늘리고 줄여서, 미리듣기·타임라인·녹화가 모두
+   같은 길이의 소리를 쓰게 한다(속도가 빨라지면 장면 길이도 그만큼 짧아져 자막 싱크가 맞는다). */
+export const VOICE_SPEEDS = [1, 1.2, 1.5, 1.75, 2];
+export function timeStretch(buffer, speed) {
+  const k = Math.max(0.5, Math.min(3, Number(speed) || 1));
+  if (!buffer || Math.abs(k - 1) < 0.005) return buffer;
+  const sr = buffer.sampleRate;
+  const x = buffer.getChannelData(0);
+  const n = x.length;
+  if (n < 2048) return buffer;
+  const N = 1024;                        // 프레임 약 42ms(24kHz)
+  const Hs = N / 2;                      // 합성 홉 — 50% 겹치면 Hann 창 합이 1이 된다
+  const Ha = Math.max(1, Math.round(Hs * k)); // 분석 홉 (k배 빠르면 입력을 k배 더 건너뛴다)
+  const S = N / 4;                       // ±탐색 폭
+  const outLen = Math.max(1, Math.floor(n / k));
+  const out = new AudioBuffer({ length: outLen, numberOfChannels: 1, sampleRate: sr });
+  const y = out.getChannelData(0);
+  const win = new Float32Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N);
+  let prevA = -1;
+  for (let m = 0; m * Hs < outLen + N; m++) {
+    const ideal = Math.round(m * Ha);
+    if (ideal >= n) break;
+    let a = ideal;
+    if (prevA >= 0) {
+      const target = prevA + Hs;         // 앞 프레임이 자연스럽게 이어졌을 자리
+      if (target + S < n) {
+        let best = -Infinity, bestOff = 0;
+        for (let d = -S; d <= S; d += 4) {
+          const p = ideal + d;
+          if (p < 0 || p + N >= n) continue;
+          let sc = 0;
+          for (let i = 0; i < S; i += 4) sc += x[p + i] * x[target + i];
+          sc -= Math.abs(d) * 1e-4 * (Math.abs(sc) + 1); // 멀리 갈수록 손해
+          if (sc > best) { best = sc; bestOff = d; }
+        }
+        a = ideal + bestOff;
+      }
+    }
+    const base = m * Hs;
+    if (base >= outLen) break;
+    const lim = Math.min(N, n - a, outLen - base);
+    for (let i = 0; i < lim; i++) y[base + i] += x[a + i] * win[i];
+    prevA = a;
+  }
+  return out;
+}
+
 /* ───────────────────────── 재생 엔진 (오디오 시계 = 마스터 시계) ───────────────────────── */
 export class AudioEngine {
   constructor() { this.ctx = null; this.session = null; }
@@ -250,8 +300,11 @@ export class AudioEngine {
     const nodes = [];
     const total = opts.total;
     const at = (tl) => t0 + tl;
+    if (c.state !== 'running') { try { c.resume(); } catch (e) { /* noop */ } }
+    const hasVoice = !!(opts.voices && opts.voices.some((v) => v && v.buffer));
     if (opts.bgm && opts.bgm.buffer && opts.offset < total) {
-      const b = opts.bgm, g = c.createGain(), target = dbToGain(b.db);
+      // 목소리가 있으면 음악은 0.2~0.25로 덕킹, 목소리가 없으면 조금 더 앞으로 내보낸다
+      const b = opts.bgm, g = c.createGain(), target = dbToGain(b.db) * (hasVoice ? 1 : 1.9);
       const fade = b.fade ? 0.5 : 0.02;
       const s0 = Math.max(now + lead, at(opts.offset));
       if (opts.offset < fade) { g.gain.setValueAtTime(target * (opts.offset / fade), s0); g.gain.linearRampToValueAtTime(target, at(fade)); }
@@ -276,6 +329,7 @@ export class AudioEngine {
       }
     }
     const s = {
+      audioOk: c.state === 'running',
       now: () => (useWall() ? performance.now() / 1000 - wall0 : c.currentTime - t0),
       stop: () => { nodes.forEach((n) => { try { n.stop(); } catch (e) { /* noop */ } try { n.disconnect(); } catch (e) { /* noop */ } }); try { master.disconnect(); } catch (e) { /* noop */ } },
     };
@@ -520,38 +574,53 @@ export async function synthesizeScenes(key, scenes, opt, onProgress, signal) {
 }
 
 /* ───────────────────────── 녹화 ───────────────────────── */
+/* 실제 애플 웹킷(사파리)인지 — 크롬은 아이폰 흉내(UA)를 내도 webm을 잘 만든다.
+   navigator.vendor가 'Apple…'이고 webkitAudioContext가 있으면 사파리로 본다. */
+const isAppleWebKit = () => /Apple/i.test(navigator.vendor || '') && 'webkitAudioContext' in window;
+const isAppleTouch = () => isAppleWebKit() && (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints > 1);
+const isSafariOnly = () => isAppleWebKit() && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Whale|Android/i.test(navigator.userAgent);
+/** 이 기기에서 시도할 MIME 순서 — 아이폰(사파리)은 MP4, 크롬 계열은 WebM을 먼저 시도한다.
+ *  iOS 사파리는 WebM 녹화를 지원하지 않고, 크롬은 VP9+Opus가 가장 안정적이다. */
+export function mimeCandidates() {
+  const mp4 = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4'];
+  const webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return (isAppleTouch() || isSafariOnly()) ? [...mp4, ...webm] : [...webm, ...mp4];
+}
 export function pickMime() {
   if (!window.MediaRecorder) return null;
-  if (window.__mimeRetry) return 'video/webm;codecs=vp9,opus';
-  // 오디오가 함께 들어가므로 'opus까지 지원되는' 조합을 먼저 고른다.
-  // (video/mp4;codecs=avc1 처럼 오디오 코덱이 빠진 조합은 오디오 트랙과 함께 쓰면 실패한다)
-  const list = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1,mp4a', 'video/mp4;codecs="avc1.42E01E,mp4a.40.2"', 'video/mp4']; 
-  for (const m of list) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) { /* noop */ } }
+  for (const m of mimeCandidates()) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) { /* noop */ } }
   return '';
 }
 /**
- * canvas를 30fps로 캡처 + 오디오 그래프를 MediaStreamDestination으로 합성해 녹화.
+ * canvas를 캡처 + 오디오 그래프를 MediaStreamDestination으로 합성해 녹화.
  * frame(t) 는 오디오 시계 기준 시각으로 매 프레임 호출됨.
+ * o: { canvas, engine, total, frame, startAudio, onProgress, shouldCancel,
+ *      videoBitsPerSecond, audioBitsPerSecond, maxFps }
  */
 export function recordVideo(o) {
-  // MP4(H.264/AAC)는 브라우저·기기별 지원이 달라서, 첫 시도가 실패하면 WebM으로 한 번 더 시도한다.
-  return recordVideoOnce(o).catch((e) => {
-    if (window.__mimeRetry) throw e;
-    window.__mimeRetry = true;
-    return recordVideoOnce(o).finally(() => { window.__mimeRetry = false; });
+  // 기기마다 되는 MIME이 달라서, 지원되는 후보를 순서대로 시도한다.
+  // (아이폰: MP4 → 실패하면 WebM, 크롬: WebM → 실패하면 MP4)
+  const list = mimeCandidates().filter((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } });
+  const queue = list.length ? list : [''];
+  let i = 0;
+  const attempt = () => recordVideoOnce(o, queue[i++]).catch((e) => {
+    if (!(e && e.retryable) || i >= queue.length) throw e;
+    return attempt();
   });
+  return attempt();
 }
-function recordVideoOnce({ canvas, engine, total, frame, startAudio, onProgress, shouldCancel, onWake }) {
+function recordVideoOnce({ canvas, engine, total, frame, startAudio, onProgress, shouldCancel, videoBitsPerSecond = 8_000_000, audioBitsPerSecond = 128_000, maxFps = 30 }, mime) {
   return new Promise(async (resolve, reject) => {
+    let failed = false;
+    const fail = (e, retryable) => { if (failed) return; failed = true; if (retryable) e.retryable = true; reject(e); };
     try {
-      const mime = pickMime();
-      if (mime === null || !canvas.captureStream) throw new Error('이 브라우저는 영상 녹화(MediaRecorder)를 지원하지 않아요. 크롬·엣지·삼성 인터넷 최신 버전을 사용해 주세요.');
+      if (!window.MediaRecorder || !canvas.captureStream) throw new Error('이 브라우저는 영상 녹화(MediaRecorder)를 지원하지 않아요. 크롬·엣지·삼성 인터넷 최신 버전을 사용해 주세요.');
       const ctx = await engine.resume();
       const dest = ctx ? ctx.createMediaStreamDestination() : null;
       frame(0);
       /* 캡처 방식: 사진처럼 drawImage로 그린 레이어가 캡처 프레임에서 빠지는 환경이 있어
          (배경·제목·자막은 찍히는데 사진만 사라짐) 프레임을 그린 직후 requestFrame()으로
-         그 프레임을 직접 밀어넣는다. requestFrame이 없는 브라우저는 30fps 자동 캡처. */
+         그 프레임을 직접 밀어넣는다. requestFrame이 없는 브라우저는 자동 캡처. */
       let vs = null, pushFrame = null;
       try {
         const s0 = canvas.captureStream(0);
@@ -561,43 +630,72 @@ function recordVideoOnce({ canvas, engine, total, frame, startAudio, onProgress,
           pushFrame = () => { try { v0.requestFrame(); } catch (e) { /* noop */ } };
         } else if (s0.getTracks) s0.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* noop */ } });
       } catch (e) { /* 아래 자동 캡처로 대체 */ }
-      if (!vs) vs = canvas.captureStream(30);
-      const tracks = [...vs.getVideoTracks(), ...(dest ? dest.stream.getAudioTracks() : [])];
+      if (!vs) vs = canvas.captureStream(maxFps);
+      const audioTracks = dest ? dest.stream.getAudioTracks() : [];
+      // 아이폰에서 오디오 트랙이 꺼진 채로 시작하면 소리 없는 영상이 나온다 — 명시적으로 켠다
+      audioTracks.forEach((t) => { try { t.enabled = true; } catch (e) { /* noop */ } });
+      const tracks = [...vs.getVideoTracks(), ...audioTracks];
       const stream = new MediaStream(tracks);
-      const opts = { videoBitsPerSecond: 12_000_000, audioBitsPerSecond: 192_000 };
+      const opts = { videoBitsPerSecond, audioBitsPerSecond };
       if (mime) opts.mimeType = mime;
-      const rec = new MediaRecorder(stream, opts);
+      let rec = null;
+      try {
+        rec = new MediaRecorder(stream, opts);
+      } catch (e1) {
+        // 비트레이트 옵션을 받지 않는 브라우저는 MIME만으로 한 번 더
+        try { rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+        catch (e2) {
+          tracks.forEach((t) => { try { t.stop(); } catch (e) { /* noop */ } });
+          const er = new Error('이 브라우저에서는 이 형식으로 녹화할 수 없어요. 잠시 뒤 다시 시도해 주세요.');
+          fail(er, true); return;
+        }
+      }
       const chunks = [];
-      let session = null, raf = 0, tick = 0, finished = false;
+      let session = null, raf = 0, tick = 0, finished = false, lastPush = -1, cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return; cleaned = true;
+        cancelAnimationFrame(raf); clearInterval(tick);
+        if (session) { try { session.stop(); } catch (e) { /* noop */ } }
+        tracks.forEach((t) => { try { t.stop(); } catch (e) { /* noop */ } });
+      };
       rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-      rec.onerror = (e) => { cleanup(); reject(new Error('녹화 중 오류: ' + (e.error?.message || '알 수 없음'))); };
+      rec.onerror = (e) => {
+        cleanup();
+        fail(new Error('녹화 중 오류: ' + (e.error?.message || '알 수 없음')));
+      };
       rec.onstop = () => {
         cleanup();
         if (finished === 'cancel') { resolve(null); return; }
         const fullType = rec.mimeType || mime || 'video/webm';
         const type = fullType.split(';')[0];
         const blob = new Blob(chunks, { type });
-        if (!blob.size) { reject(new Error('녹화 결과가 비어 있어요')); return; }
+        if (!blob.size) { fail(new Error('녹화 결과가 비어 있어요. 다른 브라우저(크롬·엣지)에서 한 번 더 시도해 주세요.')); return; }
         // 화면 표기는 요청값이 아니라 MediaRecorder가 실제로 만든 형식(codec 포함)을 쓴다.
-        resolve({ blob, type, codecType: fullType, ext: /mp4/.test(type) ? 'mp4' : 'webm' });
+        resolve({ blob, type, codecType: fullType, ext: /mp4/.test(type) ? 'mp4' : 'webm', hadAudio: audioTracks.length > 0 });
       };
-      const cleanup = () => { cancelAnimationFrame(raf); clearInterval(tick); if (session) session.stop(); tracks.forEach((t) => t.stop()); };
       const t0wall = performance.now();
+      const minStep = 1 / maxFps;
       const loop = () => {
         if (finished) return;
-        const t = (performance.now() - t0wall) / 1000;
-        frame(Math.max(0, Math.min(t, total)));
-        if (pushFrame) pushFrame();
+        const el = (performance.now() - t0wall) / 1000;
+        const t = Math.max(0, Math.min(el, total));
+        if (pushFrame) {
+          // 프레임을 그린 직후에만 밀어 넣는다 (그리는 횟수 = 인코딩 횟수, 모바일 CPU·메모리 절약)
+          if (lastPush < 0 || t - lastPush >= minStep - 0.004) { lastPush = t; frame(t); pushFrame(); }
+        } else frame(t);
         onProgress && onProgress(Math.min(1, t / total), (performance.now() - t0wall) / 1000);
         if (shouldCancel && shouldCancel()) { finished = 'cancel'; rec.stop(); return; }
-        if (t >= total + 0.2) { finished = true; rec.stop(); return; }
+        if (el >= total + 0.2) { finished = true; rec.stop(); return; }
         raf = requestAnimationFrame(loop);
       };
-      rec.start(1000);
+      try { rec.start(1000); }
+      catch (e) { cleanup(); fail(e, true); return; }
+      // 화면이 잠기거나 오디오가 정지 상태면 소리가 빠진다 — 시작 직전에 한 번 더 깨운다
+      try { if (ctx && ctx.state !== 'running') await ctx.resume(); } catch (e) { /* noop */ }
       session = startAudio(dest);
       raf = requestAnimationFrame(loop);
       // 탭이 백그라운드로 가서 rAF가 멈추는 경우 대비(저속 보조 루프)
       tick = setInterval(() => { if (document.hidden && !finished) loop(); }, 250);
-    } catch (e) { reject(e); }
+    } catch (e) { fail(e); }
   });
 }

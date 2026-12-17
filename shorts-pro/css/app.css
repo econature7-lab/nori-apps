@@ -496,3 +496,27 @@ button.bgm { cursor: pointer; touch-action: manipulation; }
   .stage .canvas-wrap { width: min(100%, min(300px, 74vw)); }
   .face-tap canvas { width: 160px; }
 }
+
+/* ── 20261218a · 말하기 속도 5단계 · 음악 미리듣기 표시 · 4단계 소리 미리보기 ── */
+.seg.seg5 { grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 3px; }
+.seg.seg5 button { font-size: 12.5px; padding: 8px 2px; letter-spacing: -.02em; }
+@media (max-width: 420px) { .seg.seg5 button { font-size: 11.5px; padding: 7px 1px; } }
+
+.bgm.playing, #bgmPreview3.playing { border-color: var(--mint); background: rgba(6,195,154,.16); }
+.bgm.playing .pv { animation: pvPulse 1s ease-in-out infinite; background: rgba(6,195,154,.35); }
+button.voice.playing { border-color: var(--mint); box-shadow: 0 0 0 2px rgba(6,195,154,.25) inset; }
+button.voice.playing .pv { animation: pvPulse 1s ease-in-out infinite; }
+@keyframes pvPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.86); opacity: .65; } }
+
+.prev-controls { display: flex; align-items: center; gap: 10px; max-width: 340px; margin: 0 auto 12px; padding: 9px 12px; border-radius: 16px; background: #0E1219; border: 1px solid var(--ed-line); }
+.prev-controls .play-btn.sm { width: 40px; height: 40px; }
+.prev-controls .play-btn.sm svg { width: 17px; height: 17px; }
+.prev-controls .pc-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.prev-controls .pc-tx b { font-size: 13px; color: var(--ed-text); }
+.prev-controls .pc-tx span { font-size: 11.5px; }
+.prev-controls .time { font-size: 12px; color: var(--ed-mute); flex: none; }
+.export-prev.has-video .prev-controls { display: none; }
+@media (max-width: 600px) { .prev-controls { max-width: 320px; padding: 8px 10px; gap: 8px; } .prev-controls .pc-tx b { font-size: 12.5px; } .prev-controls .pc-tx span { font-size: 10.5px; } .prev-controls .time { font-size: 11px; } }
+
+.voice-prep { margin-bottom: 12px; padding: 12px; border-radius: 14px; border: 1px dashed var(--ed-line); background: rgba(255,255,255,.03); }
+.voice-prep p { margin: 0 0 8px; }

@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gowun+Dodum&family=Jua&family=Nanum+Brush+Script&family=Nanum+Myeongjo:wght@800&family=Nanum+Pen+Script&display=swap" />
-  <link rel="stylesheet" href="css/app.css?v=20261217n" />
+  <link rel="stylesheet" href="css/app.css?v=20261218a" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4573835949367886" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -250,9 +250,12 @@
             <div class="voice-grid" id="voiceGrid"></div>
             <div class="speed-row">
               <span class="lbl m0">말하기 속도</span>
-              <div class="seg seg2" id="speedSeg" role="radiogroup" aria-label="말하기 속도">
-                <button type="button" data-speed="1" role="radio">보통 1.0x</button>
-                <button type="button" data-speed="1.2" role="radio">빠르게 1.2x</button>
+              <div class="seg seg5" id="speedSeg" role="radiogroup" aria-label="말하기 속도">
+                <button type="button" data-speed="1" role="radio">1.0x</button>
+                <button type="button" data-speed="1.2" role="radio">1.2x</button>
+                <button type="button" data-speed="1.5" role="radio">1.5x</button>
+                <button type="button" data-speed="1.75" role="radio">1.75x</button>
+                <button type="button" data-speed="2" role="radio">2.0x</button>
               </div>
             </div>
             <p class="voice-status" id="voiceNote"></p>
@@ -313,6 +316,7 @@
               <div class="prop-body">
                 <label class="switch"><input type="checkbox" id="bgmSwitch3" /><span></span>음악 넣기</label>
                 <select class="inp mt12" id="bgmSel" aria-label="배경음악 곡"></select>
+                <button class="btn btn-soft btn-sm mt8 block" type="button" id="bgmPreview3"><svg><use href="#i-play"/></svg>이 음악 미리듣기</button>
               </div>
             </details>
 
@@ -338,6 +342,11 @@
         <div class="banner-info" id="noVoiceBanner" role="status" hidden><svg><use href="#i-volume"/></svg><div><b>자막·음악으로 만든 영상이에요 (목소리 없음)</b><span id="noVoiceWhy"></span></div></div>
         <div class="export-grid">
           <div class="export-prev" id="exportPrev">
+            <div class="prev-controls" id="exportPlayBar">
+              <button class="play-btn sm" type="button" id="exportPlay" aria-label="소리까지 미리보기 재생"><svg><use href="#i-play"/></svg></button>
+              <div class="pc-tx"><b id="exportPlayLab">소리까지 미리보기</b><span class="muted small" id="exportPlayHint">누르면 목소리·음악이 함께 재생돼요</span></div>
+              <span class="time" id="exportTime">0:00.0 / 0:00.0</span>
+            </div>
             <div class="prev-frame" id="prevFrame"><canvas id="exportCanvas" width="1080" height="1920" aria-label="녹화 화면"></canvas><video id="resultVideo" controls playsinline webkit-playsinline preload="metadata" aria-label="완성 영상 미리보기" hidden></video></div>
             <div class="export-done" id="exportDone" hidden>
               <p class="ok-line"><svg><use href="#i-check"/></svg>완성! <span id="doneMeta"></span></p>
@@ -353,6 +362,10 @@
           <div class="export-side">
             <dl class="summary" id="exportInfo"></dl>
             <div class="export-actions" id="exportIdle">
+              <div class="voice-prep" id="voicePrepRow" hidden>
+                <p class="muted small" id="voicePrepNote">목소리를 먼저 만들면 위 미리보기에서 소리까지 확인할 수 있어요.</p>
+                <button class="btn btn-soft block" type="button" id="voicePrep"><svg><use href="#i-mic"/></svg>목소리 먼저 만들기</button>
+              </div>
               <button class="btn btn-grad btn-lg block" type="button" id="exportBtn"><svg><use href="#i-down"/></svg>영상 만들기</button>
             </div>
             <div class="export-run" id="exportRun" hidden>
@@ -405,6 +418,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script type="module" src="js/app.js?v=20261217n"></script>
+<script type="module" src="js/app.js?v=20261218a"></script>
 </body>
 </html>

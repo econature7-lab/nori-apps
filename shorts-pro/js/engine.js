@@ -297,10 +297,9 @@ export function speechTone(id) {
   const key = Object.prototype.hasOwnProperty.call(SPEECH_TONES, id) ? id : DEFAULT_SPEECH_TONE;
   return { id: key, ...SPEECH_TONES[key] };
 }
-/** TTS 지시문에 넣을 영어 스타일 문구 (말하기 속도가 빠르면 그것도 함께) */
-export function speechToneStyle(id, speed) {
-  const t = speechTone(id);
-  return +speed > 1.1 ? `${t.en}, speaking a little faster` : t.en;
+/** TTS 지시문에 넣을 영어 스타일 문구 — 속도는 지시문이 아니라 버퍼를 늘리고 줄여서 낸다(timeStretch) */
+export function speechToneStyle(id) {
+  return speechTone(id).en;
 }
 /** AI가 고른 톤 값(영문 id 또는 우리말)을 id로 맞춘다. 알아보지 못하면 '' */
 export function normalizeSpeechTone(v) {
@@ -953,15 +952,16 @@ let sampleHook = null;
 export function onSampleLoad(fn) { sampleHook = fn; }
 
 function drawSamplePlaceholder(x, i) {
-  const grd = x.createLinearGradient(0, 0, 1200, 1600);
+  const w = x.canvas.width, h = x.canvas.height;
+  const grd = x.createLinearGradient(0, 0, w, h);
   grd.addColorStop(0, '#1B2430'); grd.addColorStop(1, '#0B0E13');
-  x.fillStyle = grd; x.fillRect(0, 0, 1200, 1600);
+  x.fillStyle = grd; x.fillRect(0, 0, w, h);
   x.fillStyle = 'rgba(255,255,255,.06)';
-  for (let k = 0; k < 500; k++) x.fillRect((k * 97) % 1200, (k * 233) % 1600, 2, 2);
+  for (let k = 0; k < 500; k++) x.fillRect((k * 97) % w, (k * 233) % h, 2, 2);
   x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillStyle = 'rgba(255,255,255,.35)';
   x.font = fontCss(FONTS[0], 40);
-  x.fillText(SAMPLE_LABELS[i] || '', 600, 800);
+  x.fillText(SAMPLE_LABELS[i] || '', w / 2, h / 2);
 }
 
 function sampleImg(i) {
@@ -986,17 +986,20 @@ function sampleImg(i) {
   return sampleImgs[k];
 }
 
-/** 샘플 사진 1장을 1200×1600 캔버스로 (drawImage 대상) */
+/* 샘플 사진은 앱 안의 예시일 뿐이라 900×1200이면 충분하다.
+   (1200×1600 캔버스 6장은 아이폰에서만 46MB를 계속 잡아먹어 녹화 메모리를 갉아먹었다) */
+const SAMPLE_W = 900, SAMPLE_H = 1200;
+/** 샘플 사진 1장을 900×1200 캔버스로 (drawImage 대상) */
 export function makeSampleImage(i) {
   const k = i % SAMPLE_COUNT;
   let c = sampleCanvasCache.get(k);
   if (c) return c;
   c = document.createElement('canvas');
-  c.width = 1200; c.height = 1600;
+  c.width = SAMPLE_W; c.height = SAMPLE_H;
   drawSamplePlaceholder(c.getContext('2d'), k);
   sampleCanvasCache.set(k, c);
   const img = sampleImg(k);
-  if (img.complete && img.naturalWidth) c.getContext('2d').drawImage(img, 0, 0, 1200, 1600);
+  if (img.complete && img.naturalWidth) c.getContext('2d').drawImage(img, 0, 0, SAMPLE_W, SAMPLE_H);
   return c;
 }
 
