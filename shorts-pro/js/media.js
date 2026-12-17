@@ -304,6 +304,7 @@ export const VOICES = [
 export const BGM_RECOMMENDED = ['brightPiano', 'ukulele', 'lofi', 'cafeJazz', 'travel'];
 export const bgmOf = (id) => BGM_PRESETS.find((b) => b.id === id) || null;
 const API = 'https://generativelanguage.googleapis.com/v1beta/models/';
+// 무료 티어에서 쓸 수 있는 모델만 쓴다 (Google AI Studio 결제 없이 동작).
 export const TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
 export const TEXT_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
 export const TEXT_MODEL_LABEL = 'Gemini 2.5 Flash';
@@ -325,7 +326,7 @@ async function gfetch(model, key, body, signal) {
 function friendly(e) {
   if (e.name === 'AbortError') return '요청을 취소했어요.';
   if (e.status === 400 && /API key/i.test(e.message)) return 'API 키가 올바르지 않아요. 설정에서 키를 확인해 주세요.';
-  if (e.status === 403) return '이 키로는 권한이 없어요(결제/권한 설정 확인).';
+  if (e.status === 403) return '이 키로는 권한이 없어요. Google AI Studio에서 키와 사용 설정을 확인해 주세요.';
   if (e.status === 429) return '요청 한도를 넘었어요. 잠시 후 다시 시도해 주세요.';
   if (e instanceof TypeError) return '네트워크 오류로 Gemini에 연결하지 못했어요.';
   return `Gemini 오류: ${e.message}`;
@@ -397,37 +398,31 @@ export function pcmToBuffer(bytes, mime = '') {
 function b64bytes(b64) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
 
 export async function geminiTTS(key, text, opt, signal) {
-  const meta = { style: opt.style || '밝고 편안하게', speaker: opt.voice, speed: opt.speed || 1.0 };
   const base = {
     contents: [{ role: 'user', parts: [{ text }] }],
     generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: opt.voice } } } },
   };
   let lastErr = null;
   for (const model of TTS_MODELS) {
-    // 1차: speech_metadata 포함 → 400(알 수 없는 필드)이면 본문만으로 재시도
-    for (const withMeta of [true, false]) {
-      try {
-        const body = withMeta ? { ...base, speech_metadata: meta } : base;
-        const j = await gfetch(model, key, body, signal);
-        const part = (j?.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData || p.inline_data);
-        const inl = part && (part.inlineData || part.inline_data);
-        if (!inl || !inl.data) throw new Error('응답에 오디오가 없어요');
-        const bytes = b64bytes(inl.data);
-        const mime = inl.mimeType || inl.mime_type || '';
-        try { return pcmToBuffer(bytes, mime); }
-        catch (pe) {
-          if (/decode 필요/.test(pe.message)) { const c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 24000); return await c.decodeAudioData(bytes.buffer.slice(0)); }
-          throw new Error(`음성 데이터 해석 실패: ${pe.message}`);
-        }
-      } catch (e) {
-        lastErr = e;
-        if (e.name === 'AbortError') throw new Error(friendly(e));
-        if (e.status === 400 && withMeta && !/API key/i.test(e.message)) continue;
-        break;
+    try {
+      // 요청은 모델당 한 번만 보낸다(중복 호출로 한도를 낭비하지 않도록).
+      const j = await gfetch(model, key, base, signal);
+      const part = (j?.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData || p.inline_data);
+      const inl = part && (part.inlineData || part.inline_data);
+      if (!inl || !inl.data) throw new Error('응답에 오디오가 없어요');
+      const bytes = b64bytes(inl.data);
+      const mime = inl.mimeType || inl.mime_type || '';
+      try { return pcmToBuffer(bytes, mime); }
+      catch (pe) {
+        if (/decode 필요/.test(pe.message)) { const c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 24000); return await c.decodeAudioData(bytes.buffer.slice(0)); }
+        throw new Error(`음성 데이터 해석 실패: ${pe.message}`);
       }
+    } catch (e) {
+      lastErr = e;
+      if (e.name === 'AbortError') throw new Error(friendly(e));
+      if (e.status === 404 || /model/i.test(e.message || '')) continue;
+      break;
     }
-    if (lastErr && (lastErr.status === 404 || /model/i.test(lastErr.message || ''))) continue;
-    break;
   }
   throw new Error(lastErr && lastErr.status != null ? friendly(lastErr) : (lastErr?.message || '음성 생성 실패'));
 }
@@ -497,28 +492,6 @@ export async function synthesizeScenes(key, scenes, opt, onProgress, signal) {
     onProgress && onProgress(done / scenes.length);
   }
   return result;
-}
-
-/** AI 얼굴 변형 (사용자 키, 유료: 장당 약 55원) */
-export const IMAGE_MODELS = ['gemini-2.5-flash-image', 'gemini-2.5-flash-image-preview'];
-export async function geminiFaceSwap(key, dataUrl) {
-  const m = /^data:([^;]+);base64,(.*)$/.exec(dataUrl || '');
-  if (!m) throw new Error('이미지를 읽지 못했어요');
-  const prompt = '이 사진 속 모든 사람의 얼굴을 실존하지 않는 가상의 인물 얼굴로 자연스럽게 바꿔 주세요. 표정·각도·조명·배경·옷·구도는 그대로 유지하고, 사진 크기와 비율도 그대로 유지하세요.';
-  let lastErr = null;
-  for (const model of IMAGE_MODELS) {
-    try {
-      const j = await gfetch(model, key, {
-        contents: [{ role: 'user', parts: [{ inlineData: { mimeType: m[1], data: m[2] } }, { text: prompt }] }],
-        generationConfig: { responseModalities: ['IMAGE', 'TEXT'] },
-      });
-      const part = (j?.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData || p.inline_data);
-      const inl = part && (part.inlineData || part.inline_data);
-      if (!inl) throw new Error('응답에 이미지가 없어요');
-      return `data:${inl.mimeType || inl.mime_type || 'image/png'};base64,${inl.data}`;
-    } catch (e) { lastErr = e; if (e.status === 404) continue; break; }
-  }
-  throw new Error(lastErr && lastErr.status != null ? friendly(lastErr) : (lastErr?.message || '이미지 변형 실패'));
 }
 
 /* ───────────────────────── 녹화 ───────────────────────── */

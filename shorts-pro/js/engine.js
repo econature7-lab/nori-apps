@@ -97,6 +97,8 @@ export function splitSentences(text) {
 }
 
 const CONNECT = /(고|며|서|지만|는데|은데|던데|면|니까|어서|아서|해서|으며|라서|다가|거나|든지|면서|도록|려고)$/;
+/** 문장이 끝난 형태인지 (연결어미로 끝난 조각과 구분) */
+const SENT_END = /[.!?。！？]$|(요|다|죠|네|음|함|까)$/;
 /** 45자 초과 문장을 어절 경계(연결어미·쉼표 우선)에서 나눔. "…" 절단 없음 */
 export function splitLong(s, max = SENTENCE_MAX) {
   s = s.trim();
@@ -109,15 +111,19 @@ export function splitLong(s, max = SENTENCE_MAX) {
     acc += words[i].length + (i ? 1 : 0);
     const left = acc, right = total - acc - 1;
     if (left < 6 || right < 6) continue;
-    let sc = -Math.abs(left - right) / total * 10;
     const bare = words[i].replace(/[.!?]$/, '');
-    if (/[,，]$/.test(words[i])) sc += 4; else if (CONNECT.test(bare)) sc += 3;
+    const comma = /[,，]$/.test(words[i]);
+    const conn = CONNECT.test(bare);
+    // 쉼표·연결어미 뒤에서만 자른다. 그 밖의 자리(예: "도움이 | 된다는")는 문장이 토막 나므로 후보에서 뺀다.
+    if (!comma && !conn) continue;
+    let sc = -Math.abs(left - right) / total * 10;
+    if (comma) sc += 4; else if (conn) sc += 3;
     if (left > max) sc -= 3;
     if (right > max) sc -= 1;
     if (sc > bestScore) { bestScore = sc; best = i; }
   }
-  if (best < 0) best = Math.floor(words.length / 2) - 1;
-  const a = words.slice(0, best + 1).join(' ').replace(/[,，]$/, '');
+  if (best < 0) return [s];
+  const a = words.slice(0, best + 1).join(' ');
   const b = words.slice(best + 1).join(' ');
   return [...splitLong(a, max), ...splitLong(b, max)];
 }
@@ -167,7 +173,7 @@ export function convertTone(s, tone) {
     }
   }
   if (!done) {
-    const c = core.match(/(이에요|예요|입니다|이야|이다)$/);
+    const c = core.match(/(이에요|예요|이야|이다)$/);
     if (c && core.length > c[1].length) {
       const stem = core.slice(0, -c[1].length);
       const bat = hasBatchim(stem.slice(-1));
@@ -214,16 +220,22 @@ export function buildScript(source, plan) {
     const c = charLen(sents[i]);
     if (used + c > budget * 1.08 && chosen.size >= 3) continue;
     chosen.add(i); used += c;
+    // 연결어미로 끝난 조각은 바로 뒷문장까지 함께 담아 문장이 토막 나지 않게 한다
+    if (!SENT_END.test(sents[i]) && sents[i + 1] != null && !chosen.has(i + 1)) {
+      chosen.add(i + 1); used += charLen(sents[i + 1]);
+    }
   }
   const sel = [...chosen].sort((a, b) => a - b);
   const scenes = [];
   let prev = -1;
   for (const i of sel) {
     const s = convertTone(sents[i], tone);
-    const gap = prev < 0 ? 0 : i - prev - 1;
     const last = scenes[scenes.length - 1];
-    // 문장 2개 이상 건너뛰면 앞뒤를 한 장면으로 합침 (흐름 유지)
-    if (plan.type !== 'clip' && last && gap >= 2 && last.length === 1 && charLen(last[0] + s) <= 64) last.push(s);
+    const left = last ? last[last.length - 1] : '';
+    const unfinished = !!last && !SENT_END.test(left);
+    // 바로 앞뒤 문장이고 둘 다 짧을 때만 한 장면으로 합친다 (관계없는 문장끼리 붙지 않도록)
+    const shortPair = plan.type !== 'clip' && !!last && prev === i - 1 && last.length === 1 && charLen(left + ' ' + s) <= 64;
+    if (last && (unfinished || shortPair) && charLen(left + ' ' + s) <= 90) last.push(s);
     else scenes.push([s]);
     prev = i;
   }

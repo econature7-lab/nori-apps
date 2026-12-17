@@ -260,7 +260,7 @@ function loadProject(p) {
   pause();
   P = p;
   S.voice = { sig: '', buffers: null };
-  S.customBgm = null; S.result = null; S.time = 0; S.sel = 0; S.tlSig = ''; S.tl = null;
+  S.customBgm = null; releaseResult(); S.time = 0; S.sel = 0; S.tlSig = ''; S.tl = null;
   root.currentId = P.id;
   showView('editor');
   E.ensureFonts(allText(), [P.design.font]).then(() => { S.dirty = true; scheduleThumbs(); });
@@ -586,12 +586,12 @@ function updateVoiceNote() {
   const el = $('#voiceNote');
   if (P.design.voice === 'none') {
     el.className = 'voice-status';
-    el.textContent = '자막만 모드예요. 배경음악은 그대로 들어갑니다.';
+    el.textContent = '자막만 모드예요. 배경음악은 그대로 들어가고, 이대로 저장해도 모두 무료예요.';
     return;
   }
   el.className = 'voice-status';
   if (!root.apiKey) {
-    el.innerHTML = '지금은 브라우저 기본 음성으로 미리듣기만 돼요. 실제 AI 목소리를 영상에 넣으려면 오른쪽 위 <b>열쇠</b>에서 Gemini 키를 넣어 주세요.';
+    el.innerHTML = '키 없이도 대본·자막·2줄 제목이 자동으로 만들어지고, 영상 제작·저장까지 무료로 다 돼요. 목소리만 빠지고, 카드를 누르면 브라우저 음성으로 미리듣기돼요. AI 성우 목소리를 넣으려면 오른쪽 위 <b>열쇠</b>에서 무료 Gemini 키를 넣어 주세요.';
     return;
   }
   el.textContent = '카드를 누르면 그 목소리로 바로 미리듣기가 재생돼요.';
@@ -600,7 +600,7 @@ function renderTitle() {
   const t1 = P.design.title1 || '', t2 = P.design.title2 || '';
   $('#titleView').innerHTML = t1 || t2
     ? `<p class="tv-1">${esc(t1)}</p><p class="tv-2">${esc((t2 || '').replace(/\*/g, ''))}</p>`
-    : '<p class="muted small">제목이 아직 없어요. “바꾸기”로 직접 넣거나 대본을 다시 만들면 AI가 채워요.</p>';
+    : '<p class="muted small">제목이 아직 없어요. “바꾸기”로 직접 넣거나 대본을 다시 만들면 제목이 자동으로 채워져요.</p>';
   $('#title1').value = t1; $('#title2').value = t2;
 }
 function renderBgm() {
@@ -703,17 +703,15 @@ function renderEdit() {
   renderSceneProp();
   M.getBgmBuffer(P.bgm.id || 'brightPiano').catch(() => null);
   if (root.apiKey && P.design.voice !== 'none') {
-    const won = estimateWon();
     $('#voiceStatus').className = 'voice-status';
-    $('#voiceStatus').textContent = `영상을 만들 때 ${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name} 목소리를 함께 만들어요 (약 ${won}원).`;
+    $('#voiceStatus').textContent = `영상을 만들 때 ${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name} 목소리를 함께 만들어요.`;
+  } else if (P.design.voice !== 'none') {
+    $('#voiceStatus').className = 'voice-status';
+    $('#voiceStatus').textContent = '키 없이도 대본·자막·저장까지 무료예요. 목소리만 빠지고 자막·음악은 그대로 들어가요.';
   } else {
     $('#voiceStatus').className = 'voice-status';
     $('#voiceStatus').textContent = '';
   }
-}
-function estimateWon() {
-  const chars = P.scenes.reduce((a, s) => a + E.charLen(s.text), 0);
-  return Math.max(10, Math.round((chars / 160) * 10));
 }
 function setSeg(sel, v) { $$(`${sel} button`).forEach((b) => b.setAttribute('aria-checked', b.dataset.v === v)); }
 function renderTimeline() {
@@ -907,7 +905,7 @@ function loop() {
 /* ───────────────────────── 4단계 · 내보내기 ───────────────────────── */
 function noVoiceReason() {
   if (P.design.voice === 'none') return '자막만(음성 없음)을 골랐어요.';
-  if (!root.apiKey) return 'Gemini API 키가 없어 목소리를 만들 수 없어요. 자막과 배경음악만 들어갑니다.';
+  if (!root.apiKey) return 'Gemini API 키가 없어 목소리만 빠집니다. 대본·자막·음악은 그대로 들어가고 저장까지 무료예요.';
   if (!voiceFresh()) return '영상 만들기를 누르면 목소리를 함께 만들어요.';
   return '';
 }
@@ -929,6 +927,8 @@ function renderExport() {
   $('#exportDone').hidden = !done;
   $('#resultVideo').hidden = !done;
   $('#exportCanvas').hidden = done;
+  $('#exportPrev').classList.toggle('has-video', done);
+  $('#exportStale').hidden = !(done && S.result.sig && S.result.sig !== exportSig());
   renderOGCard();
 }
 function renderExportInfo() {
@@ -944,7 +944,7 @@ function renderExportInfo() {
   const fmtNote = saved ? ' · 저장된 파일 기준' : predicted === null ? '' : ' · 저장 예정';
   const bgmName = (!P.bgm.id || P.bgm.id === 'none') ? '없음' : (M.bgmOf(P.bgm.id) || {}).name || P.bgm.id;
   const set = E.setOf(P.design.set);
-  const voice = why && !strong ? '<span style="color:#FF8A8C">없음 (음악만)</span>' : `${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name}${voiceFresh() ? ' · 포함' : ` · 함께 생성(약 ${estimateWon()}원)`}`;
+  const voice = why && !strong ? '<span style="color:#FF8A8C">없음 (음악만)</span>' : `${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name}${voiceFresh() ? ' · 포함' : ` · 함께 생성`}`;
   $('#exportInfo').innerHTML = `<dt>길이</dt><dd>${fmtT(T.total)} (${T.scenes.length}장면${T.intro ? ' + 인트로 3초' : ''})</dd>
     <dt>디자인</dt><dd>${esc(set.name)}</dd>
     <dt>목소리</dt><dd>${voice}</dd><dt>배경음악</dt><dd>${esc(bgmName)}</dd>
@@ -975,12 +975,10 @@ async function waitImages() {
   }
   S.dirty = true;
 }
-/** 목소리를 미리 만들어 둔다 (내 키·요금 안내 후) */
+/** 목소리를 미리 만들어 둔다 (내 키) */
 async function ensureVoice() {
   if (P.design.voice === 'none' || !root.apiKey || !P.scenes.length) return false;
   if (voiceFresh()) return true;
-  const won = estimateWon();
-  if (!confirm(`영상에 넣을 목소리를 먼저 만들게요.\n내 Gemini 키로 약 ${won}원이 구글에 청구될 수 있어요.\n진행할까요?`)) return false;
   const el = $('#voiceStatus');
   el.className = 'voice-status'; el.textContent = '목소리 만드는 중… 0%';
   await engine.resume();
@@ -996,11 +994,19 @@ async function startExport() {
   if (S.exporting) return;
   if (!P.scenes.length) { toast('대본이 없어요. 1단계에서 링크나 메모를 넣어 주세요.', 'err'); return; }
   if (P.design.voice !== 'none' && root.apiKey && !voiceFresh()) {
-    const ok = await ensureVoice();
-    if (!ok) { if (!voiceFresh()) toast('영상 만들기를 취소했어요. (목소리를 넣지 않으려면 2단계에서 “자막만”을 골라 주세요.)'); return; }
+    let ok = false;
+    try {
+      ok = await ensureVoice();
+    } catch (e) {
+      $('#voiceStatus').className = 'voice-status err';
+      $('#voiceStatus').textContent = '목소리를 만들지 못했어요. 잠시 후 다시 시도해 주세요.';
+      toast(e.message || '목소리를 만들지 못했어요. 잠시 후 다시 시도해 주세요.', 'err');
+      return;
+    }
+    if (!ok) return;
   }
   pause(); stopPreview();
-  S.exporting = true; S.cancelExport = false; S.result = null;
+  S.exporting = true; S.cancelExport = false; releaseResult();
   renderExport();
   $('#progBar').style.width = '0%'; $('#progPct').textContent = '0%'; $('#progEta').textContent = '준비 중…';
   let wake = null;
@@ -1034,11 +1040,11 @@ async function startExport() {
       if (S.result && S.result.url) URL.revokeObjectURL(S.result.url);
       const url = URL.createObjectURL(res.blob);
       const name = `쇼츠픽Pro_${fileStamp()}.${res.ext}`;
-      S.result = { url, name, size: res.blob.size, ext: res.ext, type: res.type, codecType: res.codecType || res.type };
+      S.result = { url, name, size: res.blob.size, ext: res.ext, type: res.type, codecType: res.codecType || res.type, sig: exportSig() };
       const a = $('#downloadLink'); a.href = url; a.download = name;
-      $('#doneMeta').textContent = `${name} · ${(res.blob.size / 1048576).toFixed(1)}MB · ${formatName(S.result.codecType)}`;
-      const v = $('#resultVideo'); v.src = url;
-      toast('영상이 완성됐어요! 다운로드를 눌러 저장하세요.', 'ok');
+      $('#doneMeta').textContent = `${name} · ${(res.blob.size / 1048576).toFixed(1)}MB`;
+      const v = $('#resultVideo'); v.src = url; fixBlobDuration(v);
+      // 완성 카드가 바로 아래에 크게 뜨므로 토스트는 생략(모바일에서 저장 버튼을 가리지 않도록)
       window.__lastExport = { size: res.blob.size, type: res.type, codecType: res.codecType || res.type, name, duration: T.total };
     } else toast('녹화를 취소했어요.');
   } catch (e) {
@@ -1048,12 +1054,39 @@ async function startExport() {
     window.removeEventListener('beforeunload', unload);
     try { if (wake) await wake.release(); } catch (e) { /* noop */ }
     renderExport();
+    // 모바일에선 진행 패널이 사라지며 결과가 화면 위로 올라가므로, 완성 영상부터 보이게 맞춰 준다.
+    if (S.result && window.matchMedia('(max-width: 960px)').matches) {
+      const box = $('#exportPrev');
+      if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 }
+/** 완성 영상의 Blob URL과 플레이어를 정리한다 (메모리 누수 방지) */
+function releaseResult() {
+  if (S.result && S.result.url) { try { URL.revokeObjectURL(S.result.url); } catch (e) { /* noop */ } }
+  S.result = null;
+  const v = $('#resultVideo');
+  if (!v) return;
+  try { v.pause(); } catch (e) { /* noop */ }
+  v.removeAttribute('src');
+  try { v.load(); } catch (e) { /* noop */ }
+}
+/** 지금 프로젝트 내용으로 만든 영상인지 비교하기 위한 서명 */
+function exportSig() {
+  return JSON.stringify([P.design, P.bgm, P.face, P.faces, P.photos.map((p) => p.id), P.scenes.map((s) => [s.text, s.photoId, s.dur, s.transition])]);
+}
 function resetExport() {
-  if (S.result) { URL.revokeObjectURL(S.result.url); S.result = null; }
-  const v = $('#resultVideo'); v.pause(); v.removeAttribute('src'); v.load();
+  releaseResult();
   renderExport(); S.dirty = true;
+}
+/** MediaRecorder로 만든 WebM은 길이나 Infinity/inf로 보여서, 메타데이터에서 길이를 한 번 확정해 준다 */
+function fixBlobDuration(v) {
+  v.onloadedmetadata = () => {
+    if (!v.currentSrc || v.duration !== Infinity) return;
+    const onT = () => { v.ontimeupdate = null; v.currentTime = 0; };
+    v.ontimeupdate = onT;
+    v.currentTime = 1e101;
+  };
 }
 async function copyScript() {
   const t = [P.design.title1, P.design.title2].filter(Boolean).join(' ') + '\n\n' + P.scenes.map((s, i) => `${i + 1}. ${s.text}`).join('\n');
@@ -1355,6 +1388,7 @@ function bind() {
   $('#exportBtn').addEventListener('click', startExport);
   $('#exportCancel').addEventListener('click', () => { S.cancelExport = true; });
   $('#exportAgain').addEventListener('click', resetExport);
+  $('#backToEdit').addEventListener('click', () => goStep(3));
   $('#ogDownload').addEventListener('click', () => {
     renderOGCard();
     $('#ogCanvas').toBlob((b) => {

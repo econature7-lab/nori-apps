@@ -322,12 +322,22 @@ input[type=range] { width: 100%; accent-color: var(--mint); }
 .banner-red svg { color: #FF4D4F; width: 24px; height: 24px; margin-top: 1px; }
 .banner-red b { display: block; color: #fff; font-size: 16px; }
 .banner-red span { font-size: 13.5px; }
+.banner-info { display: flex; gap: 12px; align-items: flex-start; background: rgba(255,255,255,.05); border: 1px solid var(--ed-line); color: #D6DCE5; padding: 13px 16px; border-radius: 16px; margin-bottom: 16px; max-width: 900px; }
+.banner-info svg { color: #9FE9D8; width: 22px; height: 22px; margin-top: 1px; flex: none; }
+.banner-info b { display: block; color: #fff; font-size: 15px; }
+.banner-info span { font-size: 13px; }
 .export-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; align-items: start; max-width: 1000px; }
 .export-side { display: grid; gap: 16px; min-width: 0; }
 .summary { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; background: var(--ed-panel); border: 1px solid var(--ed-line); border-radius: var(--r); padding: 18px; margin: 0; font-size: 14px; }
 .summary dt { color: var(--ed-mute); }
 .summary dd { margin: 0; font-weight: 700; }
 .export-run, .export-done, .og-box { background: var(--ed-panel); border: 1px solid var(--ed-line); border-radius: var(--r); padding: 18px; }
+.export-prev .export-done { margin-top: 16px; }
+.export-prev { scroll-margin-top: 100px; }
+.export-done .row .btn { flex: 1; justify-content: center; }
+.done-hint { margin: 0 0 12px; font-size: 13px; color: var(--ed-mute); line-height: 1.5; }
+.done-hint.warn { color: #FFD9A0; }
+.export-prev.has-video .prev-frame { box-shadow: 0 20px 50px rgba(6,195,154,.18); border-color: rgba(6,195,154,.5); }
 .export-run { display: grid; gap: 10px; }
 .prog { height: 12px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
 .prog-bar { height: 100%; width: 0; background: var(--grad); border-radius: 999px; transition: width .2s linear; }
@@ -375,6 +385,8 @@ input[type=range] { width: 100%; accent-color: var(--mint); }
   .stage .canvas-wrap { width: min(100%, 300px); max-height: none; margin-inline: auto; }
   .transport { margin-inline: auto; }
   .export-prev .prev-frame { max-width: 260px; }
+  .export-prev.has-video .prev-frame { max-width: min(250px, 64vw); }
+  .export-prev .export-done { max-width: 420px; margin-inline: auto; padding: 14px; }
 }
 @media (max-width: 640px) {
   .wrap { width: calc(100% - 32px); }
