@@ -26,6 +26,17 @@ export const PRESETS = [
   { id: 'serif', name: '클래식 세리프' },
   { id: 'keyword', name: '키워드 컬러' },
 ];
+/* 통합 디자인 세트 6종 — 레이아웃 + 자막 + 폰트를 한 번에 */
+export const DESIGN_SETS = [
+  { id: 'viral', name: '바이럴 풀화면', desc: '사진 꽉 채움 · 그림자 자막', layout: 'full', preset: 'shadow', font: 'Pretendard' },
+  { id: 'mint', name: '민트 임팩트', desc: '검정 배경 · 민트 제목', layout: 'mint', preset: 'strip', font: 'BlackHanSans' },
+  { id: 'info', name: '정보 카드', desc: '크림 배경 · 또렷한 먹자막', layout: 'info', preset: 'ink', font: 'Pretendard' },
+  { id: 'night', name: '다크 필름', desc: '블랙 배경 · 반투명 자막', layout: 'dark', preset: 'pill', font: 'DoHyeon' },
+  { id: 'pastel', name: '파스텔 카드', desc: '연한 그라데이션 · 라운드', layout: 'card', preset: 'round', font: 'Jua' },
+  { id: 'movie', name: '무비 세리프', desc: '사진 꽉 채움 · 클래식 세리프', layout: 'full', preset: 'serif', font: 'GowunDodum' },
+];
+export const setOf = (id) => DESIGN_SETS.find((s) => s.id === id) || DESIGN_SETS[0];
+
 export const FONTS = [
   { id: 'Pretendard', name: '프리텐다드', family: '"Pretendard Variable", Pretendard', weight: 800, scale: 1 },
   { id: 'BlackHanSans', name: '검은고딕', family: '"Black Han Sans"', weight: 400, scale: 1 },
@@ -790,51 +801,73 @@ export const SAMPLE_SCRIPT = `제주도 3박 4일, 처음 가는 분들을 위�
 여섯째, 흑돼지는 관광지 대로변보다 골목 안쪽 가게가 더 저렴하고 고기 질도 좋은 편이에요.
 마지막으로 오름 하나는 꼭 올라가 보세요. 새별오름은 30분이면 정상에 닿고, 바람에 흔들리는 억새 풍경이 정말 끝내줘요.
 이 일곱 가지만 기억하면 처음 가는 제주도 여행도 훨씬 여유로워질 거예요. 저장해 두고 여행 갈 때 꺼내 보세요!`;
-const SAMPLES = [
-  { t: '제주 바다', s: '에메랄드빛 협재', c: ['#06C39A', '#1E5BB8'], shape: 'wave' },
-  { t: '성산일출봉', s: '아침 6시의 선물', c: ['#FFB067', '#FF4F7B'], shape: 'sun' },
-  { t: '감귤 카페', s: '창가 자리 명당', c: ['#FFD25A', '#FF7A2F'], shape: 'circle' },
-  { t: '오름 산책', s: '바람 부는 억새', c: ['#9BE07A', '#22795A'], shape: 'mountain' },
-  { t: '흑돼지 맛집', s: '골목 안쪽 현지 추천', c: ['#8C6CF5', '#24164F'], shape: 'dots' },
-];
-export const SAMPLE_COUNT = SAMPLES.length;
-export function makeSampleImage(i) {
-  const d = SAMPLES[i % SAMPLES.length];
-  const c = document.createElement('canvas');
-  c.width = 1200; c.height = 1600;
-  const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 1200, 1600);
-  g.addColorStop(0, d.c[0]); g.addColorStop(1, d.c[1]);
-  x.fillStyle = g; x.fillRect(0, 0, 1200, 1600);
-  let seed = 1234 + i * 77;
-  const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const soft = (cx, cy, r, a) => { const rg = x.createRadialGradient(cx, cy, 0, cx, cy, r); rg.addColorStop(0, `rgba(255,255,255,${a})`); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.fillRect(cx - r, cy - r, r * 2, r * 2); };
-  soft(260, 300, 420, 0.32); soft(980, 1300, 520, 0.2);
-  x.fillStyle = 'rgba(255,255,255,.22)'; x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 10;
-  if (d.shape === 'wave') {
-    for (let k = 0; k < 4; k++) { x.beginPath(); for (let px = 0; px <= 1200; px += 20) { const py = 1150 + k * 90 + Math.sin(px / 120 + k) * 30; px ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
-  } else if (d.shape === 'sun') {
-    x.beginPath(); x.arc(600, 1240, 260, Math.PI, 0); x.fill();
-    for (let k = 0; k < 9; k++) { const a = Math.PI + (k / 8) * Math.PI; x.beginPath(); x.moveTo(600 + Math.cos(a) * 300, 1240 + Math.sin(a) * 300); x.lineTo(600 + Math.cos(a) * 380, 1240 + Math.sin(a) * 380); x.stroke(); }
-  } else if (d.shape === 'circle') {
-    for (let k = 0; k < 5; k++) { x.beginPath(); x.arc(180 + k * 210, 1250 + (k % 2) * 80, 80, 0, Math.PI * 2); x.fill(); }
-  } else if (d.shape === 'mountain') {
-    x.beginPath(); x.moveTo(0, 1600); x.lineTo(300, 1100); x.lineTo(560, 1380); x.lineTo(820, 1020); x.lineTo(1200, 1500); x.lineTo(1200, 1600); x.closePath(); x.fill();
-  } else {
-    for (let k = 0; k < 60; k++) { x.beginPath(); x.arc(R() * 1200, 1050 + R() * 550, 6 + R() * 22, 0, Math.PI * 2); x.fill(); }
-  }
+/* ───────────────────────── 샘플 실사 사진 6장 ─────────────────────────
+   앱에 함께 넣은 실제 사진(img/samples, Wikimedia Commons 무료 라이선스 · credits.html).
+   처음 그릴 때는 어두운 자리표시자를 쓰고, 사진이 로드되면 같은 캔버스에 다시 그린다. */
+const SAMPLE_FILES = ['sample-1.jpg', 'sample-2.jpg', 'sample-3.jpg', 'sample-4.jpg', 'sample-5.jpg', 'sample-6.jpg'];
+export const SAMPLE_COUNT = SAMPLE_FILES.length;
+export const SAMPLE_LABELS = ['협재 바다', '협재 해변', '제주 해안길', '한라산', '감귤나무', '제주 해안'];
+const sampleCanvasCache = new Map();
+const sampleImgs = [];
+let sampleHook = null;
+export function onSampleLoad(fn) { sampleHook = fn; }
+
+function drawSamplePlaceholder(x, i) {
+  const grd = x.createLinearGradient(0, 0, 1200, 1600);
+  grd.addColorStop(0, '#1B2430'); grd.addColorStop(1, '#0B0E13');
+  x.fillStyle = grd; x.fillRect(0, 0, 1200, 1600);
   x.fillStyle = 'rgba(255,255,255,.06)';
-  for (let k = 0; k < 900; k++) x.fillRect(R() * 1200, R() * 1600, 2, 2);
+  for (let k = 0; k < 500; k++) x.fillRect((k * 97) % 1200, (k * 233) % 1600, 2, 2);
   x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillStyle = 'rgba(255,255,255,.82)';
-  x.font = fontCss(FONTS[0], 36);
-  x.fillText(`SAMPLE 0${i + 1}`, 600, 640);
-  x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = 30; x.shadowOffsetY = 8;
-  x.fillStyle = '#fff';
-  x.font = `900 128px "Pretendard Variable", Pretendard, sans-serif`;
-  x.fillText(d.t, 600, 790);
-  x.font = fontCss(FONTS[0], 54);
-  x.fillStyle = 'rgba(255,255,255,.94)';
-  x.fillText(d.s, 600, 920);
+  x.fillStyle = 'rgba(255,255,255,.35)';
+  x.font = fontCss(FONTS[0], 40);
+  x.fillText(SAMPLE_LABELS[i] || '', 600, 800);
+}
+
+function sampleImg(i) {
+  const k = i % SAMPLE_COUNT;
+  if (!sampleImgs[k]) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    img.onload = () => {
+      const c = sampleCanvasCache.get(k);
+      if (c) {
+        const x = c.getContext('2d');
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        x.clearRect(0, 0, c.width, c.height);
+        x.drawImage(img, 0, 0, c.width, c.height);
+      }
+      sampleHook && sampleHook(k);
+    };
+    img.src = new URL(`img/samples/${SAMPLE_FILES[k]}`, document.baseURI).href;
+    sampleImgs[k] = img;
+  }
+  return sampleImgs[k];
+}
+
+/** 샘플 사진 1장을 1200×1600 캔버스로 (drawImage 대상) */
+export function makeSampleImage(i) {
+  const k = i % SAMPLE_COUNT;
+  let c = sampleCanvasCache.get(k);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = 1200; c.height = 1600;
+  drawSamplePlaceholder(c.getContext('2d'), k);
+  sampleCanvasCache.set(k, c);
+  const img = sampleImg(k);
+  if (img.complete && img.naturalWidth) c.getContext('2d').drawImage(img, 0, 0, 1200, 1600);
   return c;
+}
+
+/** 부팅 시 샘플 사진 미리 받기 (최대 4초 기다림) */
+export function preloadSamples() {
+  const list = Array.from({ length: SAMPLE_COUNT }, (_, i) => new Promise((res) => {
+    const img = sampleImg(i);
+    if (img.complete) return res();
+    img.addEventListener('load', res, { once: true });
+    img.addEventListener('error', res, { once: true });
+    setTimeout(res, 4000);
+  }));
+  return Promise.all(list);
 }

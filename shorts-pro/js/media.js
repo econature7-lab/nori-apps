@@ -293,18 +293,20 @@ export class AudioEngine {
 
 /* ───────────────────────── Gemini (사용자 키 전용) ───────────────────────── */
 export const VOICES = [
-  { id: 'Kore', name: '코레', gender: '여성', tone: '또렷하고 단단한 정보형', pitch: 1.05, rate: 1.0 },
-  { id: 'Aoede', name: '아오이데', gender: '여성', tone: '산뜻하고 경쾌한 브이로그', pitch: 1.2, rate: 1.05 },
-  { id: 'Leda', name: '레다', gender: '여성', tone: '젊고 발랄한 일상톤', pitch: 1.3, rate: 1.08 },
-  { id: 'Zephyr', name: '제피르', gender: '여성', tone: '밝고 맑은 리뷰톤', pitch: 1.15, rate: 1.0 },
+  { id: 'Kore', name: '코레', gender: '여성', tone: '또렷한 정보형', pitch: 1.05, rate: 1.0 },
+  { id: 'Aoede', name: '아오이데', gender: '여성', tone: '산뜻한 브이로그', pitch: 1.2, rate: 1.05 },
+  { id: 'Leda', name: '레다', gender: '여성', tone: '발랄한 일상톤', pitch: 1.3, rate: 1.08 },
   { id: 'Puck', name: '퍽', gender: '남성', tone: '밝고 활기찬 예능톤', pitch: 0.95, rate: 1.1 },
   { id: 'Charon', name: '카론', gender: '남성', tone: '차분한 내레이션', pitch: 0.8, rate: 0.95 },
-  { id: 'Fenrir', name: '펜리르', gender: '남성', tone: '힘 있고 에너지 넘침', pitch: 0.75, rate: 1.12 },
-  { id: 'Enceladus', name: '엔켈라두스', gender: '남성', tone: '숨결 섞인 부드러운 감성', pitch: 0.85, rate: 0.92 },
+  { id: 'Fenrir', name: '펜리르', gender: '남성', tone: '힘 있는 에너지', pitch: 0.75, rate: 1.12 },
 ];
+/** 추천 BGM 5곡 — 화면 맨 앞에 보여 주는 순서 (media.BGM_PRESETS 의 id) */
+export const BGM_RECOMMENDED = ['brightPiano', 'ukulele', 'lofi', 'cafeJazz', 'travel'];
+export const bgmOf = (id) => BGM_PRESETS.find((b) => b.id === id) || null;
 const API = 'https://generativelanguage.googleapis.com/v1beta/models/';
 export const TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
-export const TEXT_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash'];
+export const TEXT_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+export const TEXT_MODEL_LABEL = 'Gemini 2.5 Flash';
 
 async function gfetch(model, key, body, signal) {
   const res = await fetch(`${API}${model}:generateContent`, {
@@ -330,8 +332,8 @@ function friendly(e) {
 }
 
 export async function geminiScript(key, source, plan, sceneHint) {
-  const toneName = { auto: '내용에 맞는 자연스러운 말투', haeyo: '~해요체', seumnida: '~습니다체', banmal: '반말', community: '커뮤니티체(~함, ~임)' }[plan.tone] || '~해요체';
-  const typeName = { info: '핵심정보형(숫자·팁 위주)', story: '썰형(이야기 흐름·감정)', clip: '클립형(짧고 강한 문장)' }[plan.type];
+  const toneName = { auto: '내용에 맞는 자연스러운 말투(~해요체 기본)', haeyo: '~해요체', seumnida: '~습니다체', banmal: '반말', community: '커뮤니티체(~함, ~임)' }[plan.tone] || '~해요체';
+  const typeName = { auto: '원문에 가장 어울리는 구성(정보형·썰형·클립형 중 스스로 판단)', info: '핵심정보형(숫자·팁 위주)', story: '썰형(이야기 흐름·감정)', clip: '클립형(짧고 강한 문장)' }[plan.type] || '원문에 가장 어울리는 구성';
   const prompt = `다음 원문으로 ${plan.length}초 분량 세로 쇼츠 내레이션 대본을 만들어 주세요.
 규칙:
 - 원문에 있는 사실만 사용, 원문 순서 유지

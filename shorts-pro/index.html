@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>쇼츠픽 Pro — 링크 하나로, 3분 만에 쇼츠 완성</title>
-  <meta name="description" content="블로그·카페·인스타 링크나 대본, 사진만 있으면 브라우저에서 바로 세로 쇼츠(1080×1920)를 만드는 무료 웹앱. 회원가입·서버 없음." />
+  <meta name="description" content="블로그·카페·상품 링크만 붙여넣으면 본문과 사진을 알아서 가져와 세로 쇼츠(1080×1920)를 만드는 무료 웹앱. 회원가입·서버 없음." />
   <meta name="theme-color" content="#FAFAF8" />
   <meta name="apple-mobile-web-app-title" content="쇼츠픽 Pro" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gowun+Dodum&family=Jua&family=Nanum+Brush+Script&family=Nanum+Myeongjo:wght@800&family=Nanum+Pen+Script&display=swap" />
-  <link rel="stylesheet" href="css/app.css" />
+  <link rel="stylesheet" href="css/app.css?v=20261217b" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4573835949367886" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -64,7 +64,7 @@
       <nav class="nav-links" aria-label="주요 메뉴">
         <a href="#" data-new>만들기</a>
         <a href="#features">기능</a>
-        <a href="#layouts">레이아웃</a>
+        <a href="#layouts">디자인</a>
         <a href="#free">무료 안내</a>
       </nav>
       <button class="btn btn-ink btn-sm" data-new type="button">무료로 만들기</button>
@@ -75,13 +75,13 @@
     <section class="hero wrap" aria-labelledby="heroTitle">
       <div class="hero-copy">
         <span class="eyebrow"><span class="dot"></span>브라우저에서 바로 · 1080×1920</span>
-        <h1 id="heroTitle">링크 하나로,<br /><span class="grad-text">3분 만에</span> 쇼츠 완성</h1>
-        <p class="sub">블로그·카페·인스타 글이나 대본, 사진만 넣으세요. 대본 정리부터 자막·음악·목소리까지 내 폰 안에서 끝내고 바로 저장합니다.</p>
+        <h1 id="heroTitle">링크 하나만 붙이면,<br /><span class="grad-text">3분 만에</span> 쇼츠 완성</h1>
+        <p class="sub">블로그·카페·상품 링크를 넣으면 본문과 사진을 알아서 가져와요. 대본·자막·음악·목소리까지 내 폰 안에서 끝내고 바로 저장합니다.</p>
         <div class="cta-row">
           <button class="btn btn-grad btn-lg" data-new type="button"><svg><use href="#i-spark"/></svg>무료로 만들기</button>
           <button class="btn btn-ghost btn-lg" data-demo type="button"><svg><use href="#i-play"/></svg>예시로 체험</button>
         </div>
-        <p class="micro">대본·사진이 없어도 괜찮아요. 예시로 체험하면 샘플로 5단계를 끝까지 만들어 볼 수 있어요.</p>
+        <p class="micro">대본·사진이 없어도 괜찮아요. 예시로 체험하면 샘플로 소스 → 디자인 → 편집 → 내보내기 네 단계를 끝까지 만들어 볼 수 있어요.</p>
       </div>
       <div class="hero-phone" aria-label="실시간 쇼츠 미리보기">
         <div class="phone">
@@ -89,7 +89,7 @@
           <canvas id="heroCanvas" width="540" height="960" aria-label="샘플 쇼츠가 재생되는 캔버스"></canvas>
         </div>
         <div class="float-chip c1"><svg><use href="#i-type"/></svg>자막 자동 분할</div>
-        <div class="float-chip c2"><svg><use href="#i-music"/></svg>BGM 16종</div>
+        <div class="float-chip c2"><svg><use href="#i-music"/></svg>추천 BGM 5곡</div>
       </div>
     </section>
 
@@ -111,19 +111,19 @@
     </section>
 
     <section class="wrap" id="features" aria-labelledby="featTitle">
-      <div class="sec-head"><span class="kicker">FEATURES</span><h2 id="featTitle">쇼츠에 필요한 건 다 들어 있어요</h2></div>
+      <div class="sec-head"><span class="kicker">FEATURES</span><h2 id="featTitle">넣을 건 하나, 나머지는 알아서</h2></div>
       <div class="feat-grid">
-        <article class="feat"><span class="ic"><svg><use href="#i-link"/></svg></span><h3>링크·대본·상품·사진</h3><p>블로그·카페·인스타 글, 직접 쓴 대본, 쇼핑 상품 정보, 사진 50장까지 무엇이든 재료가 돼요.</p></article>
-        <article class="feat"><span class="ic"><svg><use href="#i-pen"/></svg></span><h3>원문 순서 그대로 대본</h3><p>핵심 문장을 골라도 원문 흐름은 그대로. 긴 문장은 어절에서 자연스럽게 나눠요.</p></article>
-        <article class="feat"><span class="ic"><svg><use href="#i-type"/></svg></span><h3>한 줄 9~15자 자막</h3><p>어절을 자르지 않는 한 줄 자막, 화면 81% 위치 고정. 자막 프리셋 10종·폰트 7종.</p></article>
-        <article class="feat"><span class="ic"><svg><use href="#i-mic"/></svg></span><h3>목소리 8종</h3><p>내 Gemini 키로 자연스러운 AI 목소리를. 키가 없으면 자막+음악 영상으로 만들어요.</p></article>
-        <article class="feat"><span class="ic"><svg><use href="#i-music"/></svg></span><h3>저작권 걱정 없는 BGM</h3><p>브라우저에서 즉석 합성하는 배경음 16종, 내 MP3 업로드도 OK.</p></article>
-        <article class="feat"><span class="ic"><svg><use href="#i-shield"/></svg></span><h3>얼굴 보호</h3><p>블러·미니멀 스티커·AI 변형으로 사진 속 얼굴을 지켜요. 자동 감지 지원 브라우저면 한 번에.</p></article>
+        <article class="feat"><span class="ic"><svg><use href="#i-link"/></svg></span><h3>링크 자동 수집</h3><p>블로그·카페·상품 링크를 넣으면 본문과 사진을 앱이 직접 가져옵니다. 복사·붙여넣기 안 해도 돼요.</p></article>
+        <article class="feat"><span class="ic"><svg><use href="#i-pen"/></svg></span><h3>AI가 말투까지 정리</h3><p>내용과 키워드에 맞춰 기획 유형·말투를 AI가 알아서 고르고, 두 줄 제목도 미리 채워 둡니다.</p></article>
+        <article class="feat"><span class="ic"><svg><use href="#i-type"/></svg></span><h3>한 줄 9~15자 자막</h3><p>어절을 자르지 않는 한 줄 자막, 화면 81% 위치 고정. 디자인 세트를 고르면 자막·폰트까지 한 번에.</p></article>
+        <article class="feat"><span class="ic"><svg><use href="#i-mic"/></svg></span><h3>목소리 6종 + 자막만</h3><p>남성 3·여성 3 목소리를 카드 터치로 바로 미리듣고 말하기 속도까지. 키가 없으면 자막+음악 영상.</p></article>
+        <article class="feat"><span class="ic"><svg><use href="#i-music"/></svg></span><h3>추천 BGM 5곡</h3><p>밝은 피아노·우쿨렐레·로파이·카페 재즈·여행 브이로그. 자막만 골라도 음악은 기본으로 깔립니다.</p></article>
+        <article class="feat"><span class="ic"><svg><use href="#i-shield"/></svg></span><h3>얼굴 보호 스위치</h3><p>스위치 하나로 사진 속 얼굴을 가립니다. 자동 감지가 되는 브라우저면 한 번에.</p></article>
       </div>
     </section>
 
     <section class="wrap" id="layouts" aria-labelledby="layTitle">
-      <div class="sec-head"><span class="kicker">LAYOUTS</span><h2 id="layTitle">레이아웃 5종, 클릭 한 번에 교체</h2><p>아래 미리보기는 실제 렌더링 엔진이 그린 화면이에요.</p></div>
+      <div class="sec-head"><span class="kicker">DESIGN</span><h2 id="layTitle">디자인 세트 6종, 한 번 터치로</h2><p>아래 미리보기는 실제 렌더링 엔진이 그린 화면이에요.</p></div>
       <div class="lay-gallery" id="layGallery"></div>
     </section>
 
@@ -138,7 +138,7 @@
             <tr><th scope="row">내 자료 업로드</th><td>서버로 전송</td><td class="me">내 기기 안에서만 처리</td></tr>
             <tr><th scope="row">워터마크</th><td>무료 플랜은 강제</td><td class="me">켜고 끄기 자유</td></tr>
             <tr><th scope="row">AI 목소리</th><td>크레딧 차감</td><td class="me">내 키로 원가(30초 약 10원)</td></tr>
-            <tr><th scope="row">자막 규칙</th><td>임의 줄바꿈</td><td class="me">9~15자 한 줄 · 어절 보존</td></tr>
+            <tr><th scope="row">만드는 순서</th><td>기획부터 단계별 설정</td><td class="me">소스 → 디자인 → 편집 → 저장</td></tr>
           </tbody>
         </table>
       </div>
@@ -153,11 +153,11 @@
     <section class="wrap" id="faq" aria-labelledby="faqTitle">
       <div class="sec-head"><span class="kicker">FAQ</span><h2 id="faqTitle">자주 묻는 질문</h2></div>
       <div class="faq">
-        <details><summary>정말 무료인가요?</summary><p>네. 모든 기능이 무료이고 서버가 없어서 따로 결제할 곳도 없어요. AI 목소리·AI 대본·AI 얼굴 변형은 내 Gemini API 키로 구글에 직접 요청하며, 그 사용료만 구글에 청구돼요.</p></details>
-        <details><summary>링크를 넣었는데 가져오기가 안 돼요.</summary><p>브라우저 보안(CORS) 때문에 네이버 블로그·카페·인스타 같은 사이트는 다른 웹페이지에서 본문을 읽을 수 없어요. 대신 본문을 복사해 "본문 붙여넣기" 칸에 넣으면 똑같이 만들 수 있어요.</p></details>
+        <details><summary>정말 무료인가요?</summary><p>네. 모든 기능이 무료이고 서버가 없어서 따로 결제할 곳도 없어요. AI 목소리·AI 대본은 내 Gemini API 키로 구글에 직접 요청하며, 그 사용료만 구글에 청구돼요.</p></details>
+        <details><summary>링크를 넣으면 정말 자동으로 가져오나요?</summary><p>네. 블로그·카페·상품·일반 웹페이지 링크를 넣고 <b>가져오기</b>를 누르면 본문 글과 사진을 앱이 직접 읽어 옵니다(공개 글 기준). 아주 드물게 사이트가 막는 경우에만 본문을 복사해 메모 칸에 붙여넣으면 똑같이 만들 수 있어요.</p></details>
         <details><summary>API 키 없이도 영상이 만들어지나요?</summary><p>네. 대본은 내장 규칙으로 즉시 만들고, 자막·음악이 들어간 영상을 저장할 수 있어요. 단, 목소리는 들어가지 않으며 저장 전 화면에 분명히 표시해 드려요.</p></details>
         <details><summary>아이폰에서도 되나요?</summary><p>최신 iOS 사파리에서는 대부분 동작하지만, 기기에 따라 영상 녹화(MediaRecorder)가 제한될 수 있어요. 문제가 있다면 PC 크롬·엣지에서 저장해 주세요.</p></details>
-        <details><summary>내 사진이 어딘가로 올라가나요?</summary><p>아니요. 사진·대본은 이 브라우저(localStorage)에만 저장돼요. AI 기능을 쓸 때만 해당 텍스트/사진이 내 키로 구글 Gemini에 전송돼요.</p></details>
+        <details><summary>내 사진이 어딘가로 올라가나요?</summary><p>아니요. 사진·대본은 이 브라우저(localStorage)에만 저장돼요. 링크를 가져올 때는 그 글 주소만 공개 프록시로 전달되고, AI 기능을 쓸 때만 해당 텍스트/사진이 내 키로 구글 Gemini에 전송돼요.</p></details>
       </div>
     </section>
 
@@ -171,7 +171,7 @@
     <div class="wrap foot-in">
       <a class="logo" href="#" data-home><span class="logo-mark"><svg><use href="#i-play"/></svg></span><span>쇼츠픽 <b>Pro</b></span></a>
       <p>회원가입·서버 없이 브라우저에서 완성하는 세로 쇼츠. 모든 데이터는 내 기기에만 저장됩니다.</p>
-      <p class="copy">© 2026 쇼츠픽 Pro · <a href="privacy.html">개인정보처리방침</a> · <a href="terms.html">이용약관</a> · 일부 링크에는 광고가 포함될 수 있어요.</p>
+      <p class="copy">© 2026 쇼츠픽 Pro · <a href="privacy.html">개인정보처리방침</a> · <a href="terms.html">이용약관</a> · <a href="credits.html">사진 출처</a> · 일부 링크에는 광고가 포함될 수 있어요.</p>
     </div>
   </footer>
 </div>
@@ -183,10 +183,9 @@
     <input class="proj-name" id="projName" aria-label="프로젝트 이름" maxlength="40" />
     <ol class="stepper" id="stepper" aria-label="제작 단계">
       <li><button type="button" data-step="1"><span class="n">1</span><span class="t">소스</span></button></li>
-      <li><button type="button" data-step="2"><span class="n">2</span><span class="t">기획</span></button></li>
-      <li><button type="button" data-step="3"><span class="n">3</span><span class="t">디자인</span></button></li>
-      <li><button type="button" data-step="4"><span class="n">4</span><span class="t">편집</span></button></li>
-      <li><button type="button" data-step="5"><span class="n">5</span><span class="t">내보내기</span></button></li>
+      <li><button type="button" data-step="2"><span class="n">2</span><span class="t">디자인</span></button></li>
+      <li><button type="button" data-step="3"><span class="n">3</span><span class="t">편집</span></button></li>
+      <li><button type="button" data-step="4"><span class="n">4</span><span class="t">내보내기</span></button></li>
     </ol>
     <span class="save-state" id="saveState" aria-live="polite">저장됨</span>
     <button class="icon-btn" type="button" id="openSettings" aria-label="설정 · API 키"><svg><use href="#i-key"/></svg></button>
@@ -195,118 +194,92 @@
   <div class="ed-body">
     <main class="ed-main" id="edMain">
 
-      <!-- STEP 1 -->
+      <!-- STEP 1 · 소스 -->
       <section class="step" data-panel="1" aria-labelledby="s1t">
-        <div class="step-head"><h2 id="s1t">어떤 재료로 만들까요?</h2><p>하나만 골라 넣어도 돼요. 사진은 따로 추가할 수 있어요.</p></div>
-        <div class="tabs" role="tablist" aria-label="소스 종류">
-          <button role="tab" type="button" data-tab="link" id="tab-link" aria-controls="tp-link"><svg><use href="#i-link"/></svg>링크</button>
-          <button role="tab" type="button" data-tab="script" id="tab-script" aria-controls="tp-script"><svg><use href="#i-pen"/></svg>직접 대본</button>
-          <button role="tab" type="button" data-tab="shop" id="tab-shop" aria-controls="tp-shop"><svg><use href="#i-bag"/></svg>쇼핑 상품</button>
-          <button role="tab" type="button" data-tab="photo" id="tab-photo" aria-controls="tp-photo"><svg><use href="#i-image"/></svg>사진<span class="tab-count" id="photoCountTab"></span></button>
-        </div>
+        <div class="step-head"><h2 id="s1t">재료만 넣으면 나머지는 알아서</h2><p>링크 · 메모 · 사진 중 하나만 있어도 됩니다.</p></div>
 
-        <div class="panel" role="tabpanel" id="tp-link" aria-labelledby="tab-link" data-tabpanel="link">
-          <label class="lbl" for="linkUrl">블로그 · 카페 · 인스타 · 티스토리 링크</label>
-          <div class="row">
-            <input class="inp" id="linkUrl" type="url" inputmode="url" placeholder="https://blog.naver.com/…" autocomplete="off" />
-            <button class="btn btn-grad" type="button" id="linkFetch">가져오기</button>
+        <div class="src-card">
+          <label class="lbl" for="linkUrl">① 링크 <span class="muted">— 블로그·카페·상품·일반 웹페이지 (선택)</span></label>
+          <div class="row link-row">
+            <input class="inp" id="linkUrl" type="url" inputmode="url" placeholder="https://m.blog.naver.com/…" autocomplete="off" />
+            <button class="btn btn-soft" type="button" id="linkFetch">가져오기</button>
           </div>
           <div class="detect" id="linkDetect" aria-live="polite"></div>
+          <div class="link-result" id="linkResult" hidden></div>
           <div class="notice" id="linkNotice" hidden></div>
-          <label class="lbl" for="linkPaste">본문 붙여넣기 <span class="muted">— 글을 길게 눌러 전체 복사 후 붙여넣으세요</span></label>
-          <textarea class="inp ta" id="linkPaste" rows="8" placeholder="여기에 블로그 본문을 붙여넣으세요."></textarea>
-          <div class="stats" id="linkStats"></div>
-          <div class="paste-preview" id="linkPreview" hidden></div>
         </div>
 
-        <div class="panel" role="tabpanel" id="tp-script" aria-labelledby="tab-script" data-tabpanel="script">
-          <div class="row between"><label class="lbl" for="scriptText">대본 · 원고</label><button class="btn btn-soft btn-sm" type="button" id="sampleScript">예시 대본 넣기</button></div>
-          <textarea class="inp ta" id="scriptText" rows="12" placeholder="말하고 싶은 내용을 자유롭게 적어 주세요. 문장 순서 그대로 장면이 만들어져요."></textarea>
-          <div class="stats"><span id="scriptCount">0자</span><span class="muted">30초 ≈ 160자 · 60초 ≈ 330자</span></div>
+        <div class="src-card">
+          <label class="lbl" for="srcText">② 메모 · 대본 · 키워드 <span class="muted">— 자유롭게</span></label>
+          <textarea class="inp ta" id="srcText" rows="5" placeholder="예) 제주 3박4일 처음 가는 사람을 위한 꿀팁&#10;또는 오늘 아이와 숲에서 있었던 일을 몇 줄만…"></textarea>
+          <div class="stats"><span id="srcCount">0자</span><span class="muted">짧아도 괜찮아요 · 기획과 말투는 AI가 내용에 맞춰 정해요</span></div>
         </div>
 
-        <div class="panel" role="tabpanel" id="tp-shop" aria-labelledby="tab-shop" data-tabpanel="shop">
-          <div class="notice soft">상품 페이지를 크롤링하지 않아요. 아래에 직접 입력한 정보로만 대본을 만들어요.</div>
-          <label class="lbl" for="shopUrl">쿠팡 · 상품 URL (선택)</label>
-          <input class="inp" id="shopUrl" type="url" placeholder="https://www.coupang.com/vp/products/…" />
-          <div class="grid2">
-            <div><label class="lbl" for="shopName">상품명</label><input class="inp" id="shopName" placeholder="예: 무선 미니 선풍기" /></div>
-            <div><label class="lbl" for="shopPrice">가격</label><input class="inp" id="shopPrice" placeholder="예: 19,900원" /></div>
-          </div>
-          <label class="lbl" for="shopF1">특징 3줄</label>
-          <input class="inp" id="shopF1" placeholder="특징 1 — 예: 손바닥만 한 크기에 무게 200g" />
-          <input class="inp mt8" id="shopF2" placeholder="특징 2 — 예: 한 번 충전으로 12시간 사용" aria-label="특징 2" />
-          <input class="inp mt8" id="shopF3" placeholder="특징 3 — 예: 3단 바람 세기와 무소음 모드" aria-label="특징 3" />
-        </div>
-
-        <div class="panel" role="tabpanel" id="tp-photo" aria-labelledby="tab-photo" data-tabpanel="photo">
+        <div class="src-card">
+          <span class="lbl">③ 내 사진 <span class="muted">— 선택, 링크 사진보다 우선</span></span>
           <div class="drop" id="dropZone" tabindex="0" role="button" aria-label="사진 추가: 클릭하거나 파일을 끌어다 놓으세요">
             <svg><use href="#i-image"/></svg>
             <b>사진을 끌어다 놓거나 눌러서 선택</b>
             <span>최대 50장 · JPG/PNG/WebP · 기기 안에서만 처리돼요</span>
             <input type="file" id="photoInput" accept="image/*" multiple hidden />
           </div>
-          <div class="row between mt12"><span class="muted" id="photoCount">0 / 50장</span><button class="btn btn-soft btn-sm" type="button" id="addSamples">샘플 이미지 넣기</button></div>
+          <div class="row between mt12"><span class="muted" id="photoCount">0 / 50장</span><button class="btn btn-soft btn-sm" type="button" id="addSamples">샘플 사진 넣기</button></div>
           <ul class="thumbs" id="photoGrid" aria-label="사진 순서"></ul>
-          <p class="muted small">사진 탭은 이미지 재료예요. 대본은 링크·직접 대본·쇼핑 중 입력된 곳에서 가져와요.</p>
         </div>
+
+        <div class="src-card">
+          <span class="lbl">④ 길이</span>
+          <div class="len-row" id="lenWrap" role="radiogroup" aria-label="영상 길이">
+            <button type="button" class="len-btn" data-len="30" role="radio"><b>30초</b><span>짧고 굵게</span></button>
+            <button type="button" class="len-btn" data-len="60" role="radio"><b>60초</b><span>차분하게</span></button>
+          </div>
+        </div>
+
+        <div class="notice soft" id="makeState" hidden></div>
       </section>
 
-      <!-- STEP 2 -->
+      <!-- STEP 2 · 디자인 -->
       <section class="step" data-panel="2" aria-labelledby="s2t">
-        <div class="step-head"><h2 id="s2t">어떤 쇼츠로 기획할까요?</h2><p>원문 순서는 그대로 유지돼요.</p></div>
-        <h3 class="h3">길이</h3>
-        <div class="cards3" id="lenCards" role="radiogroup" aria-label="영상 길이"></div>
-        <h3 class="h3">기획 유형</h3>
-        <div class="cards3" id="typeCards" role="radiogroup" aria-label="기획 유형"></div>
-        <h3 class="h3">말투</h3>
-        <div class="chips" id="toneChips" role="radiogroup" aria-label="말투"></div>
-        <div class="gen-row">
-          <button class="btn btn-grad btn-lg" type="button" id="genScript"><svg><use href="#i-spark"/></svg>대본 만들기</button>
-          <span class="muted" id="genMode"></span>
-        </div>
-        <div class="notice" id="genNotice" hidden></div>
-        <div class="row between mt16"><h3 class="h3 m0" id="sceneHead">장면</h3><button class="btn btn-soft btn-sm" type="button" id="addScene"><svg><use href="#i-plus"/></svg>장면 추가</button></div>
-        <ol class="scene-list" id="sceneList"></ol>
-      </section>
-
-      <!-- STEP 3 -->
-      <section class="step" data-panel="3" aria-labelledby="s3t">
-        <div class="step-head"><h2 id="s3t">디자인을 골라요</h2><p>오른쪽 미리보기에 바로 반영돼요.</p></div>
+        <div class="step-head"><h2 id="s2t">디자인 6가지 중 하나만</h2><p>한 번 누르면 레이아웃·자막·폰트가 한꺼번에 바뀝니다.</p></div>
         <div class="design-grid">
           <div class="design-ctrl">
-            <h3 class="h3">이미지 소스</h3>
-            <div class="chips" id="imgSrcChips" role="radiogroup" aria-label="이미지 소스"></div>
+            <h3 class="h3">디자인 세트</h3>
+            <div class="set-grid" id="setGrid" role="radiogroup" aria-label="디자인 세트"></div>
+
             <h3 class="h3">목소리</h3>
             <div class="voice-grid" id="voiceGrid"></div>
-            <h3 class="h3">레이아웃</h3>
-            <div class="layout-grid" id="layoutGrid" role="radiogroup" aria-label="레이아웃"></div>
-            <h3 class="h3">자막 스타일</h3>
-            <div class="preset-grid" id="presetGrid" role="radiogroup" aria-label="자막 프리셋"></div>
-            <h3 class="h3">폰트</h3>
-            <div class="chips" id="fontGrid" role="radiogroup" aria-label="폰트"></div>
-            <h3 class="h3">제목 (영상 내내 상단 고정)</h3>
-            <div class="title-inputs">
+            <div class="speed-row">
+              <span class="lbl m0">말하기 속도</span>
+              <div class="seg seg2" id="speedSeg" role="radiogroup" aria-label="말하기 속도">
+                <button type="button" data-speed="1" role="radio">보통 1.0x</button>
+                <button type="button" data-speed="1.2" role="radio">빠르게 1.2x</button>
+              </div>
+            </div>
+            <p class="voice-status" id="voiceNote"></p>
+
+            <h3 class="h3 row between">제목 <button class="link-btn" type="button" id="titleEditBtn">바꾸기</button></h3>
+            <div class="title-view" id="titleView"></div>
+            <div class="title-inputs" id="titleInputs" hidden>
               <label class="sr" for="title1">제목 1줄</label>
               <input class="inp" id="title1" maxlength="22" placeholder="1줄 (흰색)" />
               <label class="sr" for="title2">제목 2줄</label>
               <input class="inp hl" id="title2" maxlength="22" placeholder="2줄 (포인트색)" />
-              <p class="muted small">*별표*로 감싼 단어는 포인트색으로 강조돼요. 예: 제주 *꿀팁* 7가지</p>
+              <p class="muted small">*별표*로 감싼 단어는 포인트색. 예: 제주 *꿀팁* 7가지</p>
             </div>
-            <div class="toggles">
-              <label class="switch"><input type="checkbox" id="introToggle" /><span></span>인트로보드 3초</label>
-              <label class="switch"><input type="checkbox" id="wmToggle" /><span></span>워터마크</label>
-            </div>
+
+            <h3 class="h3">배경음악</h3>
+            <label class="switch"><input type="checkbox" id="bgmSwitch" /><span></span>음악 넣기</label>
+            <div class="bgm-list mt12" id="bgmList" role="radiogroup" aria-label="배경음악"></div>
           </div>
           <div class="design-prev">
-            <div class="prev-frame"><canvas id="designCanvas" width="1080" height="1920" aria-label="디자인 미리보기"></canvas></div>
+            <div class="prev-frame"><canvas id="designCanvas" width="540" height="960" aria-label="디자인 미리보기"></canvas></div>
           </div>
         </div>
       </section>
 
-      <!-- STEP 4 -->
-      <section class="step step-edit" data-panel="4" aria-labelledby="s4t">
-        <h2 id="s4t" class="sr">편집기</h2>
+      <!-- STEP 3 · 편집 -->
+      <section class="step step-edit" data-panel="3" aria-labelledby="s3t">
+        <h2 id="s3t" class="sr">편집</h2>
         <div class="edit-grid">
           <div class="stage">
             <div class="canvas-wrap" id="canvasWrap">
@@ -325,95 +298,43 @@
           </div>
 
           <div class="props" id="props">
-            <details class="prop" open><summary><svg><use href="#i-type"/></svg>제목</summary>
+            <details class="prop" open id="sceneProp"><summary><svg><use href="#i-image"/></svg>장면 사진 · 자막 <span id="sceneLabel" class="pill-label"></span></summary>
               <div class="prop-body">
-                <div class="row"><input class="inp" id="title1e" maxlength="22" aria-label="제목 1줄" /><input type="color" id="tc1" aria-label="1줄 색" value="#ffffff" /></div>
-                <div class="row mt8"><input class="inp hl" id="title2e" maxlength="22" aria-label="제목 2줄" /><input type="color" id="tc2" aria-label="2줄 색" value="#c8f751" /></div>
-                <button class="link-btn" type="button" id="tcReset">레이아웃 기본색으로</button>
-              </div>
-            </details>
-            <details class="prop" open><summary><svg><use href="#i-type"/></svg>자막</summary>
-              <div class="prop-body">
-                <div class="grid2">
-                  <div><label class="lbl" for="presetSel">프리셋</label><select class="inp" id="presetSel"></select></div>
-                  <div><label class="lbl" for="fontSel">폰트</label><select class="inp" id="fontSel"></select></div>
-                </div>
-                <label class="lbl" for="subSize">크기 <span id="subSizeV">62px</span></label>
-                <input type="range" id="subSize" min="48" max="80" step="1" />
-                <span class="lbl">위치</span>
-                <div class="seg" id="subPos" role="radiogroup" aria-label="자막 위치">
-                  <button type="button" data-v="top">위</button><button type="button" data-v="middle">중간</button><button type="button" data-v="bottom">아래</button>
-                </div>
-                <div class="row between mt8">
-                  <label class="switch"><input type="checkbox" id="subBg" /><span></span>자막 배경</label>
-                  <button class="link-btn" type="button" id="subOffReset">드래그 위치 초기화</button>
-                </div>
-              </div>
-            </details>
-            <details class="prop"><summary><svg><use href="#i-layout"/></svg>레이아웃</summary>
-              <div class="prop-body"><div class="chips" id="layoutChips"></div></div>
-            </details>
-            <details class="prop" open id="sceneProp"><summary><svg><use href="#i-image"/></svg>장면 <span id="sceneLabel" class="pill-label"></span></summary>
-              <div class="prop-body">
-                <span class="lbl">이미지 교체</span>
+                <span class="lbl">이 장면 사진</span>
                 <div class="pick-strip" id="scenePhotos"></div>
                 <label class="btn btn-soft btn-sm mt8 file-btn"><svg><use href="#i-plus"/></svg>새 사진으로 교체<input type="file" id="sceneUpload" accept="image/*" hidden /></label>
-                <span class="lbl">전환</span>
-                <div class="seg" id="sceneTrans" role="radiogroup" aria-label="장면 전환"></div>
-                <label class="lbl" for="sceneDur">길이 <span id="sceneDurV">자동</span></label>
-                <input type="range" id="sceneDur" min="0" max="10" step="0.1" aria-describedby="sceneDurV" />
-                <label class="lbl" for="sceneText">문장</label>
+                <label class="lbl" for="sceneText">자막 글자</label>
                 <textarea class="inp ta" id="sceneText" rows="3"></textarea>
-                <div class="row between"><span class="lbl m0">자막 큐</span><button class="btn btn-soft btn-sm" type="button" id="cueSplitAuto"><svg><use href="#i-scissors"/></svg>자막 나누기</button></div>
-                <ol class="cue-list" id="cueList"></ol>
-                <button class="link-btn" type="button" id="cueReset">자동 분할로 되돌리기</button>
+                <p class="cues-prev-line" id="sceneCues"></p>
               </div>
             </details>
-            <details class="prop"><summary><svg><use href="#i-shield"/></svg>얼굴 보호</summary>
+
+            <details class="prop" open><summary><svg><use href="#i-music"/></svg>배경음악</summary>
               <div class="prop-body">
-                <div class="seg seg4" id="faceMode" role="radiogroup" aria-label="얼굴 보호 방식">
-                  <button type="button" data-v="none">그대로</button><button type="button" data-v="blur">블러</button><button type="button" data-v="sticker">스티커</button><button type="button" data-v="ai">AI 변형</button>
-                </div>
-                <p class="muted small" id="faceHint">현재 장면 사진에서 얼굴 부분을 드래그해 영역을 지정하세요.</p>
-                <div class="face-ed" id="faceEd"><canvas id="faceCanvas" width="600" height="600" aria-label="얼굴 영역 지정 캔버스"></canvas></div>
-                <div class="row wrap-row mt8">
-                  <button class="btn btn-soft btn-sm" type="button" id="faceAuto">자동 감지</button>
-                  <button class="btn btn-soft btn-sm" type="button" id="faceClear">영역 지우기</button>
-                  <button class="btn btn-soft btn-sm" type="button" id="faceAi">AI 변형 실행</button>
-                </div>
-                <p class="muted small" id="faceAiNote">AI 변형은 내 Gemini 키가 필요하며 장당 약 55원이 구글에 청구돼요. 변형 전에는 블러로 표시돼요.</p>
+                <label class="switch"><input type="checkbox" id="bgmSwitch3" /><span></span>음악 넣기</label>
+                <select class="inp mt12" id="bgmSel" aria-label="배경음악 곡"></select>
               </div>
             </details>
-            <details class="prop"><summary><svg><use href="#i-music"/></svg>배경음악</summary>
+
+            <details class="prop" open><summary><svg><use href="#i-shield"/></svg>얼굴 보호</summary>
               <div class="prop-body">
-                <div class="bgm-list" id="bgmList" role="radiogroup" aria-label="배경음악"></div>
-                <label class="btn btn-soft btn-sm mt8 file-btn"><svg><use href="#i-plus"/></svg>내 MP3 업로드<input type="file" id="bgmFile" accept="audio/*" hidden /></label>
-                <span class="muted small" id="bgmCustomName"></span>
-                <label class="lbl" for="bgmDb">음량 <span id="bgmDbV">-18 dB</span></label>
-                <input type="range" id="bgmDb" min="-30" max="0" step="1" />
-                <label class="switch mt8"><input type="checkbox" id="bgmFade" /><span></span>0.5초 페이드 인/아웃</label>
-              </div>
-            </details>
-            <details class="prop" open><summary><svg><use href="#i-mic"/></svg>목소리</summary>
-              <div class="prop-body">
-                <label class="lbl" for="voiceSel">목소리</label>
-                <select class="inp" id="voiceSel"></select>
-                <div class="row wrap-row mt8">
-                  <button class="btn btn-grad btn-sm" type="button" id="voiceGen"><svg><use href="#i-mic"/></svg>목소리 생성</button>
-                  <button class="btn btn-soft btn-sm" type="button" id="voicePlay"><svg><use href="#i-play"/></svg>목소리만 듣기</button>
+                <label class="switch"><input type="checkbox" id="faceSwitch" /><span></span>얼굴 가리기</label>
+                <p class="muted small" id="faceHint">켜면 사진 속 얼굴에 스티커가 붙어요.</p>
+                <div class="face-tap" id="faceTapWrap" hidden>
+                  <canvas id="faceCanvas" width="240" height="320" aria-label="얼굴 위치 지정: 가릴 곳을 누르세요"></canvas>
+                  <button class="link-btn" type="button" id="faceClear">가린 곳 지우기</button>
                 </div>
-                <div class="voice-status" id="voiceStatus" aria-live="polite"></div>
-                <label class="lbl" for="voiceDb">음량 <span id="voiceDbV">0 dB</span></label>
-                <input type="range" id="voiceDb" min="-12" max="6" step="1" />
               </div>
             </details>
+
+            <div class="voice-status" id="voiceStatus" aria-live="polite"></div>
           </div>
         </div>
       </section>
 
-      <!-- STEP 5 -->
-      <section class="step" data-panel="5" aria-labelledby="s5t">
-        <div class="step-head"><h2 id="s5t">영상으로 저장해요</h2><p>녹화하는 동안 실제 재생 시간만큼 걸려요.</p></div>
+      <!-- STEP 4 · 내보내기 -->
+      <section class="step" data-panel="4" aria-labelledby="s4t">
+        <div class="step-head"><h2 id="s4t">영상으로 저장해요</h2><p>녹화하는 동안 실제 재생 시간만큼 걸려요.</p></div>
         <div class="banner-red" id="noVoiceBanner" role="alert" hidden><svg><use href="#i-volume"/></svg><div><b>이 영상에는 목소리가 없습니다(음악만)</b><span id="noVoiceWhy"></span></div></div>
         <div class="export-grid">
           <div class="export-prev">
@@ -456,7 +377,7 @@
 
   <nav class="ed-bottom" aria-label="단계 이동">
     <button class="btn btn-soft" type="button" id="prevStep"><svg><use href="#i-left"/></svg>이전</button>
-    <span class="step-label" id="stepLabel">1 / 5 소스</span>
+    <span class="step-label" id="stepLabel">1 / 4 소스</span>
     <button class="btn btn-grad" type="button" id="nextStep">다음<svg><use href="#i-right"/></svg></button>
   </nav>
 </div>
@@ -465,14 +386,12 @@
 <dialog id="settings" class="modal" aria-labelledby="setTitle">
   <form method="dialog" class="modal-in">
     <div class="row between"><h2 id="setTitle">설정 · Gemini API 키</h2><button class="icon-btn" value="close" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div>
-    <p class="muted">키가 있으면 AI 대본·AI 목소리·AI 얼굴 변형을 쓸 수 있어요. 없어도 앱의 나머지는 모두 동작해요.</p>
+    <p class="muted">키가 있으면 AI 대본과 AI 목소리를 쓸 수 있어요. 없어도 앱의 나머지는 모두 동작해요.</p>
     <label class="lbl" for="apiKey">API 키</label>
-    <input class="inp" id="apiKey" type="password" autocomplete="off" placeholder="AIza…" />
+    <input class="inp" id="apiKey" type="password" autocomplete="off" placeholder="AIza… 또는 AQ.…" />
     <div class="notice warn small">키는 이 브라우저의 localStorage에만 저장되고 구글 외 어디에도 전송되지 않아요. 공용 PC에서는 사용 후 꼭 삭제하세요. 비용: 목소리 30초 약 10원.</div>
     <label class="lbl" for="voiceStyle">말하기 스타일</label>
     <input class="inp" id="voiceStyle" placeholder="밝고 편안하게" />
-    <label class="lbl" for="voiceSpeed">말하기 속도 <span id="voiceSpeedV">1.0×</span></label>
-    <input type="range" id="voiceSpeed" min="0.8" max="1.3" step="0.05" />
     <div class="row between mt16">
       <button class="btn btn-soft" type="button" id="apiKeyDel"><svg><use href="#i-trash"/></svg>키 삭제</button>
       <button class="btn btn-grad" type="button" id="apiKeySave">저장</button>
@@ -482,6 +401,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=20261217b"></script>
 </body>
 </html>

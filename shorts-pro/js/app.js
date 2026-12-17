@@ -1,6 +1,7 @@
-// 쇼츠픽 Pro — 앱 컨트롤러 (상태·저장·5단계 UI·편집기·내보내기)
+// 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
 import * as E from './engine.js';
 import * as M from './media.js';
+import * as L from './link.js';
 import { initAds, refreshAds } from './ads.js';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
@@ -44,8 +45,9 @@ function loadRoot() {
 function trySet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
 function saveRoot() { if (!trySet(KEY, JSON.stringify(root))) toast('브라우저 저장 공간이 가득 찼어요. 오래된 프로젝트를 삭제해 주세요.', 'err'); }
 
+const SET1 = E.DESIGN_SETS[0];
 const DEFAULT_DESIGN = {
-  imageSource: 'mine', voice: 'Kore', layout: 'full', preset: 'shadow', font: 'Pretendard',
+  set: SET1.id, imageSource: 'auto', voice: 'Kore', layout: SET1.layout, preset: SET1.preset, font: SET1.font,
   title1: '', title2: '', titleColor1: null, titleColor2: null, titleAuto: true,
   intro: true, watermark: false, subSize: 62, subPos: 'bottom', subBg: false, subOffsetY: 0, appendExtra: true,
 };
@@ -53,20 +55,20 @@ function newProject(name) {
   const now = Date.now();
   return {
     id: uid('p'), name: name || `새 쇼츠 · ${fmtDate(new Date())}`, createdAt: now, updatedAt: now, step: 1,
-    source: { tab: 'link', linkUrl: '', linkText: '', script: '', shop: { url: '', name: '', price: '', f1: '', f2: '', f3: '' } },
+    source: { linkUrl: '', linkText: '', script: '', fetchedUrl: '' },
     photos: [], faces: {}, ai: {},
-    plan: { length: 30, type: 'info', tone: 'auto' },
-    scenes: [],
+    plan: { length: 30, type: 'auto', tone: 'auto' },
+    scenes: [], scriptSig: '',
     design: { ...DEFAULT_DESIGN },
     face: { mode: 'none' },
-    bgm: { id: 'ukulele', db: -18, fade: true },
+    bgm: { id: 'brightPiano', db: -18, fade: true },
     voice: { db: 0 },
   };
 }
 function normalizeProject(p) {
   const d = newProject();
   const out = { ...d, ...p };
-  out.source = { ...d.source, ...(p.source || {}), shop: { ...d.source.shop, ...((p.source || {}).shop || {}) } };
+  out.source = { ...d.source, ...(p.source || {}) };
   out.plan = { ...d.plan, ...(p.plan || {}) };
   out.design = { ...d.design, ...(p.design || {}) };
   out.face = { ...d.face, ...(p.face || {}) };
@@ -75,18 +77,20 @@ function normalizeProject(p) {
   out.faces = p.faces || {};
   out.ai = p.ai || {};
   out.photos = (p.photos || []).filter((ph) => ph && ph.id && (ph.origin === 'sample' || ph.src));
-  out.scenes = (p.scenes || []).map((s) => ({ id: s.id || uid('s'), text: String(s.text || ''), cues: Array.isArray(s.cues) ? s.cues : null, photoId: s.photoId || null, transition: s.transition || 'cut', dur: +s.dur || 0 }));
-  if (out.bgm.id === 'custom') out.bgm.id = 'none';
+  out.scenes = (p.scenes || []).map((s) => ({ id: s.id || uid('s'), text: String(s.text || ''), cues: Array.isArray(s.cues) ? s.cues : null, photoId: s.photoId || null, transition: 'cut', dur: 0 }));
+  if (![30, 60].includes(+out.plan.length)) out.plan.length = 30;
+  if (out.bgm.id === 'custom') out.bgm.id = 'brightPiano';
+  if (!E.DESIGN_SETS.some((x) => x.id === out.design.set)) out.design.set = SET1.id;
   return out;
 }
 
 /* ───────────────────────── 상태 ───────────────────────── */
-let P = null; // 현재 프로젝트
+let P = null;
 const engine = new M.AudioEngine();
 const S = {
   step: 1, time: 0, playing: false, session: null, sel: 0, tl: null, pool: null,
   voice: { sig: '', buffers: null }, customBgm: null, dirty: true, exporting: false, cancelExport: false,
-  result: null, pps: 30, tlSig: '', voiceOnly: null, preview: null, dragIdx: -1, pastedImgs: [], quotaWarned: false,
+  result: null, pps: 30, tlSig: '', preview: null, dragIdx: -1, quotaWarned: false, busy: false,
 };
 let fontsReady = Promise.resolve();
 
@@ -98,11 +102,14 @@ const sampleCanvas = (i) => (sampleCanvases[i] ||= E.makeSampleImage(i));
 function sampleThumb(i) {
   if (!sampleThumbs[i]) {
     const c = document.createElement('canvas'); c.width = 150; c.height = 200;
-    c.getContext('2d').drawImage(sampleCanvas(i), 0, 0, 150, 200);
+    const img = sampleCanvas(i);
+    c.getContext('2d').drawImage(img, 0, 0, 150, 200);
     sampleThumbs[i] = c.toDataURL('image/jpeg', 0.75);
   }
   return sampleThumbs[i];
 }
+E.onSampleLoad((i) => { sampleThumbs[i] = ''; if (stepIs(1)) renderPhotos(); scheduleThumbs(); S.dirty = true; });
+
 const imgCache = new Map();
 function cachedImg(key, src) {
   let c = imgCache.get(key);
@@ -119,20 +126,14 @@ function cachedImg(key, src) {
 const photoImg = (ph) => (ph.origin === 'sample' ? sampleCanvas(ph.sample) : cachedImg(ph.id, ph.src));
 const thumbSrc = (ph) => (!ph ? '' : ph.origin === 'sample' ? sampleThumb(ph.sample) : ph.src);
 function findPhoto(Pr, id) { return Pr.photos.find((p) => p.id === id) || SAMPLE_PHOTOS.find((p) => p.id === id) || null; }
-function makeAssets(getP) {
-  return {
-    faceMode: 'none',
-    get(id) {
-      const Pr = getP();
-      const ph = findPhoto(Pr, id);
-      if (!ph) return null;
-      const aiSrc = this.faceMode === 'ai' && Pr.ai && Pr.ai[id];
-      const ai = aiSrc ? cachedImg('ai:' + id, aiSrc) : null;
-      return { img: ai && ai.naturalWidth ? ai : photoImg(ph), faces: (Pr.faces && Pr.faces[id]) || [], ai: !!(ai && ai.naturalWidth) };
-    },
-  };
-}
-const A = makeAssets(() => P);
+const A = {
+  faceMode: 'none',
+  get(id) {
+    const ph = findPhoto(P, id);
+    if (!ph) return null;
+    return { img: photoImg(ph), faces: (P.faces && P.faces[id]) || [], ai: false };
+  },
+};
 function getPool(Pr) {
   const src = Pr.design.imageSource;
   const mine = Pr.photos.filter((p) => p.origin !== 'source');
@@ -141,15 +142,20 @@ function getPool(Pr) {
   let fallback = false;
   if (!list.length) { list = SAMPLE_PHOTOS; fallback = src !== 'sample'; }
   list = list.slice();
-  list.all = [...Pr.photos, ...SAMPLE_PHOTOS];
+  list.all = Pr.photos.length ? Pr.photos.slice() : SAMPLE_PHOTOS.slice();
   list.fallback = fallback;
   return list;
+}
+function resolveImageSource(Pr) {
+  const own = Pr.photos.filter((p) => p.origin !== 'source').length;
+  const orig = Pr.photos.filter((p) => p.origin === 'source').length;
+  Pr.design.imageSource = own ? 'mine' : orig ? 'original' : 'sample';
 }
 function loadImage(src, cors) {
   return new Promise((res, rej) => {
     const im = new Image();
     if (cors) im.crossOrigin = 'anonymous';
-    const to = setTimeout(() => rej(new Error('timeout')), 10000);
+    const to = setTimeout(() => rej(new Error('timeout')), 15000);
     im.onload = () => { clearTimeout(to); res(im); };
     im.onerror = () => { clearTimeout(to); rej(new Error('load')); };
     im.src = src;
@@ -228,7 +234,7 @@ function saveNow() {
   setSaveState(ok ? '저장됨' : '저장 실패');
 }
 
-/* ───────────────────────── 화면 전환 ───────────────────────── */
+/* ───────────────────────── 화면 / 단계 ───────────────────────── */
 function showView(v) {
   const ed = v === 'editor';
   $('#landing').hidden = ed;
@@ -238,11 +244,14 @@ function showView(v) {
   root.lastView = v;
   saveRoot();
   window.scrollTo(0, 0);
-  if (ed) setTimeout(refreshAds, 400); else { renderProjects(); }
+  if (ed) setTimeout(refreshAds, 400); else renderProjects();
 }
 async function openProject(id, silent) {
   const body = safeParse(localStorage.getItem(PKEY(id)));
-  if (!body) { if (!silent) toast('프로젝트를 찾을 수 없어요.', 'err'); root.projects = root.projects.filter((p) => p.id !== id); saveRoot(); renderProjects(); return; }
+  if (!body) {
+    if (!silent) toast('프로젝트를 찾을 수 없어요.', 'err');
+    root.projects = root.projects.filter((p) => p.id !== id); saveRoot(); renderProjects(); return;
+  }
   await fontsReady;
   loadProject(normalizeProject(body));
 }
@@ -261,16 +270,12 @@ function loadProject(p) {
 function allText() { return [P.design.title1, P.design.title2, ...P.scenes.map((s) => s.text)].join(' '); }
 function goHome() { pause(); stopPreview(); if (P) saveNow(); showView('landing'); }
 
-/* ───────────────────────── 스텝 ───────────────────────── */
-const STEP_NAMES = ['', '소스', '기획', '디자인', '편집', '내보내기'];
+const STEP_NAMES = ['', '소스', '디자인', '편집', '내보내기'];
+const stepIs = (n) => S.step === n && !$('#editor').hidden;
 function goStep(n, initial) {
-  n = clamp(n, 1, 5);
-  if (S.exporting && n !== 5) { toast('녹화가 끝날 때까지 기다려 주세요.'); return; }
-  if (n !== 4) pause();
-  if (n >= 3 && !P.scenes.length && sourceText().trim()) {
-    buildLocal();
-    toast('소스로 대본을 자동으로 만들었어요. 2단계에서 다듬을 수 있어요.', 'ok');
-  }
+  n = clamp(n, 1, 4);
+  if (S.exporting && n !== 4) { toast('녹화가 끝날 때까지 기다려 주세요.'); return; }
+  if (n !== 3) pause();
   S.step = n; P.step = n;
   $$('.step').forEach((s) => s.classList.toggle('on', +s.dataset.panel === n));
   $$('#stepper button').forEach((b) => {
@@ -279,139 +284,130 @@ function goStep(n, initial) {
     if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
   $('#prevStep').disabled = n === 1;
-  $('#nextStep').innerHTML = n === 5 ? `${icon('down')}영상 만들기` : `다음${icon('right')}`;
-  $('#stepLabel').textContent = `${n} / 5 ${STEP_NAMES[n]}`;
+  $('#nextStep').innerHTML = n === 4 ? `${icon('down')}영상 만들기` : `다음${icon('right')}`;
+  $('#stepLabel').textContent = `${n} / 4 ${STEP_NAMES[n]}`;
   if (n === 1) renderStep1();
-  if (n === 2) renderStep2();
-  if (n === 3) renderStep3();
-  if (n === 4) renderStep4();
-  if (n === 5) renderStep5();
+  if (n === 2) renderDesign();
+  if (n === 3) { renderEdit(); if (S.time === 0) S.time = P.design.intro ? E.INTRO_SEC + 0.08 : 0; }
+  if (n === 4) renderExport();
   S.dirty = true;
   if (!initial) { window.scrollTo({ top: 0, behavior: 'smooth' }); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); }
 }
 function refreshLive() {
   if (!P || $('#editor').hidden) return;
-  if (S.step === 2) updateSceneMeta();
-  if (S.step === 3) { scheduleThumbs(); updateDesignNotes(); }
-  if (S.step === 4) { renderTimeline(); updateSceneLabel(); }
-  if (S.step === 5) renderStep5Info();
+  if (S.step === 2) { scheduleThumbs(); updateDesignNotes(); }
+  if (S.step === 3) { renderTimeline(); updateSceneLabel(); }
+  if (S.step === 4) renderExportInfo();
 }
 
-/* ───────────────────────── 1단계: 소스 ───────────────────────── */
-const SITES = [
-  [/(^|\.)blog\.naver\.com$/, '네이버 블로그'], [/(^|\.)cafe\.naver\.com$/, '네이버 카페'], [/(^|\.)post\.naver\.com$/, '네이버 포스트'],
-  [/(^|\.)instagram\.com$/, '인스타그램'], [/(^|\.)tistory\.com$/, '티스토리'], [/(^|\.)brunch\.co\.kr$/, '브런치'], [/(^|\.)cafe\.daum\.net$/, '다음 카페'],
-];
-function detectSite(url) {
-  try { const h = new URL(url.trim()).hostname; for (const [re, name] of SITES) if (re.test(h)) return name; return 'web'; } catch (e) { return null; }
-}
-function shopText(s) {
-  if (!s) return '';
-  const end = (x) => { x = (x || '').trim(); return x && !/[.!?]$/.test(x) ? x + '.' : x; };
-  const out = [];
-  if (s.name.trim()) out.push(`${s.name.trim()}, 직접 정리해 봤어요.`);
-  if (s.price.trim()) { const pr = s.price.trim(); out.push(`가격은 ${pr}${/[0-9]$/.test(pr) ? '원' : ''}이에요.`); }
-  [s.f1, s.f2, s.f3].forEach((f) => { if (f && f.trim()) out.push(end(f)); });
-  if (out.length) out.push('자세한 정보는 설명란에서 확인해 보세요.');
-  return out.join('\n');
-}
+/* ───────────────────────── 1단계 · 소스 ───────────────────────── */
 function sourceText() {
   const s = P.source;
-  const by = { link: s.linkText, script: s.script, shop: shopText(s.shop) };
-  if (by[s.tab] && by[s.tab].trim()) return by[s.tab];
-  return [s.script, s.linkText, by.shop].find((x) => x && x.trim()) || '';
+  return [s.linkText, s.script].filter((x) => x && x.trim()).join('\n\n').trim();
 }
-function setTab(tab) {
-  $$('#editor [data-tab]').forEach((b) => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
-  $$('[data-tabpanel]').forEach((p) => { p.hidden = p.dataset.tabpanel !== tab; });
-}
-function renderStep1() {
-  const s = P.source;
-  setTab(s.tab);
-  $('#linkUrl').value = s.linkUrl; $('#linkPaste').value = s.linkText; $('#scriptText').value = s.script;
-  $('#shopUrl').value = s.shop.url; $('#shopName').value = s.shop.name; $('#shopPrice').value = s.shop.price;
-  $('#shopF1').value = s.shop.f1; $('#shopF2').value = s.shop.f2; $('#shopF3').value = s.shop.f3;
-  updateLinkDetect(); updatePasteStats(); updateScriptCount(); renderPhotos();
-}
+function srcSig() { return `${P.plan.length}|${P.source.linkText}|${P.source.script}`; }
 function updateLinkDetect() {
   const v = $('#linkUrl').value.trim();
   const el = $('#linkDetect');
   if (!v) { el.textContent = ''; return; }
-  const site = detectSite(v);
-  el.textContent = site === null ? '올바른 URL 형식이 아니에요.' : site === 'web' ? '일반 웹페이지 링크예요.' : `${site} 링크를 감지했어요.`;
+  const site = L.detectSite(v);
+  el.textContent = site === null ? 'https:// 로 시작하는 주소를 넣어 주세요.' : `${site} 링크를 인식했어요.`;
 }
-function updatePasteStats() {
-  const t = $('#linkPaste').value;
-  const paras = t.split(/\n\s*\n|\n/).map((x) => x.trim()).filter(Boolean);
-  const chars = E.charLen(t);
-  $('#linkStats').innerHTML = t.trim() ? `<span>문단 <b>${paras.length}</b>개</span><span>글자 <b>${t.length.toLocaleString()}</b>자 (공백 제외 ${chars.toLocaleString()}자)</span><span>문장 <b>${E.splitSentences(t).length}</b>개</span>` : '';
-  const pv = $('#linkPreview');
-  pv.hidden = !paras.length;
-  pv.innerHTML = paras.slice(0, 40).map((p, i) => `<p data-n="${i + 1}">${esc(p.length > 160 ? p.slice(0, 160) + ' (이하 생략)' : p)}</p>`).join('') + (paras.length > 40 ? `<p data-n="+">외 ${paras.length - 40}문단</p>` : '');
+function linkNotice(html, cls = '') { const n = $('#linkNotice'); n.className = `notice ${cls}`; n.innerHTML = html || ''; n.hidden = !html; }
+function renderLinkResult() {
+  const box = $('#linkResult');
+  const t = P.source.linkText || '';
+  if (!t.trim()) { box.hidden = true; box.innerHTML = ''; return; }
+  const origCount = P.photos.filter((p) => p.origin === 'source').length;
+  const chars = t.replace(/\s/g, '').length;
+  box.hidden = false;
+  box.innerHTML = `<div class="lr-head">${icon('check')}<b>본문 ${chars.toLocaleString()}자</b><span>${origCount ? `· 사진 ${origCount}장` : ''}</span></div>
+    <p class="lr-body">${esc(t.slice(0, 180))}${t.length > 180 ? '…' : ''}</p>
+    <div class="row wrap-row">
+      <button class="btn btn-soft btn-sm" type="button" id="linkPreviewToggle">본문 전체 보기</button>
+      <button class="btn btn-soft btn-sm" type="button" id="linkClear">가져온 글 지우기</button>
+    </div>
+    <pre class="lr-full" id="linkFull" hidden>${esc(t)}</pre>`;
 }
-function updateScriptCount() { const t = $('#scriptText').value; $('#scriptCount').textContent = `${t.length.toLocaleString()}자 (공백 제외 ${E.charLen(t).toLocaleString()}자)`; }
-function linkNotice(html, cls = '') { const n = $('#linkNotice'); n.className = `notice ${cls}`; n.innerHTML = html; n.hidden = !html; }
-async function fetchLink() {
-  const url = $('#linkUrl').value.trim();
-  const site = detectSite(url);
-  if (!url || site === null) { toast('https:// 로 시작하는 링크를 넣어 주세요.', 'err'); return; }
-  const openBtn = `<div class="row wrap-row mt8"><a class="btn btn-soft btn-sm" href="${esc(url)}" target="_blank" rel="noopener">원문 열기</a></div>`;
-  if (site !== 'web') {
-    linkNotice(`<b>${site}</b> 글은 브라우저 보안 정책(CORS) 때문에 다른 웹사이트에서 본문을 읽을 수 없어요. 서버 없이 동작하는 앱이라 우회하지 않아요.<br/>원문을 열어 본문을 <b>전체 복사</b>한 뒤 아래 <b>본문 붙여넣기</b> 칸에 넣어 주세요.${openBtn}`);
-    $('#linkPaste').focus();
-    return;
-  }
-  const btn = $('#linkFetch'); btn.disabled = true; btn.textContent = '가져오는 중…';
+function renderStep1() {
+  const s = P.source;
+  $('#linkUrl').value = s.linkUrl;
+  $('#srcText').value = s.script;
+  updateLinkDetect(); updateSrcCount(); renderPhotos(); renderLinkResult(); renderLen();
+}
+function renderLen() {
+  $$('#lenWrap .len-btn').forEach((b) => b.setAttribute('aria-checked', String(+b.dataset.len === +P.plan.length)));
+}
+function updateSrcCount() {
+  const t = $('#srcText').value;
+  $('#srcCount').textContent = `${t.length.toLocaleString()}자 (공백 제외 ${E.charLen(t).toLocaleString()}자)`;
+}
+function showMakeState(msg, cls = 'soft') {
+  const el = $('#makeState');
+  if (!msg) { el.hidden = true; el.textContent = ''; return; }
+  el.className = `notice ${cls}`;
+  el.innerHTML = msg;
+  el.hidden = false;
+}
+
+/* 링크 자동 수집 */
+async function runFetch(quiet) {
+  const url = ($('#linkUrl').value || '').trim();
+  if (!url) return false;
+  const site = L.detectSite(url);
+  if (site === null) { linkNotice('https:// 로 시작하는 링크를 넣어 주세요.', 'err'); return false; }
+  const btn = $('#linkFetch');
+  btn.disabled = true;
+  const old = btn.textContent;
+  linkNotice('');
   try {
-    const res = await fetch(url, { mode: 'cors' });
-    if (!res.ok) throw new Error('http');
-    const html = await res.text();
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    doc.querySelectorAll('script,style,noscript,nav,header,footer,aside,form').forEach((n) => n.remove());
-    const rootEl = doc.querySelector('article, main, [role=main], .se-main-container, #content') || doc.body;
-    const lines = [...rootEl.querySelectorAll('h1,h2,h3,p,li')].map((n) => n.textContent.replace(/\s+/g, ' ').trim()).filter((x) => x.length > 1);
-    const text = lines.join('\n');
-    if (E.charLen(text) < 40) throw new Error('short');
-    $('#linkPaste').value = text; P.source.linkText = text; P.source.tab = 'link';
-    updatePasteStats(); changed();
-    linkNotice('본문을 가져왔어요. 아래에서 확인하고 필요 없는 부분은 지워 주세요.', 'soft');
+    const r = await L.fetchArticle(url, (label) => {
+      btn.textContent = '가져오는 중…';
+      showMakeState(`${icon('spark')} ${label}…`);
+    });
+    P.source.linkUrl = url;
+    P.source.linkText = r.text;
+    P.source.fetchedUrl = url;
+    // 사진: 본문 이미지 최대 10장을 프록시로 받아 넣는다
+    let ok = 0;
+    const errs = [];
+    const imgs = (r.images || []).filter((u) => !/\.gif(\?|$)/i.test(u)).slice(0, 10);
+    if (imgs.length) {
+      showMakeState(`${icon('image')} 사진 ${imgs.length}장 가져오는 중… 0/${imgs.length}`);
+      for (let i = 0; i < imgs.length; i++) {
+        if (P.photos.length >= MAX_PHOTOS) break;
+        showMakeState(`${icon('image')} 사진 가져오는 중… ${i + 1}/${imgs.length}`);
+        const im = await L.loadProxied(imgs[i]);
+        if (!im) { errs.push(['load', imgs[i].slice(0, 80)]); continue; }
+        try {
+          P.photos.push({ id: uid('ph'), origin: 'source', src: imageToDataURL(im, 1280) });
+          ok++;
+        } catch (e) { errs.push(['conv', String(e).slice(0, 80)]); }
+      }
+    }
+    resolveImageSource(P);
+    window.__lastFetch = { url, via: r.via, site: r.site, text: r.text.length, found: imgs.length, saved: ok, errs };
+    renderPhotos(); renderLinkResult();
+    showMakeState('');
+    if (!quiet) toast(ok ? `본문과 사진 ${ok}장을 가져왔어요.` : '본문을 가져왔어요.', 'ok');
+    changed();
+    return true;
   } catch (e) {
-    linkNotice(`이 사이트는 브라우저에서 직접 읽는 것을 허용하지 않거나(CORS) 본문을 찾지 못했어요. 원문 본문을 복사해 아래 <b>본문 붙여넣기</b>에 넣어 주세요.${openBtn}`);
-    $('#linkPaste').focus();
-  } finally { btn.disabled = false; btn.textContent = '가져오기'; }
-}
-function onPasteHtml(e) {
-  const html = e.clipboardData && e.clipboardData.getData('text/html');
-  if (!html || !/<img/i.test(html)) return;
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  const srcs = [...new Set([...doc.images].map((im) => im.getAttribute('src') || '').filter((s) => /^(https?:|data:image)/.test(s)))].slice(0, 30);
-  if (!srcs.length) return;
-  S.pastedImgs = srcs;
-  linkNotice(`붙여넣은 글에서 원문 이미지 <b>${srcs.length}장</b>을 발견했어요. 대부분의 블로그는 이미지 외부 사용을 막아 일부만 가져올 수 있어요.<div class="row wrap-row mt8"><button type="button" class="btn btn-soft btn-sm" id="importSrcImgs">원문 이미지 가져오기 시도</button></div>`, 'soft');
-}
-async function importSourceImages() {
-  const btn = $('#importSrcImgs'); if (btn) { btn.disabled = true; btn.textContent = '가져오는 중…'; }
-  let ok = 0, fail = 0;
-  for (const src of S.pastedImgs) {
-    if (P.photos.length >= MAX_PHOTOS) break;
-    try {
-      const im = await loadImage(src, !src.startsWith('data:'));
-      if ((im.naturalWidth || 0) < 200) { fail++; continue; }
-      P.photos.push({ id: uid('ph'), origin: 'source', src: imageToDataURL(im) });
-      ok++;
-    } catch (e) { fail++; }
+    linkNotice(`자동으로 읽지 못했어요 (${esc(e.message || '')}). 아래 <b>메모·대본</b> 칸에 본문을 복사해 넣으면 똑같이 만들 수 있어요.<div class="row wrap-row mt8"><a class="btn btn-soft btn-sm" href="${esc(url)}" target="_blank" rel="noopener">원문 열기</a></div>`, 'err');
+    showMakeState('');
+    return false;
+  } finally {
+    btn.disabled = false; btn.textContent = old;
   }
-  if (ok) { P.design.imageSource = 'original'; changed(); renderPhotos(); }
-  linkNotice(ok ? `원문 이미지 ${ok}장을 가져왔어요${fail ? ` (${fail}장은 사이트가 막아서 제외)` : ''}. 3단계 이미지 소스가 "원문"으로 설정됐어요.` : `사이트가 이미지 외부 사용을 막아서 가져오지 못했어요(${fail}장). 사진 탭에서 직접 올리거나 샘플 이미지를 써 주세요.`, ok ? 'soft' : '');
 }
+
 function renderPhotos() {
   const g = $('#photoGrid');
   const n = P.photos.length;
   $('#photoCount').textContent = `${n} / ${MAX_PHOTOS}장`;
-  $('#photoCountTab').textContent = n ? String(n) : '';
   g.innerHTML = P.photos.map((ph, i) => `<li draggable="true" data-i="${i}">
-    <img src="${esc(thumbSrc(ph))}" alt="사진 ${i + 1}${ph.origin === 'source' ? ' (원문)' : ph.origin === 'sample' ? ' (샘플)' : ''}" loading="lazy" />
-    <span class="no">${i + 1}${ph.origin === 'source' ? ' 원문' : ''}</span>
+    <img src="${esc(thumbSrc(ph))}" alt="사진 ${i + 1}${ph.origin === 'source' ? ' (링크)' : ph.origin === 'sample' ? ' (샘플)' : ''}" loading="lazy" />
+    <span class="no">${i + 1}${ph.origin === 'source' ? ' 링크' : ''}</span>
     <div class="acts">
       <button type="button" data-act="left" aria-label="사진 ${i + 1} 앞으로">${icon('left')}</button>
       <button type="button" data-act="del" aria-label="사진 ${i + 1} 삭제">${icon('x')}</button>
@@ -436,7 +432,7 @@ async function importFiles(files) {
     catch (e) { toast(`읽을 수 없는 이미지예요: ${f.name}`, 'err'); }
   }
   if (added.length) {
-    if (P.design.imageSource === 'sample') P.design.imageSource = 'mine';
+    resolveImageSource(P);
     renderPhotos(); changed();
     toast(`사진 ${added.length}장을 추가했어요.`, 'ok');
     if ('FaceDetector' in window && P.face.mode !== 'none') added.forEach((ph) => autoDetect(ph, true));
@@ -447,218 +443,239 @@ function addSamplePhotos() {
   const room = MAX_PHOTOS - P.photos.length;
   if (room <= 0) { toast(`사진은 최대 ${MAX_PHOTOS}장까지예요.`, 'err'); return; }
   const k = Math.min(room, E.SAMPLE_COUNT);
-  for (let i = 0; i < k; i++) P.photos.push({ id: uid('ph'), origin: 'sample', sample: i });
+  for (let i = 0; i < k; i++) P.photos.push({ id: uid('ph'), origin: 'mine', src: sampleCanvas(i).toDataURL('image/jpeg', 0.82) });
+  resolveImageSource(P);
   renderPhotos(); changed();
-  toast(`샘플 이미지 ${k}장을 넣었어요.`, 'ok');
+  toast(`샘플 사진 ${k}장을 넣었어요.`, 'ok');
 }
 
-/* ───────────────────────── 2단계: 기획 ───────────────────────── */
-const LENGTHS = [{ v: 30, name: '30초', d: '짧고 굵게' }, { v: 60, name: '60초', d: '표준 쇼츠' }, { v: 180, name: '3분', d: '정보 꽉 채움' }];
-const TYPES = [{ v: 'info', name: '핵심정보형', d: '숫자·팁 위주로 정리' }, { v: 'story', name: '썰형', d: '이야기 흐름 그대로' }, { v: 'clip', name: '클립형', d: '짧고 강한 문장만' }];
-const TONES = [{ v: 'auto', name: 'AI추천' }, { v: 'haeyo', name: '~해요체' }, { v: 'seumnida', name: '~습니다체' }, { v: 'banmal', name: '반말' }, { v: 'community', name: '커뮤니티체' }];
+/* 대본 생성 */
 const estScenes = (len) => Math.max(4, Math.round((len - 3) / 3.6));
-function radioCards(el, items, cur, kind) {
-  el.innerHTML = items.map((it) => `<button type="button" class="opt" role="radio" aria-checked="${it.v === cur}" data-${kind}="${it.v}"><b>${it.name}</b><span>${it.d}</span></button>`).join('');
-}
-function renderStep2() {
-  radioCards($('#lenCards'), LENGTHS.map((l) => ({ ...l, d: `${l.d} · 약 ${estScenes(l.v)}장면` })), P.plan.length, 'len');
-  radioCards($('#typeCards'), TYPES, P.plan.type, 'type');
-  $('#toneChips').innerHTML = TONES.map((t) => `<button type="button" class="chip" role="radio" aria-checked="${t.v === P.plan.tone}" data-tone="${t.v}">${t.name}</button>`).join('');
-  $('#genMode').textContent = root.apiKey ? 'Gemini 3.8 Flash로 생성 (내 키)' : 'API 키 없음 → 내장 규칙으로 즉시 생성';
-  renderSceneList();
-}
-function buildLocal() {
-  const src = sourceText();
-  const scenes = E.buildScript(src, P.plan);
-  setScenes(scenes, null, src);
-  return scenes.length;
-}
 function setScenes(texts, titles, src) {
   P.scenes = texts.map((text) => ({ id: uid('s'), text, cues: null, photoId: null, transition: 'cut', dur: 0 }));
   if (P.design.titleAuto || !P.design.title1.trim()) {
     const t = titles && titles[0] ? titles.map((x) => E.normalizeText(x || '').replace(/\n/g, ' ').slice(0, 22)) : E.suggestTitle(src, P.plan);
     P.design.title1 = t[0] || ''; P.design.title2 = t[1] || ''; P.design.titleAuto = true;
   }
+  P.scriptSig = srcSig();
   S.sel = 0; S.time = 0;
   changed();
 }
 async function generate() {
   const src = sourceText();
-  if (!src.trim()) { toast('먼저 1단계에서 링크 본문·대본·상품 정보 중 하나를 넣어 주세요.', 'err'); goStep(1); return; }
-  const btn = $('#genScript'); btn.disabled = true; btn.innerHTML = `${icon('spark')}만드는 중…`;
-  const note = $('#genNotice'); note.hidden = true;
-  let texts = null, titles = null, msg = '';
-  try {
-    if (root.apiKey) {
-      try {
-        const r = await M.geminiScript(root.apiKey, src, P.plan, estScenes(P.plan.length));
-        texts = E.tidyScenes(r.scenes); titles = [r.title1, r.title2];
-        msg = `Gemini(${r.model})로 만들었어요. 문장을 눌러 바로 고칠 수 있어요.`;
-      } catch (e) { msg = `${e.message} 내장 규칙으로 대신 만들었어요.`; note.className = 'notice'; }
+  if (!src.trim()) {
+    if (!P.photos.length) return 0;
+    const n = Math.min(P.photos.length, 12);
+    setScenes(Array.from({ length: n }, () => ''), null, '');
+    showMakeState(`${icon('image')} 사진 ${n}장으로 장면을 만들었어요. 자막은 편집에서 넣을 수 있어요.`);
+    return n;
+  }
+  if (root.apiKey) {
+    showMakeState(`${icon('spark')} AI가 대본을 쓰고 있어요…`);
+    try {
+      const r = await M.geminiScript(root.apiKey, src, P.plan, estScenes(P.plan.length));
+      setScenes(E.tidyScenes(r.scenes), [r.title1, r.title2], src);
+      const label = /2\.5/.test(r.model) ? M.TEXT_MODEL_LABEL : r.model;
+      showMakeState(`${icon('spark')} AI(${esc(label)})가 대본 ${P.scenes.length}장면과 제목을 만들었어요.`);
+      return P.scenes.length;
+    } catch (e) {
+      showMakeState(`${esc(e.message)} 내장 규칙으로 대신 만들었어요.`);
     }
-    if (!texts || !texts.length) { texts = E.buildScript(src, P.plan); if (!msg) msg = '내장 규칙(문장 점수 + 원문 순서 유지)으로 만들었어요. 문장을 눌러 바로 고칠 수 있어요.'; }
-    if (!texts.length) { toast('문장을 찾지 못했어요. 마침표로 끝나는 문장을 넣어 주세요.', 'err'); return; }
-    setScenes(texts, titles, src);
-    if (!/실패|오류|없어요|못했|한도|권한/.test(msg)) note.className = 'notice soft';
-    note.innerHTML = esc(msg); note.hidden = false;
-    renderSceneList();
-  } finally { btn.disabled = false; btn.innerHTML = `${icon('spark')}대본 만들기`; }
-}
-function renderSceneList() {
-  const list = $('#sceneList');
-  const T = tl();
-  $('#sceneHead').textContent = P.scenes.length ? `장면 ${P.scenes.length}개 · 약 ${Math.round(T.total)}초` : '장면';
-  if (!P.scenes.length) { list.innerHTML = `<li class="empty">아직 대본이 없어요. 위에서 <b>대본 만들기</b>를 눌러 주세요.</li>`; return; }
-  list.innerHTML = P.scenes.map((s, i) => {
-    const ts = T.scenes.find((x) => x.i === i);
-    const ph = ts && findPhoto(P, ts.photoId);
-    return `<li class="scene" data-i="${i}">
-      ${ph ? `<img src="${esc(thumbSrc(ph))}" alt="" />` : '<span class="ph"></span>'}
-      <div><div class="no">장면 ${i + 1} · <span data-dur>${ts ? ts.dur.toFixed(1) : '0'}초</span></div>
-      <textarea rows="2" aria-label="장면 ${i + 1} 문장" data-scene-text="${i}">${esc(s.text)}</textarea>
-      <div class="cues-prev" data-cues>${(ts ? ts.cues : []).map((c) => `<span>${esc(c.text)}</span>`).join('')}</div></div>
-      <div class="tools">
-        <button type="button" data-sact="up" aria-label="장면 ${i + 1} 위로">${icon('up')}</button>
-        <button type="button" data-sact="down" aria-label="장면 ${i + 1} 아래로">${icon('dn')}</button>
-        <button type="button" data-sact="del" aria-label="장면 ${i + 1} 삭제">${icon('trash')}</button>
-      </div></li>`;
-  }).join('');
-  $$('textarea[data-scene-text]', list).forEach(autoGrow);
-}
-function autoGrow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
-function updateSceneMeta() {
-  const T = tl();
-  $('#sceneHead').textContent = P.scenes.length ? `장면 ${P.scenes.length}개 · 약 ${Math.round(T.total)}초` : '장면';
-  $$('#sceneList .scene').forEach((li) => {
-    const i = +li.dataset.i, ts = T.scenes.find((x) => x.i === i);
-    if (!ts) return;
-    const d = $('[data-dur]', li); if (d) d.textContent = `${ts.dur.toFixed(1)}초`;
-    const c = $('[data-cues]', li); if (c) c.innerHTML = ts.cues.map((q) => `<span>${esc(q.text)}</span>`).join('');
-  });
+  }
+  const texts = E.buildScript(src, P.plan);
+  if (!texts.length) { showMakeState('문장을 찾지 못했어요. 메모에 마침표로 끝나는 문장을 넣어 주세요.', 'err'); return 0; }
+  setScenes(texts, null, src);
+  showMakeState(`${icon('spark')} 대본 ${texts.length}장면과 제목을 만들었어요.`);
+  return texts.length;
 }
 
-/* ───────────────────────── 3단계: 디자인 ───────────────────────── */
-function renderStep3() {
-  const mine = P.photos.filter((p) => p.origin !== 'source').length, orig = P.photos.filter((p) => p.origin === 'source').length;
-  $('#imgSrcChips').innerHTML = [['original', `원문 이미지 (${orig})`], ['mine', `내 사진 (${mine})`], ['sample', `샘플 (${E.SAMPLE_COUNT})`]]
-    .map(([v, n]) => `<button type="button" class="chip" role="radio" aria-checked="${P.design.imageSource === v}" data-imgsrc="${v}">${n}</button>`).join('');
-  const vs = [...M.VOICES.map((v) => ({ ...v })), { id: 'none', name: '자막만', gender: '음성 없음', tone: '음성 없이 자막+음악으로 제작' }];
-  $('#voiceGrid').innerHTML = vs.map((v) => `<div class="voice" role="radio" tabindex="0" aria-checked="${P.design.voice === v.id}" data-voice="${v.id}">
-      <b>${v.name}</b><span class="g">${v.gender}</span><span class="d">${v.tone}</span>
-      ${v.id !== 'none' ? `<button type="button" class="pv" data-pv="${v.id}" aria-label="${v.name} 미리듣기">${icon('play')}</button>` : ''}</div>`).join('')
-    + `<p class="muted small" style="grid-column:1/-1;margin:4px 0 0">${root.apiKey ? '내 Gemini 키로 실제 AI 목소리를 들려드려요.' : 'API 키가 없어 미리듣기는 브라우저 기본 음성으로 재생되고, <b>영상에는 목소리가 들어가지 않아요.</b> 오른쪽 위 열쇠 아이콘에서 키를 넣을 수 있어요.'}</p>`;
-  $('#layoutGrid').innerHTML = E.LAYOUTS.map((l) => `<button type="button" class="lay-opt" role="radio" aria-checked="${P.design.layout === l.id}" data-layout="${l.id}" title="${l.desc}"><canvas width="216" height="384" data-laythumb="${l.id}" aria-hidden="true"></canvas>${l.name}</button>`).join('');
-  $('#presetGrid').innerHTML = E.PRESETS.map((p) => `<button type="button" class="preset" role="radio" aria-checked="${P.design.preset === p.id}" data-preset="${p.id}"><canvas width="320" height="180" data-presetthumb="${p.id}" aria-hidden="true"></canvas>${p.name}</button>`).join('');
-  $('#fontGrid').innerHTML = E.FONTS.map((f) => `<button type="button" class="chip" role="radio" aria-checked="${P.design.font === f.id}" data-font="${f.id}" style="font-family:${f.family.replace(/"/g, "'")},sans-serif">${f.name}</button>`).join('');
-  $('#title1').value = P.design.title1; $('#title2').value = P.design.title2;
-  $('#introToggle').checked = P.design.intro; $('#wmToggle').checked = P.design.watermark;
+/* 1단계 → 2단계: 링크 자동 수집 + 대본 자동 생성 */
+async function prepareAndNext() {
+  if (S.busy) return;
+  S.busy = true;
+  showMakeState('');
+  try {
+    const url = P.source.linkUrl.trim();
+    if (url && !P.source.linkText.trim() && P.source.fetchedUrl !== url) await runFetch(true);
+    if (!sourceText().trim() && !P.photos.length) {
+      showMakeState('링크 · 메모 · 사진 중 하나는 넣어 주세요.', 'err');
+      toast('재료가 하나도 없어요.', 'err');
+      return;
+    }
+    if (P.scriptSig !== srcSig() || !P.scenes.length) {
+      const n = await generate();
+      if (n) toast(`대본 ${n}장면을 만들었어요.`, 'ok');
+    }
+    if (!P.scenes.length) return;
+    resolveImageSource(P);
+    showMakeState('');
+    goStep(2);
+  } finally { S.busy = false; }
+}
+
+/* ───────────────────────── 2단계 · 디자인 ───────────────────────── */
+function applySet(id) {
+  const s = E.setOf(id);
+  P.design.set = s.id; P.design.layout = s.layout; P.design.preset = s.preset; P.design.font = s.font;
+  $$('#setGrid [data-set]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.set === s.id)));
+  E.ensureFonts(allText(), [s.font]).then(() => { S.dirty = true; scheduleThumbs(); });
+  changed();
+}
+function renderDesign() {
+  $('#setGrid').innerHTML = E.DESIGN_SETS.map((s) => `<button type="button" class="set-card" role="radio" aria-checked="${P.design.set === s.id}" data-set="${s.id}">
+      <canvas width="200" height="356" data-setthumb="${s.id}" aria-hidden="true"></canvas>
+      <b>${s.name}</b><span>${s.desc}</span></button>`).join('');
+
+  const vs = [...M.VOICES, { id: 'none', name: '자막만', gender: '음성 없음', tone: '목소리 없이 자막+음악' }];
+  $('#voiceGrid').innerHTML = vs.map((v) => `<button type="button" class="voice" role="radio" aria-checked="${P.design.voice === v.id}" data-voice="${v.id}">
+      <span class="pv">${icon(v.id === 'none' ? 'type' : 'play')}</span>
+      <b>${v.name}</b><i class="g">${v.gender}</i><span class="d">${v.tone}</span></button>`).join('');
+  setSpeed(root.settings.voiceSpeed);
+  renderTitle();
+  renderBgm();
+  updateVoiceNote();
   updateDesignNotes();
   scheduleThumbs(true);
+}
+function setSpeed(v) {
+  $$('#speedSeg button').forEach((b) => b.setAttribute('aria-checked', String(+(b.dataset.speed) === +(v >= 1.1 ? 1.2 : 1))));
+}
+function updateVoiceNote() {
+  const el = $('#voiceNote');
+  if (P.design.voice === 'none') {
+    el.className = 'voice-status';
+    el.textContent = '자막만 모드예요. 배경음악은 그대로 들어갑니다.';
+    return;
+  }
+  el.className = 'voice-status';
+  if (!root.apiKey) {
+    el.innerHTML = '지금은 브라우저 기본 음성으로 미리듣기만 돼요. 실제 AI 목소리를 영상에 넣으려면 오른쪽 위 <b>열쇠</b>에서 Gemini 키를 넣어 주세요.';
+    return;
+  }
+  el.textContent = '카드를 누르면 그 목소리로 바로 미리듣기가 재생돼요.';
+}
+function renderTitle() {
+  const t1 = P.design.title1 || '', t2 = P.design.title2 || '';
+  $('#titleView').innerHTML = t1 || t2
+    ? `<p class="tv-1">${esc(t1)}</p><p class="tv-2">${esc((t2 || '').replace(/\*/g, ''))}</p>`
+    : '<p class="muted small">제목이 아직 없어요. “바꾸기”로 직접 넣거나 대본을 다시 만들면 AI가 채워요.</p>';
+  $('#title1').value = t1; $('#title2').value = t2;
+}
+function renderBgm() {
+  const on = P.bgm.id && P.bgm.id !== 'none';
+  $('#bgmSwitch').checked = !!on;
+  const cur = on ? P.bgm.id : (P.bgmLast || 'brightPiano');
+  $('#bgmList').innerHTML = M.BGM_RECOMMENDED.map((id) => {
+    const b = M.bgmOf(id) || { name: id, mood: '' };
+    return `<button type="button" class="bgm" role="radio" aria-checked="${on && P.bgm.id === id}" data-bgm="${id}">
+      <span class="pv">${icon('music')}</span><span class="tx"><b>${esc(b.name)}</b><small>${esc(b.mood)}</small></span></button>`;
+  }).join('');
+  $('#bgmList').classList.toggle('off', !on);
+  return cur;
 }
 function updateDesignNotes() {
   const pool = getPool(P);
   let n = $('#imgSrcNote');
-  if (!n) { n = document.createElement('p'); n.id = 'imgSrcNote'; n.className = 'muted small'; $('#imgSrcChips').after(n); }
-  n.textContent = pool.fallback ? '선택한 이미지가 없어 샘플 이미지로 대신 보여드려요.' : `${pool.length}장 사용 · 사진이 모자라면 순환하고, 남으면 뒤에 2초씩 붙여요.`;
-}
-let thumbTimer = 0, presetDone = '';
-function scheduleThumbs(now) { clearTimeout(thumbTimer); thumbTimer = setTimeout(renderThumbs, now ? 0 : 160); }
-function renderThumbs() {
-  if (!P || S.step !== 3) return;
-  const pool = getPool(P);
-  A.faceMode = P.face.mode;
-  $$('[data-laythumb]').forEach((c) => {
-    const Pc = { ...P, design: { ...P.design, layout: c.dataset.laythumb, intro: false } };
-    const T = E.buildTimeline(Pc, pool, null);
-    const ctx = c.getContext('2d'); ctx.setTransform(c.width / E.W, 0, 0, c.height / E.H, 0, 0);
-    const sc = T.scenes[0];
-    E.renderFrame(ctx, Pc, T, sc ? sc.start + Math.min(0.6, sc.dur / 2) : 0, A);
-  });
-  const sig = P.design.font + '|' + (P.design.titleColor2 || '');
-  if (presetDone !== sig || !$('[data-presetthumb]').dataset.done) {
-    presetDone = sig;
-    $$('[data-presetthumb]').forEach((c) => { renderPresetThumb(c, c.dataset.presetthumb); c.dataset.done = '1'; });
+  if (!n) {
+    n = document.createElement('p'); n.id = 'imgSrcNote'; n.className = 'muted small';
+    $('#setGrid').after(n);
   }
-}
-function renderPresetThumb(c, id) {
-  const Pp = { plan: P.plan, photos: [], faces: {}, ai: {}, design: { ...P.design, preset: id, layout: 'full', title1: '', title2: '', watermark: false, subPos: 'bottom', subOffsetY: 0, subSize: 62, subBg: false, intro: false } };
-  const T = { intro: 0, total: 3, scenes: [{ i: 0, start: 0, dur: 3, end: 3, transition: 'cut', photoId: 'sample-1', cues: [{ text: '핵심만 쏙쏙 골라봤어요', start: 0, end: 3 }] }] };
-  const s = c.width / E.W;
-  const ctx = c.getContext('2d');
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
-  ctx.setTransform(s, 0, 0, s, 0, c.height / 2 - 1500 * s);
-  E.renderFrame(ctx, Pp, T, 1, makeAssets(() => Pp));
+  const label = P.design.imageSource === 'original' ? '링크 사진' : P.design.imageSource === 'mine' ? '내 사진' : '샘플 사진';
+  n.textContent = pool.fallback
+    ? '쓸 수 있는 사진이 없어 샘플 사진으로 보여드려요.'
+    : `${label} ${pool.length}장 사용 · 사진이 모자라면 순환하고, 남으면 뒤에 2초씩 붙여요.`;
 }
 
-/* 미리듣기 */
+let thumbTimer = 0;
+function scheduleThumbs(now) { clearTimeout(thumbTimer); thumbTimer = setTimeout(renderThumbs, now ? 0 : 160); }
+function renderThumbs() {
+  if (!P || !stepIs(2)) return;
+  const pool = getPool(P);
+  A.faceMode = P.face.mode;
+  $$('[data-setthumb]').forEach((c) => {
+    const set = E.setOf(c.dataset.setthumb);
+    const Pc = { ...P, design: { ...P.design, layout: set.layout, preset: set.preset, font: set.font, intro: false } };
+    const T = E.buildTimeline(Pc, pool, null);
+    const ctx = c.getContext('2d'); ctx.setTransform(c.width / E.W, 0, 0, c.height / E.H, 0, 0);
+    const sc = T.scenes[0] || { start: 0, dur: 3 };
+    E.renderFrame(ctx, Pc, T, sc.start + Math.min(0.6, sc.dur / 2), A);
+  });
+}
+
+/* 목소리 미리듣기 — 카드 전체 터치로 즉시 재생 */
 const PREVIEW_TEXT = '안녕하세요, 쇼츠픽 프로 목소리 미리듣기예요. 오늘도 3분 만에 쇼츠 완성해 볼까요?';
 const pvCache = new Map();
-async function previewVoice(id, btn) {
+async function previewVoice(id) {
   const v = M.VOICES.find((x) => x.id === id);
   if (!v) return;
   stopPreview();
   if (root.apiKey) {
     try {
-      btn && (btn.disabled = true);
       await engine.resume();
       let buf = pvCache.get(id);
-      if (!buf) { buf = await M.geminiTTS(root.apiKey, PREVIEW_TEXT, { voice: id, style: root.settings.voiceStyle, speed: root.settings.voiceSpeed }); pvCache.set(id, buf); }
+      if (!buf) {
+        toast(`${v.name} 목소리를 준비하고 있어요…`);
+        buf = await M.geminiTTS(root.apiKey, PREVIEW_TEXT, { voice: id, style: root.settings.voiceStyle, speed: root.settings.voiceSpeed });
+        pvCache.set(id, buf);
+      }
       S.preview = engine.playBuffer(buf, 0);
       return;
     } catch (e) { toast(`${e.message} 브라우저 음성으로 대신 들려드려요.`, 'err'); }
-    finally { btn && (btn.disabled = false); }
   }
   if (!('speechSynthesis' in window)) { toast('이 브라우저는 음성 미리듣기를 지원하지 않아요.', 'err'); return; }
   const u = new SpeechSynthesisUtterance(PREVIEW_TEXT);
-  u.lang = 'ko-KR'; u.pitch = v.pitch; u.rate = v.rate;
+  u.lang = 'ko-KR'; u.pitch = v.pitch; u.rate = (v.rate || 1) * (root.settings.voiceSpeed || 1);
   const ko = speechSynthesis.getVoices().find((x) => /^ko/i.test(x.lang));
   if (ko) u.voice = ko;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
-  if (!root.apiKey) toast('브라우저 기본 음성 미리듣기예요. 키가 없으면 영상에는 목소리가 들어가지 않아요.');
 }
 function stopPreview() {
   if (S.preview) { try { S.preview.stop(); } catch (e) { /* noop */ } S.preview = null; }
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
+async function previewBgm(id) {
+  stopPreview(); pause();
+  try {
+    await engine.resume();
+    const buf = await M.getBgmBuffer(id);
+    if (!buf) return;
+    const src = engine.playBuffer(buf, P.bgm.db);
+    S.preview = src;
+    setTimeout(() => { if (S.preview === src) stopPreview(); }, 7000);
+  } catch (e) { toast('음악을 재생하지 못했어요.', 'err'); }
+}
 
-/* ───────────────────────── 4단계: 편집기 ───────────────────────── */
-function renderStep4() {
-  const d = P.design;
-  $('#title1e').value = d.title1; $('#title2e').value = d.title2;
-  syncTitleColors();
-  $('#presetSel').innerHTML = E.PRESETS.map((p) => `<option value="${p.id}">${p.name}${p.tag ? ` (${p.tag})` : ''}</option>`).join('');
-  $('#presetSel').value = d.preset;
-  $('#fontSel').innerHTML = E.FONTS.map((f) => `<option value="${f.id}">${f.name}</option>`).join('');
-  $('#fontSel').value = d.font;
-  $('#subSize').value = d.subSize; $('#subSizeV').textContent = `${d.subSize}px`;
-  setSeg('#subPos', d.subPos);
-  $('#subBg').checked = d.subBg;
-  $('#layoutChips').innerHTML = E.LAYOUTS.map((l) => `<button type="button" class="chip" role="radio" aria-checked="${d.layout === l.id}" data-layout="${l.id}">${l.name}</button>`).join('');
-  setSeg('#faceMode', P.face.mode);
-  renderBgmList();
-  $('#bgmDb').value = P.bgm.db; $('#bgmDbV').textContent = `${P.bgm.db} dB`; $('#bgmFade').checked = P.bgm.fade;
-  $('#bgmCustomName').textContent = S.customBgm ? `업로드됨: ${S.customBgm.name}` : '';
-  $('#voiceSel').innerHTML = [...M.VOICES.map((v) => `<option value="${v.id}">${v.name} · ${v.gender} · ${v.tone}</option>`), '<option value="none">자막만 (음성 없음)</option>'].join('');
-  $('#voiceSel').value = d.voice;
-  $('#voiceDb').value = P.voice.db; $('#voiceDbV').textContent = `${P.voice.db > 0 ? '+' : ''}${P.voice.db} dB`;
-  updateVoiceStatus();
+/* ───────────────────────── 3단계 · 편집 ───────────────────────── */
+function renderEdit() {
+  const T = tl();
+  S.sel = clamp(S.sel, 0, Math.max(0, T.scenes.length - 1));
+  $('#bgmSwitch3').checked = !!(P.bgm.id && P.bgm.id !== 'none');
+  $('#bgmSel').innerHTML = M.BGM_RECOMMENDED.map((id) => {
+    const b = M.bgmOf(id) || { name: id };
+    return `<option value="${id}">${esc(b.name)}</option>`;
+  }).join('');
+  $('#bgmSel').value = (P.bgm.id && P.bgm.id !== 'none') ? P.bgm.id : (P.bgmLast || 'brightPiano');
+  $('#faceSwitch').checked = P.face.mode !== 'none';
   S.tlSig = '';
   renderTimeline();
   renderSceneProp();
-  M.getBgmBuffer(P.bgm.id).catch(() => null);
+  M.getBgmBuffer(P.bgm.id || 'brightPiano').catch(() => null);
+  if (root.apiKey && P.design.voice !== 'none') {
+    const won = estimateWon();
+    $('#voiceStatus').className = 'voice-status';
+    $('#voiceStatus').textContent = `영상을 만들 때 ${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name} 목소리를 함께 만들어요 (약 ${won}원).`;
+  } else {
+    $('#voiceStatus').className = 'voice-status';
+    $('#voiceStatus').textContent = '';
+  }
+}
+function estimateWon() {
+  const chars = P.scenes.reduce((a, s) => a + E.charLen(s.text), 0);
+  return Math.max(10, Math.round((chars / 160) * 10));
 }
 function setSeg(sel, v) { $$(`${sel} button`).forEach((b) => b.setAttribute('aria-checked', b.dataset.v === v)); }
-function themeDefaults() {
-  const map = { full: ['#FFFFFF', '#C8F751'], mint: ['#FFFFFF', '#2EF2C0'], info: ['#111418', '#04A784'], dark: ['#FFFFFF', '#C8F751'], card: ['#111418', '#04A784'] };
-  return map[P.design.layout] || map.full;
-}
-function syncTitleColors() {
-  const [c1, c2] = themeDefaults();
-  $('#tc1').value = (P.design.titleColor1 || c1).toLowerCase();
-  $('#tc2').value = (P.design.titleColor2 || c2).toLowerCase();
-}
 function renderTimeline() {
-  if (S.step !== 4) return;
+  if (!stepIs(3)) return;
   const T = tl();
   const box = $('#timeline');
   const w = Math.max(200, box.clientWidth - 16);
@@ -697,90 +714,29 @@ function curScene() { const T = tl(); return T.scenes[S.sel] || T.scenes[0] || n
 function updateSceneLabel() {
   const ts = curScene(); const T = tl();
   $('#sceneLabel').textContent = ts ? `${ts.extra ? '사진' : ts.i + 1} / ${T.scenes.length} · ${ts.dur.toFixed(1)}초` : '';
-  const sc = ts && !ts.extra ? P.scenes[ts.i] : null;
-  if (sc) $('#sceneDurV').textContent = sc.dur > 0 ? `${(+sc.dur).toFixed(1)}초 (수동)` : `자동 (${ts.dur.toFixed(1)}초)`;
 }
 function renderSceneProp() {
-  if (S.step !== 4) return;
+  if (!stepIs(3)) return;
   const T = tl();
   S.sel = clamp(S.sel, 0, Math.max(0, T.scenes.length - 1));
   const ts = curScene();
-  const body = $('#sceneProp .prop-body');
   const sc = ts && !ts.extra ? P.scenes[ts.i] : null;
-  $$('input,textarea,button,select', body).forEach((el) => { if (el.id !== 'sceneUpload') el.disabled = !sc; });
-  $('#sceneUpload').closest('label').style.opacity = sc ? '' : '.45';
   updateSceneLabel();
   const pool = getPool(P).all;
   $('#scenePhotos').innerHTML = pool.map((ph) => `<button type="button" role="radio" aria-checked="${ts && ts.photoId === ph.id}" data-photo="${ph.id}" aria-label="${ph.origin === 'sample' && ph.id.startsWith('sample-') ? '샘플' : '사진'} 선택"><img src="${esc(thumbSrc(ph))}" alt="" loading="lazy" /></button>`).join('');
-  $('#sceneTrans').innerHTML = E.TRANSITIONS.map((t) => `<button type="button" role="radio" data-v="${t.id}" aria-checked="${(sc ? sc.transition : 'cut') === t.id}">${t.name}</button>`).join('');
-  $('#sceneDur').value = sc ? sc.dur || 0 : 0;
-  $('#sceneText').value = sc ? sc.text : '사진만 있는 장면이에요 (남는 사진은 뒤에 2초씩 붙어요).';
-  renderCueList();
+  $('#sceneText').value = sc ? sc.text : '';
+  $('#sceneText').disabled = !sc;
+  $('#sceneUpload').closest('label').style.opacity = sc ? '' : '.45';
+  const cues = sc ? (sc.cues && sc.cues.length ? sc.cues : E.chunkScene(sc.text)) : [];
+  $('#sceneCues').innerHTML = cues.length ? `자막 ${cues.length}줄 · ${cues.map((c) => `<span>${esc(c)}</span>`).join('')}` : (sc ? '자막이 없어요. 글을 넣으면 자동으로 9~15자씩 나눠요.' : '사진만 있는 장면이에요.');
   renderFaceEditor();
 }
-function effCues(sc) { return sc.cues && sc.cues.length ? sc.cues.slice() : E.chunkScene(sc.text); }
-function renderCueList() {
-  const ts = curScene();
-  const sc = ts && !ts.extra ? P.scenes[ts.i] : null;
-  const ul = $('#cueList');
-  if (!sc) { ul.innerHTML = ''; return; }
-  const cues = effCues(sc);
-  ul.innerHTML = cues.map((c, j) => `<li><div><input class="inp" value="${esc(c)}" data-cue="${j}" aria-label="자막 큐 ${j + 1}" /><span class="len ${c.replace(/\s/g, '').length > E.CUE_MAX ? 'bad' : ''}">${c.length}자 · ${E.cueDur(c).toFixed(1)}초${sc.cues ? ' · 수동' : ''}</span></div>
-    <div class="cue-tools"><button type="button" data-cact="split" data-j="${j}" aria-label="큐 ${j + 1} 나누기">${icon('scissors')}</button>
-    <button type="button" data-cact="merge" data-j="${j}" aria-label="큐 ${j + 1}을 다음 큐와 합치기" ${j === cues.length - 1 ? 'disabled' : ''}>${icon('dn')}</button>
-    <button type="button" data-cact="del" data-j="${j}" aria-label="큐 ${j + 1} 삭제">${icon('trash')}</button></div></li>`).join('')
-    + `<li><button type="button" class="btn btn-soft btn-sm" data-cact="add">${icon('plus')}큐 추가</button></li>`;
-}
-function splitCueText(t) {
-  const w = t.split(' ');
-  if (w.length < 2) return null; // 어절 중간 절단 금지
-  let best = 1, bd = Infinity;
-  for (let i = 1; i < w.length; i++) { const d = Math.abs(w.slice(0, i).join(' ').length - w.slice(i).join(' ').length); if (d < bd) { bd = d; best = i; } }
-  return [w.slice(0, best).join(' '), w.slice(best).join(' ')];
-}
-function cueAction(act, j) {
-  const ts = curScene(); const sc = ts && !ts.extra ? P.scenes[ts.i] : null;
-  if (!sc) return;
-  const cues = effCues(sc);
-  if (act === 'split' || act === 'auto') {
-    if (act === 'auto') { let best = -1, bl = 0; cues.forEach((c, k) => { if (c.includes(' ') && c.length > bl) { bl = c.length; best = k; } }); j = best; }
-    const parts = j >= 0 ? splitCueText(cues[j]) : null;
-    if (!parts) { toast('한 어절짜리 큐는 어절을 자르지 않기 위해 나누지 않아요.'); return; }
-    cues.splice(j, 1, ...parts);
-  } else if (act === 'merge') { if (j >= cues.length - 1) return; cues.splice(j, 2, `${cues[j]} ${cues[j + 1]}`.trim()); }
-  else if (act === 'del') { cues.splice(j, 1); }
-  else if (act === 'add') { cues.push('새 자막'); }
-  sc.cues = cues.length ? cues : null;
-  changed(); renderCueList();
-}
+
 /* 얼굴 보호 */
-let faceDraw = null;
 function facePhoto() { const ts = curScene(); return ts ? findPhoto(P, ts.photoId) : null; }
-function renderFaceEditor() {
-  const c = $('#faceCanvas'); const ph = facePhoto();
-  const ctx = c.getContext('2d');
-  const img = ph ? photoImg(ph) : null;
-  const iw = img ? img.naturalWidth || img.width : 0, ih = img ? img.naturalHeight || img.height : 0;
-  if (!iw) { c.width = 600; c.height = 400; ctx.fillStyle = '#0E1219'; ctx.fillRect(0, 0, 600, 400); return; }
-  c.width = 600; c.height = Math.round(clamp(600 * ih / iw, 300, 900));
-  const k = Math.min(c.width / iw, c.height / ih), dw = iw * k, dh = ih * k, dx = (c.width - dw) / 2, dy = (c.height - dh) / 2;
-  c._fit = { dx, dy, dw, dh };
-  ctx.fillStyle = '#0E1219'; ctx.fillRect(0, 0, c.width, c.height);
-  ctx.drawImage(img, dx, dy, dw, dh);
-  const faces = [...(P.faces[ph.id] || []), ...(faceDraw ? [faceDraw.rect] : [])];
-  ctx.lineWidth = 3; ctx.setLineDash([10, 6]);
-  faces.forEach((f) => { ctx.strokeStyle = '#C8F751'; ctx.strokeRect(dx + f.x * dw, dy + f.y * dh, f.w * dw, f.h * dh); });
-  ctx.setLineDash([]);
-  $('#faceHint').textContent = `${faces.length ? `얼굴 영역 ${faces.length}개 지정됨. ` : ''}현재 장면 사진에서 얼굴 부분을 드래그해 영역을 추가하세요.${'FaceDetector' in window ? '' : ' (이 브라우저는 자동 감지를 지원하지 않아요)'}`;
-}
-function facePoint(e) {
-  const c = $('#faceCanvas'); const r = c.getBoundingClientRect(); const f = c._fit;
-  if (!f) return null;
-  const x = (e.clientX - r.left) * c.width / r.width, y = (e.clientY - r.top) * c.height / r.height;
-  return { x: clamp((x - f.dx) / f.dw, 0, 1), y: clamp((y - f.dy) / f.dh, 0, 1) };
-}
+function defaultFaceRect() { return { x: 0.5 - 0.19, y: 0.32 - 0.16, w: 0.38, h: 0.32 }; }
 async function autoDetect(ph, quiet) {
-  if (!('FaceDetector' in window)) { if (!quiet) toast('이 브라우저는 얼굴 자동 감지를 지원하지 않아요. 사진 위를 드래그해 지정해 주세요.'); return; }
+  if (!('FaceDetector' in window)) { if (!quiet) toast('이 브라우저는 얼굴 자동 감지를 지원하지 않아요. 아래 사진에서 가릴 곳을 눌러 주세요.'); return; }
   try {
     const img = photoImg(ph);
     if (img.decode) await img.decode().catch(() => null);
@@ -788,95 +744,57 @@ async function autoDetect(ph, quiet) {
     const res = await new window.FaceDetector({ fastMode: true, maxDetectedFaces: 10 }).detect(img);
     const faces = res.map((f) => { const b = f.boundingBox; return { x: clamp((b.x - b.width * 0.1) / iw, 0, 1), y: clamp((b.y - b.height * 0.15) / ih, 0, 1), w: clamp(b.width * 1.2 / iw, 0, 1), h: clamp(b.height * 1.3 / ih, 0, 1) }; });
     if (faces.length) { P.faces[ph.id] = faces; changed(); renderFaceEditor(); }
-    if (!quiet) toast(faces.length ? `얼굴 ${faces.length}개를 찾았어요.` : '얼굴을 찾지 못했어요. 드래그로 지정해 주세요.', faces.length ? 'ok' : '');
-  } catch (e) { if (!quiet) toast('자동 감지에 실패했어요. 드래그로 지정해 주세요.', 'err'); }
+    if (!quiet) toast(faces.length ? `얼굴 ${faces.length}개를 찾았어요.` : '얼굴을 찾지 못했어요. 사진에서 가릴 곳을 눌러 주세요.', faces.length ? 'ok' : '');
+  } catch (e) { if (!quiet) toast('자동 감지에 실패했어요. 사진에서 가릴 곳을 눌러 주세요.', 'err'); }
 }
-async function runFaceAi() {
+function renderFaceEditor() {
+  const wrap = $('#faceTapWrap');
+  const on = P.face.mode !== 'none';
+  wrap.hidden = !on;
+  $('#faceClear').hidden = !on;
+  if (!on) { $('#faceHint').textContent = '켜면 사진 속 얼굴에 스티커가 붙어요.'; return; }
   const ph = facePhoto();
+  const has = ph ? (P.faces[ph.id] || []).length : 0;
+  $('#faceHint').textContent = has
+    ? `이 장면 사진에 얼굴 ${has}곳을 가리고 있어요. 다른 곳은 사진을 눌러 추가하세요.`
+    : '아래 사진에서 가릴 얼굴을 눌러 주세요. 자동 감지가 되는 브라우저면 알아서 잡아 줍니다.';
+  const c = $('#faceCanvas');
+  const ctx = c.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#0E1219'; ctx.fillRect(0, 0, c.width, c.height);
   if (!ph) return;
-  if (!root.apiKey) { toast('AI 변형은 내 Gemini API 키가 필요해요. 열쇠 아이콘에서 키를 넣어 주세요.', 'err'); openSettings(); return; }
-  if (!confirm('현재 장면 사진 1장의 얼굴을 AI로 가상 인물로 바꿔요.\n내 Gemini 키로 구글에 약 55원이 청구될 수 있어요. 진행할까요?')) return;
-  const btn = $('#faceAi'); btn.disabled = true; btn.textContent = 'AI 변형 중…';
-  try {
-    const src = ph.origin === 'sample' ? sampleCanvas(ph.sample).toDataURL('image/jpeg', 0.85) : ph.src;
-    const out = await M.geminiFaceSwap(root.apiKey, src);
-    const im = await loadImage(out);
-    P.ai[ph.id] = imageToDataURL(im);
-    P.face.mode = 'ai'; setSeg('#faceMode', 'ai');
-    changed(); toast('AI 변형을 적용했어요.', 'ok');
-  } catch (e) { toast(e.message, 'err'); }
-  finally { btn.disabled = false; btn.textContent = 'AI 변형 실행'; }
+  const img = photoImg(ph);
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  if (!iw) return;
+  const k = Math.min(c.width / iw, c.height / ih), dw = iw * k, dh = ih * k, dx = (c.width - dw) / 2, dy = (c.height - dh) / 2;
+  c._fit = { dx, dy, dw, dh };
+  ctx.drawImage(img, dx, dy, dw, dh);
+  ctx.lineWidth = 2; ctx.strokeStyle = '#C8F751'; ctx.setLineDash([6, 4]);
+  (P.faces[ph.id] || []).forEach((f) => ctx.strokeRect(dx + f.x * dw, dy + f.y * dh, f.w * dw, f.h * dh));
+  ctx.setLineDash([]);
 }
-/* BGM */
-function renderBgmList() {
-  const items = [{ id: 'none', name: '없음', mood: '음악 없이' }, ...M.BGM_PRESETS, ...(S.customBgm ? [{ id: 'custom', name: S.customBgm.name, mood: '내 MP3' }] : [])];
-  $('#bgmList').innerHTML = items.map((b) => `<div class="bgm" role="radio" tabindex="0" aria-checked="${P.bgm.id === b.id}" data-bgm="${b.id}">
-    ${b.id !== 'none' ? `<button type="button" class="pv" data-bgmpv="${b.id}" aria-label="${esc(b.name)} 미리듣기">${icon('play')}</button>` : ''}
-    <span class="tx"><b>${esc(b.name)}</b><small>${esc(b.mood)}</small></span></div>`).join('');
-}
-async function bgmBuffer(id) {
-  if (id === 'none') return null;
-  if (id === 'custom') return S.customBgm ? S.customBgm.buffer : null;
-  return M.getBgmBuffer(id);
-}
-async function previewBgm(id) {
-  stopPreview(); pause();
-  try {
-    await engine.resume();
-    const buf = await bgmBuffer(id);
-    if (!buf) return;
-    const src = engine.playBuffer(buf, P.bgm.db);
-    S.preview = src;
-    setTimeout(() => { if (S.preview === src) stopPreview(); }, 8000);
-  } catch (e) { toast('음악을 재생하지 못했어요.', 'err'); }
-}
-/* 목소리 */
-function updateVoiceStatus() {
-  const el = $('#voiceStatus'); if (!el) return;
-  el.className = 'voice-status';
-  if (P.design.voice === 'none') { el.textContent = '자막만 모드예요. 영상에 목소리가 들어가지 않아요.'; return; }
-  if (!root.apiKey) { el.innerHTML = 'API 키가 없어 목소리를 만들 수 없어요. 영상은 음악만 들어가요.'; return; }
-  if (voiceFresh()) { const sec = S.voice.buffers.reduce((a, b) => a + (b ? b.duration : 0), 0); el.className = 'voice-status ok'; el.textContent = `목소리 준비 완료 · ${sec.toFixed(1)}초 · 자막 타이밍이 음성에 맞춰졌어요.`; return; }
-  el.textContent = S.voice.buffers ? '대본이나 목소리 설정이 바뀌었어요. 다시 생성해 주세요.' : '목소리 생성을 누르면 장면별 음성을 만들어요(새로고침하면 다시 생성 필요).';
-}
-async function generateVoice() {
-  if (P.design.voice === 'none') { toast('자막만 모드예요. 목소리를 먼저 선택해 주세요.'); return; }
-  if (!root.apiKey) { toast('목소리 생성에는 내 Gemini API 키가 필요해요.', 'err'); openSettings(); return; }
-  if (!P.scenes.length) { toast('먼저 대본을 만들어 주세요.', 'err'); return; }
-  pause();
-  const btn = $('#voiceGen'); btn.disabled = true;
-  const el = $('#voiceStatus'); el.className = 'voice-status'; el.textContent = '목소리 만드는 중… 0%';
-  try {
-    await engine.resume();
-    const sig = voiceSig();
-    const bufs = await M.synthesizeScenes(root.apiKey, P.scenes.map((s) => s.text), { voice: P.design.voice, style: root.settings.voiceStyle, speed: root.settings.voiceSpeed }, (p) => { el.textContent = `목소리 만드는 중… ${Math.round(p * 100)}%`; });
-    S.voice = { sig, buffers: bufs };
-    invalidate(); updateVoiceStatus(); toast('목소리를 만들었어요. 재생해 보세요!', 'ok');
-  } catch (e) { el.className = 'voice-status err'; el.textContent = e.message; }
-  finally { btn.disabled = false; }
-}
-async function playVoiceOnly() {
-  if (S.voiceOnly) { S.voiceOnly.stop(); S.voiceOnly = null; return; }
-  if (!voiceFresh()) { toast('먼저 목소리를 생성해 주세요.'); return; }
-  pause();
-  await engine.resume();
-  const T = tl();
-  const s = engine.start({ offset: 0, total: T.total, voices: T.scenes.filter((x) => x.i >= 0).map((x) => ({ buffer: S.voice.buffers[x.i], at: x.start })), voiceDb: P.voice.db });
-  S.voiceOnly = s;
-  setTimeout(() => { if (S.voiceOnly === s) S.voiceOnly = null; }, T.total * 1000 + 300);
+function faceTap(e) {
+  const c = $('#faceCanvas'); const f = c._fit;
+  const ph = facePhoto();
+  if (!f || !ph) return;
+  const r = c.getBoundingClientRect();
+  const x = ((e.clientX - r.left) * c.width / r.width - f.dx) / f.dw;
+  const y = ((e.clientY - r.top) * c.height / r.height - f.dy) / f.dh;
+  if (x < 0 || x > 1 || y < 0 || y > 1) return;
+  (P.faces[ph.id] ||= []).push({ x: clamp(x - 0.19, 0, 0.62), y: clamp(y - 0.16, 0, 0.68), w: 0.38, h: 0.32 });
+  changed(); renderFaceEditor();
 }
 
 /* 재생 */
 async function play() {
   if (S.playing) { pause(); return; }
-  if (S.voiceOnly) { S.voiceOnly.stop(); S.voiceOnly = null; }
   stopPreview();
   const T = tl();
   if (S.time >= T.total - 0.05) S.time = 0;
   S.playing = true; S.needRestart = false; updatePlayBtn();
   await engine.resume();
   let bgm = null;
-  try { const b = await bgmBuffer(P.bgm.id); if (b) bgm = { buffer: b, db: P.bgm.db, fade: P.bgm.fade }; } catch (e) { /* 음악 없이 진행 */ }
+  try { const b = P.bgm.id === 'none' ? null : await M.getBgmBuffer(P.bgm.id); if (b) bgm = { buffer: b, db: P.bgm.db, fade: P.bgm.fade }; } catch (e) { /* 음악 없이 진행 */ }
   if (!S.playing) return;
   const T2 = tl();
   const voices = voiceFresh() ? T2.scenes.filter((s) => s.i >= 0).map((s) => ({ buffer: S.voice.buffers[s.i], at: s.start })) : [];
@@ -896,8 +814,6 @@ function updatePlayBtn() {
 
 /* ───────────────────────── 렌더 루프 ───────────────────────── */
 const mainCanvas = () => $('#mainCanvas');
-/* 캔버스마다 2D 컨텍스트를 한 번만 만든다. 녹화용 캔버스는 알파 없는(opaque) 컨텍스트로
-   만들어 사진·배경이 알파 합성 단계에서 빠지는 경우를 줄인다. */
 const ctxCache = new WeakMap();
 function ctxOf(canvas) {
   let c = ctxCache.get(canvas);
@@ -927,7 +843,7 @@ function loop() {
   }
   if (!S.dirty) return;
   S.dirty = false;
-  if (S.step === 4) {
+  if (S.step === 3) {
     renderTo(mainCanvas(), S.time);
     $('#timeLabel').textContent = `${fmtT(S.time)} / ${fmtT(T.total)}`;
     const head = $('#tlHead'); head.style.left = `${8 + S.time * S.pps}px`;
@@ -937,63 +853,21 @@ function loop() {
       const k = E.sceneIndexAt(T, S.time);
       if (k >= 0 && k !== S.sel) { S.sel = k; markTimelineSel(); if (!$('#sceneProp').contains(document.activeElement)) renderSceneProp(); }
     }
-  } else if (S.step === 3) {
+  } else if (S.step === 2) {
     const sc = T.scenes[0];
     renderTo($('#designCanvas'), sc ? sc.start + Math.min(0.8, sc.dur / 2) : 0);
-  } else if (S.step === 5 && !S.result) {
+  } else if (S.step === 4 && !S.result) {
     const sc = T.scenes[0];
     renderTo($('#exportCanvas'), sc ? sc.start + Math.min(0.8, sc.dur / 2) : 0);
   }
 }
 
-/* ───────────────────────── 5단계: 내보내기 ───────────────────────── */
+/* ───────────────────────── 4단계 · 내보내기 ───────────────────────── */
 function noVoiceReason() {
-  if (P.design.voice === 'none') return '자막만(음성 없음) 모드를 선택했어요.';
-  if (!root.apiKey) return 'Gemini API 키가 없어 목소리를 만들 수 없어요. 자막과 배경음악만 들어가요.';
-  if (!voiceFresh()) return S.voice.buffers ? '대본이 바뀌어 목소리가 맞지 않아요. 4단계에서 목소리를 다시 생성해 주세요.' : '아직 목소리를 생성하지 않았어요. 4단계 → 목소리 → 목소리 생성을 눌러 주세요.';
+  if (P.design.voice === 'none') return '자막만(음성 없음)을 골랐어요.';
+  if (!root.apiKey) return 'Gemini API 키가 없어 목소리를 만들 수 없어요. 자막과 배경음악만 들어갑니다.';
+  if (!voiceFresh()) return '영상 만들기를 누르면 목소리를 함께 만들어요.';
   return '';
-}
-function renderStep5() {
-  renderStep5Info();
-  const done = !!S.result;
-  $('#exportIdle').hidden = S.exporting || done;
-  $('#exportRun').hidden = !S.exporting;
-  $('#exportDone').hidden = !done;
-  $('#resultVideo').hidden = !done;
-  $('#exportCanvas').hidden = done;
-  renderOGCard();
-}
-function renderStep5Info() {
-  if (S.step !== 5) return;
-  const T = tl();
-  const why = noVoiceReason();
-  $('#noVoiceBanner').hidden = !why;
-  $('#noVoiceWhy').textContent = why ? ` ${why}` : '';
-  // 형식 표기: 녹화가 끝났으면 MediaRecorder가 실제로 만든 형식(codec 포함)을, 아니면 지금 브라우저가
-  // 지원하는 형식을 보여 준다. (요청은 MP4인데 저장은 WebM이 되는 경우가 있어 표기가 어긋났다)
-  const saved = S.result && (S.result.codecType || S.result.type);
-  const predicted = M.pickMime();
-  const fmt = saved ? formatName(saved) : predicted === null ? '지원 안 됨' : formatName(predicted);
-  const fmtNote = saved ? ' · 저장된 파일 기준' : predicted === null ? '' : ' · 저장 예정';
-  const bgm = P.bgm.id === 'none' ? '없음' : P.bgm.id === 'custom' ? (S.customBgm ? S.customBgm.name : '없음') : (M.BGM_PRESETS.find((b) => b.id === P.bgm.id) || {}).name;
-  const voice = why ? '<span style="color:#FF8A8C">없음 (음악만)</span>' : `${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name} · 포함`;
-  $('#exportInfo').innerHTML = `<dt>길이</dt><dd>${fmtT(T.total)} (${T.scenes.length}장면${T.intro ? ' + 인트로 3초' : ''})</dd>
-    <dt>레이아웃</dt><dd>${(E.LAYOUTS.find((l) => l.id === P.design.layout) || {}).name}</dd>
-    <dt>자막</dt><dd>${(E.PRESETS.find((p) => p.id === P.design.preset) || {}).name} · ${(E.FONTS.find((f) => f.id === P.design.font) || {}).name}</dd>
-    <dt>목소리</dt><dd>${voice}</dd><dt>배경음악</dt><dd>${esc(bgm)}</dd>
-    <dt>형식</dt><dd>${fmt}${fmtNote} · 1080×1920 · 30fps (최대 12Mbps)</dd>`;
-  if (saved && /webm/i.test(saved)) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>이 브라우저에서는 MP4 대신 WebM(VP9)으로 저장했어요. 유튜브·인스타그램에 그대로 올릴 수 있어요.</dd>');
-  else if (!saved && predicted !== null && !/mp4/i.test(predicted)) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>이 브라우저에서는 MP4 대신 WebM으로 저장돼요. 파일 이름 뒤 확장자(.webm)를 확인하세요.</dd>');
-  const can = predicted !== null && !!HTMLCanvasElement.prototype.captureStream;
-  $('#exportBtn').disabled = !can || !P.scenes.length;
-  if (!can) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd style="color:#FFB3B4">이 브라우저는 영상 녹화를 지원하지 않아요. PC 크롬·엣지를 이용해 주세요.</dd>');
-  else if (!P.scenes.length) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd style="color:#FFD9A0">대본이 없어요. 2단계에서 대본을 만들어 주세요.</dd>');
-}
-function renderOGCard() {
-  const c = $('#ogCanvas'); const ctx = c.getContext('2d');
-  A.faceMode = P.face.mode;
-  const pool = getPool(P);
-  E.renderOG(ctx, P, A, (tl().scenes[0] || {}).photoId || (pool[0] || {}).id);
 }
 function fileStamp() { const d = new Date(); return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}`; }
 function formatName(t) {
@@ -1005,6 +879,47 @@ function formatName(t) {
   if (/webm/.test(m)) return 'WebM';
   return t;
 }
+function renderExport() {
+  renderExportInfo();
+  const done = !!S.result;
+  $('#exportIdle').hidden = S.exporting || done;
+  $('#exportRun').hidden = !S.exporting;
+  $('#exportDone').hidden = !done;
+  $('#resultVideo').hidden = !done;
+  $('#exportCanvas').hidden = done;
+  renderOGCard();
+}
+function renderExportInfo() {
+  if (!stepIs(4)) return;
+  const T = tl();
+  const why = noVoiceReason();
+  const strong = P.design.voice !== 'none' && root.apiKey && !voiceFresh();
+  $('#noVoiceBanner').hidden = !(why && !strong);
+  $('#noVoiceWhy').textContent = why && !strong ? ` ${why}` : '';
+  const saved = S.result && (S.result.codecType || S.result.type);
+  const predicted = M.pickMime();
+  const fmt = saved ? formatName(saved) : predicted === null ? '지원 안 됨' : formatName(predicted);
+  const fmtNote = saved ? ' · 저장된 파일 기준' : predicted === null ? '' : ' · 저장 예정';
+  const bgmName = (!P.bgm.id || P.bgm.id === 'none') ? '없음' : (M.bgmOf(P.bgm.id) || {}).name || P.bgm.id;
+  const set = E.setOf(P.design.set);
+  const voice = why && !strong ? '<span style="color:#FF8A8C">없음 (음악만)</span>' : `${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name}${voiceFresh() ? ' · 포함' : ` · 함께 생성(약 ${estimateWon()}원)`}`;
+  $('#exportInfo').innerHTML = `<dt>길이</dt><dd>${fmtT(T.total)} (${T.scenes.length}장면${T.intro ? ' + 인트로 3초' : ''})</dd>
+    <dt>디자인</dt><dd>${esc(set.name)}</dd>
+    <dt>목소리</dt><dd>${voice}</dd><dt>배경음악</dt><dd>${esc(bgmName)}</dd>
+    <dt>형식</dt><dd>${fmt}${fmtNote} · 1080×1920 · 30fps (최대 12Mbps)</dd>`;
+  if (saved && /webm/i.test(saved)) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>이 브라우저에서는 MP4 대신 WebM(VP9)으로 저장했어요. 유튜브·인스타그램에 그대로 올릴 수 있어요.</dd>');
+  else if (!saved && predicted !== null && !/mp4/i.test(predicted)) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>이 브라우저에서는 MP4 대신 WebM으로 저장돼요. 파일 이름 뒤 확장자(.webm)를 확인하세요.</dd>');
+  const can = predicted !== null && !!HTMLCanvasElement.prototype.captureStream;
+  $('#exportBtn').disabled = !can || !P.scenes.length;
+  if (!can) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd style="color:#FFB3B4">이 브라우저는 영상 녹화를 지원하지 않아요. PC 크롬·엣지를 이용해 주세요.</dd>');
+  else if (!P.scenes.length) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd style="color:#FFD9A0">대본이 없어요. 1단계에서 링크나 메모를 넣어 주세요.</dd>');
+}
+function renderOGCard() {
+  const c = $('#ogCanvas'); const ctx = c.getContext('2d');
+  A.faceMode = P.face.mode;
+  const pool = getPool(P);
+  E.renderOG(ctx, P, A, (tl().scenes[0] || {}).photoId || (pool[0] || {}).id);
+}
 async function waitImages() {
   const T = tl();
   const ids = [...new Set(T.scenes.map((s) => s.photoId).filter(Boolean))];
@@ -1014,17 +929,37 @@ async function waitImages() {
     const a = A.get(id); const im = a && a.img;
     if (!im) continue;
     if (im.decode) { try { await im.decode(); } catch (e) { /* noop */ } }
-    // 녹화 첫 프레임에서 사진이 빠지지 않도록 1픽셀이라도 미리 그려 디코드·래스터를 끝내 둔다
     try { px.clearRect(0, 0, 8, 8); px.drawImage(im, 0, 0, 8, 8); px.getImageData(0, 0, 1, 1); } catch (e) { /* noop */ }
   }
   S.dirty = true;
 }
+/** 목소리를 미리 만들어 둔다 (내 키·요금 안내 후) */
+async function ensureVoice() {
+  if (P.design.voice === 'none' || !root.apiKey || !P.scenes.length) return false;
+  if (voiceFresh()) return true;
+  const won = estimateWon();
+  if (!confirm(`영상에 넣을 목소리를 먼저 만들게요.\n내 Gemini 키로 약 ${won}원이 구글에 청구될 수 있어요.\n진행할까요?`)) return false;
+  const el = $('#voiceStatus');
+  el.className = 'voice-status'; el.textContent = '목소리 만드는 중… 0%';
+  await engine.resume();
+  const sig = voiceSig();
+  const bufs = await M.synthesizeScenes(root.apiKey, P.scenes.map((s) => s.text), { voice: P.design.voice, style: root.settings.voiceStyle, speed: root.settings.voiceSpeed }, (p) => { el.textContent = `목소리 만드는 중… ${Math.round(p * 100)}%`; });
+  S.voice = { sig, buffers: bufs };
+  S.tl = null; S.tlSig = '';
+  el.className = 'voice-status ok';
+  el.textContent = '목소리 준비 완료 · 영상을 녹화합니다.';
+  return true;
+}
 async function startExport() {
   if (S.exporting) return;
-  if (!P.scenes.length) { toast('대본이 없어요. 2단계에서 대본을 먼저 만들어 주세요.', 'err'); return; }
+  if (!P.scenes.length) { toast('대본이 없어요. 1단계에서 링크나 메모를 넣어 주세요.', 'err'); return; }
+  if (P.design.voice !== 'none' && root.apiKey && !voiceFresh()) {
+    const ok = await ensureVoice();
+    if (!ok) { if (!voiceFresh()) toast('영상 만들기를 취소했어요. (목소리를 넣지 않으려면 2단계에서 “자막만”을 골라 주세요.)'); return; }
+  }
   pause(); stopPreview();
   S.exporting = true; S.cancelExport = false; S.result = null;
-  renderStep5();
+  renderExport();
   $('#progBar').style.width = '0%'; $('#progPct').textContent = '0%'; $('#progEta').textContent = '준비 중…';
   let wake = null;
   try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) { /* 지원 안 함 */ }
@@ -1034,7 +969,10 @@ async function startExport() {
     await withTimeout(E.ensureFonts(allText(), [P.design.font]), 4000);
     await waitImages();
     let bgm = null;
-    try { const b = await bgmBuffer(P.bgm.id); if (b) bgm = { buffer: b, db: P.bgm.db, fade: P.bgm.fade }; } catch (e) { /* noop */ }
+    try {
+      const b = P.bgm.id === 'none' ? null : await M.getBgmBuffer(P.bgm.id);
+      if (b) bgm = { buffer: b, db: P.bgm.db, fade: P.bgm.fade };
+    } catch (e) { /* noop */ }
     const T = tl();
     const voices = voiceFresh() ? T.scenes.filter((s) => s.i >= 0).map((s) => ({ buffer: S.voice.buffers[s.i], at: s.start })) : [];
     const canvas = $('#exportCanvas');
@@ -1043,7 +981,7 @@ async function startExport() {
       canvas, engine, total: T.total,
       frame: (t) => renderTo(canvas, t),
       startAudio: (dest) => engine.start({ offset: 0, total: T.total, bgm, voices, voiceDb: P.voice.db, dest }),
-      onProgress: (p, elapsed) => {
+      onProgress: (p) => {
         $('#progBar').style.width = `${(p * 100).toFixed(1)}%`;
         $('#progPct').textContent = `${Math.floor(p * 100)}%`;
         $('#progEta').textContent = `남은 시간 약 ${Math.max(0, Math.ceil(T.total * (1 - p)))}초`;
@@ -1067,13 +1005,13 @@ async function startExport() {
     S.exporting = false;
     window.removeEventListener('beforeunload', unload);
     try { if (wake) await wake.release(); } catch (e) { /* noop */ }
-    renderStep5();
+    renderExport();
   }
 }
 function resetExport() {
   if (S.result) { URL.revokeObjectURL(S.result.url); S.result = null; }
   const v = $('#resultVideo'); v.pause(); v.removeAttribute('src'); v.load();
-  renderStep5(); S.dirty = true;
+  renderExport(); S.dirty = true;
 }
 async function copyScript() {
   const t = [P.design.title1, P.design.title2].filter(Boolean).join(' ') + '\n\n' + P.scenes.map((s, i) => `${i + 1}. ${s.text}`).join('\n');
@@ -1089,28 +1027,29 @@ async function copyScript() {
 function openSettings() {
   const d = $('#settings');
   $('#apiKey').value = root.apiKey; $('#voiceStyle').value = root.settings.voiceStyle;
-  $('#voiceSpeed').value = root.settings.voiceSpeed; $('#voiceSpeedV').textContent = `${(+root.settings.voiceSpeed).toFixed(2)}×`;
   if (d.showModal) d.showModal(); else d.setAttribute('open', '');
 }
 function closeSettings() { const d = $('#settings'); if (d.close) d.close(); else d.removeAttribute('open'); }
 
-/* ───────────────────────── 렌딩 ───────────────────────── */
+/* ───────────────────────── 랜딩 ───────────────────────── */
 function demoProject() {
   const p = newProject('예시 · 제주 꿀팁 쇼츠');
-  p.source.tab = 'script';
   p.source.script = E.SAMPLE_SCRIPT;
   p.photos = SAMPLE_PHOTOS.map((s, i) => ({ id: uid('ph'), origin: 'sample', sample: i }));
+  p.plan.length = 30;
   p.scenes = E.buildScript(E.SAMPLE_SCRIPT, p.plan).map((text) => ({ id: uid('s'), text, cues: null, photoId: null, transition: 'cut', dur: 0 }));
   p.design.title1 = E.SAMPLE_TITLE[0];
   p.design.title2 = E.SAMPLE_TITLE[1];
   p.design.titleAuto = false;
-  p.design.watermark = true;
+  p.design.imageSource = 'mine';
+  p.scriptSig = srcSigOf(p);
   return p;
 }
+function srcSigOf(p) { return `${p.plan.length}|${p.source.linkText}|${p.source.script}`; }
 async function startDemo() {
   await fontsReady;
   loadProject(demoProject());
-  toast('예시가 준비됐어요. 아래 다음 버튼으로 5단계를 차례로 확인해 보세요.', 'ok');
+  toast('예시가 준비됐어요. 아래 다음 버튼으로 네 단계를 차례로 볼 수 있어요.', 'ok');
 }
 async function startNew() { await fontsReady; loadProject(newProject()); }
 function renderProjects() {
@@ -1144,11 +1083,11 @@ function projectAction(act, id) {
     saveRoot(); renderProjects();
   }
 }
-/* 히어로 캔버스 루프 + 레이아웃 갤러리 */
+/* 히어로 캔버스 + 디자인 세트 갤러리 */
 let heroP = null, heroT = null, heroA = null, heroStart = 0, heroLoopN = -1;
 function startHero() {
   heroP = demoProject(); heroP.design.intro = false; heroP.design.watermark = false;
-  heroA = makeAssets(() => heroP);
+  heroA = { faceMode: 'none', get: (id) => { const ph = findPhoto(heroP, id); return ph ? { img: photoImg(ph), faces: [], ai: false } : null; } };
   heroT = E.buildTimeline(heroP, getPool(heroP), null);
   heroStart = performance.now();
   const c = $('#heroCanvas'); const ctx = c.getContext('2d');
@@ -1157,16 +1096,17 @@ function startHero() {
     if ($('#landing').hidden || document.hidden) return;
     const el = (performance.now() - heroStart) / 1000;
     const n = Math.floor(el / heroT.total);
-    if (n !== heroLoopN) { heroLoopN = n; heroP.design.layout = E.LAYOUTS[n % E.LAYOUTS.length].id; }
+    if (n !== heroLoopN) { heroLoopN = n; const s = E.DESIGN_SETS[n % E.DESIGN_SETS.length]; heroP.design.layout = s.layout; heroP.design.preset = s.preset; heroP.design.font = s.font; }
     ctx.setTransform(c.width / E.W, 0, 0, c.height / E.H, 0, 0);
     E.renderFrame(ctx, heroP, heroT, el % heroT.total, heroA);
   };
   requestAnimationFrame(step);
-  // 갤러리
+
   const g = $('#layGallery');
-  g.innerHTML = E.LAYOUTS.map((l) => `<figure class="lay-item"><canvas width="360" height="640" data-gal="${l.id}" aria-label="${l.name} 예시"></canvas><figcaption>${l.name}<span>${l.desc}</span></figcaption></figure>`).join('');
+  g.innerHTML = E.DESIGN_SETS.map((s) => `<figure class="lay-item"><canvas width="360" height="640" data-gal="${s.id}" aria-label="${s.name} 예시"></canvas><figcaption>${s.name}<span>${s.desc}</span></figcaption></figure>`).join('');
   $$('[data-gal]', g).forEach((cv, k) => {
-    const Pc = { ...heroP, design: { ...heroP.design, layout: cv.dataset.gal, preset: ['shadow', 'strip', 'keyword', 'round', 'lime'][k] } };
+    const s = E.DESIGN_SETS[k];
+    const Pc = { ...heroP, design: { ...heroP.design, layout: s.layout, preset: s.preset, font: s.font } };
     const T = E.buildTimeline(Pc, getPool(Pc), null);
     const sc = T.scenes[k % T.scenes.length];
     const x = cv.getContext('2d'); x.setTransform(cv.width / E.W, 0, 0, cv.height / E.H, 0, 0);
@@ -1174,7 +1114,7 @@ function startHero() {
   });
 }
 
-/* ───────────────────────── 이벤트 바인딩 ───────────────────────── */
+/* ───────────────────────── 이벤트 ───────────────────────── */
 function renderAllStatic() {
   $('#projName').value = P.name;
   const mc = mainCanvas(); mc.width = 720; mc.height = 1280;
@@ -1190,33 +1130,37 @@ function bind() {
     else if (t.matches('[data-home]')) { e.preventDefault(); if (!$('#editor').hidden) goHome(); else window.scrollTo({ top: 0, behavior: 'smooth' }); }
     else if (t.matches('[data-pact]')) projectAction(t.dataset.pact, t.dataset.id);
   });
-  // 상단/하단
+
+  // 상단·하단
   $('#stepper').addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) goStep(+b.dataset.step); });
   $('#prevStep').addEventListener('click', () => goStep(S.step - 1));
-  $('#nextStep').addEventListener('click', () => { if (S.step === 5) { if (S.result) toast('이미 완성됐어요. 다시 만들려면 "다시 만들기"를 눌러 주세요.'); else startExport(); } else goStep(S.step + 1); });
+  $('#nextStep').addEventListener('click', () => {
+    if (S.step === 1) { prepareAndNext(); return; }
+    if (S.step === 4) { if (S.result) toast('이미 완성됐어요. 다시 만들려면 "다시 만들기"를 눌러 주세요.'); else startExport(); return; }
+    goStep(S.step + 1);
+  });
   $('#projName').addEventListener('input', (e) => { P.name = e.target.value.trim() || '이름 없는 쇼츠'; changed(); });
   $('#openSettings').addEventListener('click', openSettings);
 
-  // 1단계
-  $$('#editor [data-tab]').forEach((b) => b.addEventListener('click', () => { P.source.tab = b.dataset.tab; setTab(b.dataset.tab); changed(); }));
-  $('.tabs').addEventListener('keydown', (e) => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-    const tabs = $$('#editor [data-tab]'); const i = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
-    const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); n.click();
-  });
+  // ── 1단계
   $('#linkUrl').addEventListener('input', (e) => { P.source.linkUrl = e.target.value; updateLinkDetect(); changed(); });
-  $('#linkUrl').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fetchLink(); } });
-  $('#linkFetch').addEventListener('click', fetchLink);
-  $('#linkPaste').addEventListener('paste', onPasteHtml);
-  $('#linkPaste').addEventListener('input', (e) => { P.source.linkText = e.target.value; updatePasteStats(); changed(); });
-  $('#linkNotice').addEventListener('click', (e) => { if (e.target.closest('#importSrcImgs')) importSourceImages(); });
-  $('#scriptText').addEventListener('input', (e) => { P.source.script = e.target.value; updateScriptCount(); changed(); });
-  $('#sampleScript').addEventListener('click', () => {
-    if (P.source.script.trim() && !confirm('지금 대본을 예시 대본으로 바꿀까요?')) return;
-    P.source.script = E.SAMPLE_SCRIPT; $('#scriptText').value = E.SAMPLE_SCRIPT; updateScriptCount(); changed();
+  $('#linkUrl').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runFetch(); } });
+  $('#linkFetch').addEventListener('click', () => runFetch());
+  $('#linkResult').addEventListener('click', (e) => {
+    if (e.target.closest('#linkPreviewToggle')) {
+      const full = $('#linkFull'); full.hidden = !full.hidden;
+      $('#linkPreviewToggle').textContent = full.hidden ? '본문 전체 보기' : '접기';
+    }
+    if (e.target.closest('#linkClear')) {
+      P.source.linkText = ''; P.source.fetchedUrl = '';
+      P.photos = P.photos.filter((p) => p.origin !== 'source');
+      renderPhotos(); renderLinkResult(); changed(); toast('가져온 글과 사진을 지웠어요.');
+    }
   });
-  [['shopUrl', 'url'], ['shopName', 'name'], ['shopPrice', 'price'], ['shopF1', 'f1'], ['shopF2', 'f2'], ['shopF3', 'f3']].forEach(([id, k]) => {
-    $('#' + id).addEventListener('input', (e) => { P.source.shop[k] = e.target.value; changed(); });
+  $('#srcText').addEventListener('input', (e) => { P.source.script = e.target.value; updateSrcCount(); changed(); });
+  $('#lenWrap').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-len]'); if (!b) return;
+    P.plan.length = +b.dataset.len; renderLen(); changed();
   });
   const dz = $('#dropZone'), pi = $('#photoInput');
   dz.addEventListener('click', () => pi.click());
@@ -1234,7 +1178,7 @@ function bind() {
     if (b.dataset.act === 'right') movePhoto(i, i + 1);
     if (b.dataset.act === 'del') {
       const [ph] = P.photos.splice(i, 1);
-      delete P.faces[ph.id]; delete P.ai[ph.id];
+      delete P.faces[ph.id];
       P.scenes.forEach((s) => { if (s.photoId === ph.id) s.photoId = null; });
       renderPhotos(); changed();
     }
@@ -1244,73 +1188,53 @@ function bind() {
   pg.addEventListener('dragover', (e) => { const li = e.target.closest('li'); if (S.dragIdx < 0 || !li) return; e.preventDefault(); $$('#photoGrid li').forEach((l) => l.classList.toggle('drop-target', l === li)); });
   pg.addEventListener('drop', (e) => { const li = e.target.closest('li'); if (S.dragIdx < 0 || !li) return; e.preventDefault(); movePhoto(S.dragIdx, +li.dataset.i); });
 
-  // 2단계
-  $('#lenCards').addEventListener('click', (e) => { const b = e.target.closest('[data-len]'); if (!b) return; P.plan.length = +b.dataset.len; renderStep2(); changed(); });
-  $('#typeCards').addEventListener('click', (e) => { const b = e.target.closest('[data-type]'); if (!b) return; P.plan.type = b.dataset.type; renderStep2(); changed(); });
-  $('#toneChips').addEventListener('click', (e) => { const b = e.target.closest('[data-tone]'); if (!b) return; P.plan.tone = b.dataset.tone; renderStep2(); changed(); });
-  $('#genScript').addEventListener('click', generate);
-  $('#addScene').addEventListener('click', () => { P.scenes.push({ id: uid('s'), text: '새 장면 문장을 입력하세요.', cues: null, photoId: null, transition: 'cut', dur: 0 }); changed(); renderSceneList(); const tas = $$('#sceneList textarea'); const last = tas[tas.length - 1]; if (last) { last.focus(); last.select(); } });
-  const sl = $('#sceneList');
-  sl.addEventListener('input', (e) => {
-    const ta = e.target.closest('[data-scene-text]'); if (!ta) return;
-    const i = +ta.dataset.sceneText;
-    P.scenes[i].text = ta.value.replace(/\u2026/g, ' ').replace(/\n+/g, ' ');
-    P.scenes[i].cues = null;
-    autoGrow(ta); changed();
-  });
-  sl.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-sact]'); if (!b) return;
-    const i = +b.closest('.scene').dataset.i;
-    if (b.dataset.sact === 'up' && i > 0) [P.scenes[i - 1], P.scenes[i]] = [P.scenes[i], P.scenes[i - 1]];
-    else if (b.dataset.sact === 'down' && i < P.scenes.length - 1) [P.scenes[i + 1], P.scenes[i]] = [P.scenes[i], P.scenes[i + 1]];
-    else if (b.dataset.sact === 'del') P.scenes.splice(i, 1);
-    else return;
-    changed(); renderSceneList();
-  });
-
-  // 3단계
-  $('#imgSrcChips').addEventListener('click', (e) => { const b = e.target.closest('[data-imgsrc]'); if (!b) return; P.design.imageSource = b.dataset.imgsrc; changed(); renderStep3(); });
+  // ── 2단계
+  $('#setGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-set]'); if (b) applySet(b.dataset.set); });
   const vg = $('#voiceGrid');
-  const pickVoice = (id) => { P.design.voice = id; $$('#voiceGrid [data-voice]').forEach((v) => v.setAttribute('aria-checked', v.dataset.voice === id)); changed(); };
-  vg.addEventListener('click', (e) => { const pv = e.target.closest('[data-pv]'); if (pv) { previewVoice(pv.dataset.pv, pv); return; } const v = e.target.closest('[data-voice]'); if (v) pickVoice(v.dataset.voice); });
-  vg.addEventListener('keydown', (e) => { const v = e.target.closest('[data-voice]'); if (v && e.target === v && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickVoice(v.dataset.voice); } });
-  const pickLayout = (id) => { P.design.layout = id; changed(); $$('[data-layout]').forEach((b) => b.setAttribute('aria-checked', b.dataset.layout === id)); syncTitleColors(); };
-  $('#layoutGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-layout]'); if (b) pickLayout(b.dataset.layout); });
-  $('#layoutChips').addEventListener('click', (e) => { const b = e.target.closest('[data-layout]'); if (b) pickLayout(b.dataset.layout); });
-  $('#presetGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-preset]'); if (!b) return; P.design.preset = b.dataset.preset; $$('#presetGrid [data-preset]').forEach((x) => x.setAttribute('aria-checked', x === b)); changed(); });
-  const pickFont = async (id) => {
-    P.design.font = id; changed();
-    $$('#fontGrid [data-font]').forEach((x) => x.setAttribute('aria-checked', x.dataset.font === id));
-    await withTimeout(E.ensureFonts(allText(), [id]), 4000);
-    presetDone = ''; S.dirty = true; scheduleThumbs(true);
+  vg.addEventListener('click', (e) => {
+    const v = e.target.closest('[data-voice]'); if (!v) return;
+    P.design.voice = v.dataset.voice;
+    $$('#voiceGrid [data-voice]').forEach((x) => x.setAttribute('aria-checked', String(x === v)));
+    changed(); updateVoiceNote(); previewVoice(v.dataset.voice);
+  });
+  $('#speedSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-speed]'); if (!b) return;
+    root.settings.voiceSpeed = +b.dataset.speed; saveRoot(); setSpeed(root.settings.voiceSpeed);
+    if (P.design.voice !== 'none') previewVoice(P.design.voice);
+  });
+  $('#titleEditBtn').addEventListener('click', () => {
+    const box = $('#titleInputs'); box.hidden = !box.hidden;
+    $('#titleEditBtn').textContent = box.hidden ? '바꾸기' : '접기';
+    if (!box.hidden) $('#title1').focus();
+  });
+  const titleInput = (k) => (e) => {
+    P.design[k] = e.target.value.replace(/\u2026/g, '');
+    P.design.titleAuto = false;
+    $('#title1').value = P.design.title1; $('#title2').value = P.design.title2;
+    renderTitleViewOnly(); changed();
   };
-  $('#fontGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-font]'); if (b) pickFont(b.dataset.font); });
-  const titleInput = (k, other) => (e) => { P.design[k] = e.target.value.replace(/\u2026/g, ''); P.design.titleAuto = false; $(other).value = P.design[k]; changed(); E.ensureFonts(P.design[k], [P.design.font]).then(() => { S.dirty = true; }); };
-  $('#title1').addEventListener('input', titleInput('title1', '#title1e'));
-  $('#title2').addEventListener('input', titleInput('title2', '#title2e'));
-  $('#title1e').addEventListener('input', titleInput('title1', '#title1'));
-  $('#title2e').addEventListener('input', titleInput('title2', '#title2'));
-  $('#introToggle').addEventListener('change', (e) => { P.design.intro = e.target.checked; changed(); });
-  $('#wmToggle').addEventListener('change', (e) => { P.design.watermark = e.target.checked; changed(); });
+  $('#title1').addEventListener('input', titleInput('title1'));
+  $('#title2').addEventListener('input', titleInput('title2'));
+  $('#bgmSwitch').addEventListener('change', (e) => {
+    if (e.target.checked) P.bgm.id = P.bgmLast || 'brightPiano';
+    else { P.bgmLast = P.bgm.id; P.bgm.id = 'none'; }
+    renderBgm(); changed();
+  });
+  $('#bgmList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bgm]'); if (!b) return;
+    P.bgm.id = b.dataset.bgm; P.bgmLast = b.dataset.bgm;
+    $('#bgmSwitch').checked = true;
+    renderBgm(); changed(); previewBgm(b.dataset.bgm);
+  });
 
-  // 4단계
+  // ── 3단계
   $('#playBtn').addEventListener('click', play);
-  $('#tc1').addEventListener('input', (e) => { P.design.titleColor1 = e.target.value; changed(); });
-  $('#tc2').addEventListener('input', (e) => { P.design.titleColor2 = e.target.value; presetDone = ''; changed(); });
-  $('#tcReset').addEventListener('click', () => { P.design.titleColor1 = null; P.design.titleColor2 = null; syncTitleColors(); changed(); });
-  $('#presetSel').addEventListener('change', (e) => { P.design.preset = e.target.value; changed(); });
-  $('#fontSel').addEventListener('change', (e) => pickFont(e.target.value));
-  $('#subSize').addEventListener('input', (e) => { P.design.subSize = +e.target.value; $('#subSizeV').textContent = `${e.target.value}px`; changed(); });
-  $('#subPos').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; P.design.subPos = b.dataset.v; P.design.subOffsetY = 0; setSeg('#subPos', b.dataset.v); changed(); });
-  $('#subBg').addEventListener('change', (e) => { P.design.subBg = e.target.checked; changed(); });
-  $('#subOffReset').addEventListener('click', () => { P.design.subOffsetY = 0; changed(); });
   const tlBox = $('#timeline');
   let tlDown = false;
   tlBox.addEventListener('pointerdown', (e) => { tlDown = true; seekFromTimeline(e); });
   tlBox.addEventListener('pointermove', (e) => { if (tlDown && e.pointerType === 'mouse') seekFromTimeline(e); });
   window.addEventListener('pointerup', () => { tlDown = false; });
-  window.addEventListener('resize', () => { S.tlSig = ''; if (S.step === 4) renderTimeline(); S.dirty = true; });
-  // 자막 드래그 미세조정
+  window.addEventListener('resize', () => { S.tlSig = ''; if (S.step === 3) renderTimeline(); S.dirty = true; });
   const mc = mainCanvas();
   let drag = null;
   mc.addEventListener('pointerdown', (e) => {
@@ -1336,11 +1260,10 @@ function bind() {
     else if (drag) play();
     drag = null; $('#canvasWrap').classList.remove('dragging');
   });
-  // 장면 속성
   $('#scenePhotos').addEventListener('click', (e) => {
     const b = e.target.closest('[data-photo]'); const ts = curScene(); if (!b || !ts || ts.extra) return;
     P.scenes[ts.i].photoId = b.dataset.photo; changed();
-    $$('#scenePhotos [data-photo]').forEach((x) => x.setAttribute('aria-checked', x === b));
+    $$('#scenePhotos [data-photo]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
     S.tlSig = ''; setTimeout(renderFaceEditor, 80);
   });
   $('#sceneUpload').addEventListener('change', async (e) => {
@@ -1348,88 +1271,68 @@ function bind() {
     const added = await importFiles(e.target.files); e.target.value = '';
     if (added[0]) { P.scenes[ts.i].photoId = added[0].id; changed(); setTimeout(renderSceneProp, 120); }
   });
-  $('#sceneTrans').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); const ts = curScene(); if (!b || !ts || ts.extra) return; P.scenes[ts.i].transition = b.dataset.v; setSeg('#sceneTrans', b.dataset.v); changed(); });
-  $('#sceneDur').addEventListener('input', (e) => { const ts = curScene(); if (!ts || ts.extra) return; const v = +e.target.value; P.scenes[ts.i].dur = v < 0.8 ? 0 : v; changed(); });
-  $('#sceneText').addEventListener('input', (e) => { const ts = curScene(); if (!ts || ts.extra) return; P.scenes[ts.i].text = e.target.value.replace(/\u2026/g, ' ').replace(/\n+/g, ' '); P.scenes[ts.i].cues = null; changed(); clearTimeout(S.cueT); S.cueT = setTimeout(renderCueList, 300); });
-  $('#cueList').addEventListener('input', (e) => {
-    const inp = e.target.closest('[data-cue]'); const ts = curScene(); if (!inp || !ts || ts.extra) return;
-    const sc = P.scenes[ts.i]; const cues = effCues(sc); cues[+inp.dataset.cue] = inp.value.replace(/\u2026/g, ''); sc.cues = cues; changed();
-    const len = inp.nextElementSibling; if (len) { len.textContent = `${inp.value.length}자 · ${E.cueDur(inp.value).toFixed(1)}초 · 수동`; len.classList.toggle('bad', inp.value.replace(/\s/g, '').length > E.CUE_MAX); }
+  $('#sceneText').addEventListener('input', (e) => {
+    const ts = curScene(); if (!ts || ts.extra) return;
+    P.scenes[ts.i].text = e.target.value.replace(/\u2026/g, ' ').replace(/\n+/g, ' ');
+    P.scenes[ts.i].cues = null;
+    changed(); clearTimeout(S.cueT); S.cueT = setTimeout(renderSceneProp, 400);
   });
-  $('#cueList').addEventListener('click', (e) => { const b = e.target.closest('[data-cact]'); if (b) cueAction(b.dataset.cact, +(b.dataset.j || 0)); });
-  $('#cueSplitAuto').addEventListener('click', () => cueAction('auto'));
-  $('#cueReset').addEventListener('click', () => { const ts = curScene(); if (!ts || ts.extra) return; P.scenes[ts.i].cues = null; changed(); renderCueList(); });
-  // 얼굴
-  $('#faceMode').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-v]'); if (!b) return;
-    P.face.mode = b.dataset.v; setSeg('#faceMode', b.dataset.v); changed();
-    if (b.dataset.v !== 'none' && 'FaceDetector' in window) getPool(P).forEach((ph) => { if (!(P.faces[ph.id] || []).length) autoDetect(ph, true); });
+  $('#bgmSwitch3').addEventListener('change', (e) => {
+    if (e.target.checked) P.bgm.id = $('#bgmSel').value || P.bgmLast || 'brightPiano';
+    else { P.bgmLast = P.bgm.id; P.bgm.id = 'none'; }
+    changed();
   });
-  const fc = $('#faceCanvas');
-  fc.addEventListener('pointerdown', (e) => { const p = facePoint(e); if (!p) return; faceDraw = { a: p, rect: { x: p.x, y: p.y, w: 0, h: 0 } }; fc.setPointerCapture(e.pointerId); });
-  fc.addEventListener('pointermove', (e) => { if (!faceDraw) return; const p = facePoint(e); const a = faceDraw.a; faceDraw.rect = { x: Math.min(a.x, p.x), y: Math.min(a.y, p.y), w: Math.abs(p.x - a.x), h: Math.abs(p.y - a.y) }; renderFaceEditor(); });
-  fc.addEventListener('pointerup', () => {
-    if (!faceDraw) return; const r = faceDraw.rect; faceDraw = null;
-    const ph = facePhoto();
-    if (ph && r.w > 0.02 && r.h > 0.02) {
-      (P.faces[ph.id] ||= []).push(r);
-      if (P.face.mode === 'none') { P.face.mode = 'sticker'; setSeg('#faceMode', 'sticker'); toast('얼굴 보호를 "스티커"로 켰어요. 방식은 위에서 바꿀 수 있어요.'); }
-      changed();
+  $('#bgmSel').addEventListener('change', (e) => {
+    P.bgm.id = e.target.value; P.bgmLast = e.target.value;
+    $('#bgmSwitch3').checked = true; changed();
+  });
+  $('#faceSwitch').addEventListener('change', (e) => {
+    P.face.mode = e.target.checked ? 'sticker' : 'none';
+    changed(); renderFaceEditor();
+    if (e.target.checked && 'FaceDetector' in window) {
+      getPool(P).forEach((ph) => { if (!(P.faces[ph.id] || []).length) autoDetect(ph, true); });
+      setTimeout(() => { S.dirty = true; renderFaceEditor(); }, 600);
     }
-    renderFaceEditor();
   });
-  $('#faceAuto').addEventListener('click', () => { const ph = facePhoto(); if (ph) autoDetect(ph); });
-  $('#faceClear').addEventListener('click', () => { const ph = facePhoto(); if (!ph) return; delete P.faces[ph.id]; delete P.ai[ph.id]; changed(); renderFaceEditor(); });
-  $('#faceAi').addEventListener('click', runFaceAi);
-  // BGM
-  const bl = $('#bgmList');
-  const pickBgm = (id) => { P.bgm.id = id; $$('#bgmList [data-bgm]').forEach((x) => x.setAttribute('aria-checked', x.dataset.bgm === id)); changed(); M.getBgmBuffer(id).catch(() => null); };
-  bl.addEventListener('click', (e) => { const pv = e.target.closest('[data-bgmpv]'); if (pv) { previewBgm(pv.dataset.bgmpv); return; } const b = e.target.closest('[data-bgm]'); if (b) pickBgm(b.dataset.bgm); });
-  bl.addEventListener('keydown', (e) => { const b = e.target.closest('[data-bgm]'); if (b && e.target === b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickBgm(b.dataset.bgm); } });
-  $('#bgmFile').addEventListener('change', async (e) => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try {
-      const buf = await engine.decode(await f.arrayBuffer());
-      S.customBgm = { name: f.name.replace(/\.[^.]+$/, ''), buffer: buf };
-      P.bgm.id = 'custom'; renderBgmList(); changed();
-      $('#bgmCustomName').textContent = `업로드됨: ${f.name} (새로고침하면 다시 올려야 해요)`;
-      toast('내 음악을 적용했어요.', 'ok');
-    } catch (err) { toast('이 오디오 파일을 읽지 못했어요. MP3/M4A/WAV를 사용해 주세요.', 'err'); }
+  $('#faceCanvas').addEventListener('click', faceTap);
+  $('#faceClear').addEventListener('click', () => {
+    const ph = facePhoto(); if (!ph) return;
+    delete P.faces[ph.id]; changed(); renderFaceEditor();
   });
-  $('#bgmDb').addEventListener('input', (e) => { P.bgm.db = +e.target.value; $('#bgmDbV').textContent = `${P.bgm.db} dB`; changed(); });
-  $('#bgmFade').addEventListener('change', (e) => { P.bgm.fade = e.target.checked; changed(); });
-  // 목소리
-  $('#voiceSel').addEventListener('change', (e) => { P.design.voice = e.target.value; changed(); updateVoiceStatus(); });
-  $('#voiceGen').addEventListener('click', generateVoice);
-  $('#voicePlay').addEventListener('click', playVoiceOnly);
-  $('#voiceDb').addEventListener('input', (e) => { P.voice.db = +e.target.value; $('#voiceDbV').textContent = `${P.voice.db > 0 ? '+' : ''}${P.voice.db} dB`; changed(); });
 
-  // 5단계
+  // ── 4단계
   $('#exportBtn').addEventListener('click', startExport);
   $('#exportCancel').addEventListener('click', () => { S.cancelExport = true; });
   $('#exportAgain').addEventListener('click', resetExport);
   $('#ogDownload').addEventListener('click', () => {
     renderOGCard();
-    $('#ogCanvas').toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `쇼츠픽Pro_썸네일_${fileStamp()}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
+    $('#ogCanvas').toBlob((b) => {
+      if (!b) return;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+      a.download = `쇼츠픽Pro_썸네일_${fileStamp()}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, 'image/png');
   });
   $('#copyScript').addEventListener('click', copyScript);
 
   // 설정
   $('#apiKeySave').addEventListener('click', () => {
     root.apiKey = $('#apiKey').value.trim();
-    root.settings.voiceStyle = $('#voiceStyle').value.trim() || '밝고 편안하게';
-    root.settings.voiceSpeed = +$('#voiceSpeed').value || 1;
+    root.settings.voiceStyle = $('#voiceStyle').value.trim() || '밝고 편하고 따뜻하게';
     saveRoot(); closeSettings(); pvCache.clear();
     toast(root.apiKey ? 'API 키를 이 브라우저에 저장했어요.' : '설정을 저장했어요.', 'ok');
     if (P && !$('#editor').hidden) { goStep(S.step, true); invalidate(); }
   });
-  $('#apiKeyDel').addEventListener('click', () => { root.apiKey = ''; $('#apiKey').value = ''; saveRoot(); pvCache.clear(); toast('API 키를 삭제했어요.'); if (P && !$('#editor').hidden) { goStep(S.step, true); invalidate(); } });
-  $('#voiceSpeed').addEventListener('input', (e) => { $('#voiceSpeedV').textContent = `${(+e.target.value).toFixed(2)}×`; });
+  $('#apiKeyDel').addEventListener('click', () => {
+    root.apiKey = ''; $('#apiKey').value = ''; saveRoot(); pvCache.clear();
+    toast('API 키를 삭제했어요.');
+    if (P && !$('#editor').hidden) { goStep(S.step, true); invalidate(); }
+  });
 
-  // 단축키: 스페이스 재생/정지
   document.addEventListener('keydown', (e) => {
     if (e.code !== 'Space' && e.key !== ' ') return;
-    if ($('#editor').hidden || S.step !== 4) return;
+    if ($('#editor').hidden || S.step !== 3) return;
     const t = e.target;
     if (t.closest && t.closest('input, textarea, select, [contenteditable="true"], dialog[open]')) return;
     if (t.closest && t.closest('[role="radio"], #props button')) return;
@@ -1438,6 +1341,12 @@ function bind() {
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && S.playing && !S.exporting) pause(); });
   window.addEventListener('pagehide', () => { if (P) saveNow(); });
+}
+function renderTitleViewOnly() {
+  const t1 = P.design.title1 || '', t2 = P.design.title2 || '';
+  $('#titleView').innerHTML = t1 || t2
+    ? `<p class="tv-1">${esc(t1)}</p><p class="tv-2">${esc((t2 || '').replace(/\*/g, ''))}</p>`
+    : '<p class="muted small">제목이 아직 없어요.</p>';
 }
 
 /* ───────────────────────── 시작 ───────────────────────── */
@@ -1450,6 +1359,7 @@ async function boot() {
   await fontsReady;
   startHero();
   requestAnimationFrame(loop);
+  E.preloadSamples();
   if (root.lastView === 'editor' && root.currentId && localStorage.getItem(PKEY(root.currentId))) await openProject(root.currentId, true);
   if (/[?&]selftest/.test(location.search)) selfTest();
 }
@@ -1463,12 +1373,9 @@ async function selfTest() {
   const bad = cues.filter((c) => c.length > E.CUE_MAX && c.includes(' '));
   log('scenes', T.scenes.length, 'total', T.total.toFixed(1), 'cues', cues.length);
   log('cue lengths', cues.map((c) => c.length).join(','));
-  log('over15 multiword', bad.length, 'ellipsis', cues.some((c) => /…|\.\.\./.test(c)), 'title', P.design.title1, '/', P.design.title2);
-  log('scene texts', P.scenes.map((s) => s.text).join(' | '));
+  log('over15 multiword', bad.length, 'title', P.design.title1, '/', P.design.title2);
   log('mime', M.pickMime());
-  const t0 = performance.now();
-  const b = await M.getBgmBuffer('lofi'); log('bgm lofi', b.duration.toFixed(2), 's', Math.round(performance.now() - t0), 'ms');
-  for (let s = 1; s <= 5; s++) goStep(s);
+  for (let s = 1; s <= 4; s++) goStep(s);
   log('steps ok, saved', !!localStorage.getItem(PKEY(P.id)));
 }
 
