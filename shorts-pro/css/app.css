@@ -277,8 +277,8 @@ input[type=range] { width: 100%; accent-color: var(--mint); }
 .tl-scene.intro span { background: rgba(0,0,0,.25); color: #0B0E13; }
 .tl-cue { position: absolute; top: 0; height: 14px; border-radius: 4px; background: rgba(200,247,81,.55); border: 1px solid rgba(0,0,0,.35); }
 .tl-head { position: absolute; top: 4px; bottom: 4px; width: 2px; background: #fff; border-radius: 2px; pointer-events: none; box-shadow: 0 0 0 1px rgba(0,0,0,.4); left: 8px; }
-.props { display: grid; gap: 10px; min-width: 0; }
-.prop { background: var(--ed-panel); border: 1px solid var(--ed-line); border-radius: var(--r); }
+.props { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+.prop { background: var(--ed-panel); border: 1px solid var(--ed-line); border-radius: var(--r); min-width: 0; }
 .prop summary { display: flex; align-items: center; gap: 9px; padding: 15px 18px; font-weight: 800; cursor: pointer; list-style: none; }
 .prop summary::-webkit-details-marker { display: none; }
 .prop summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--ed-mute); border-bottom: 2px solid var(--ed-mute); transform: rotate(45deg); transition: .2s; }
