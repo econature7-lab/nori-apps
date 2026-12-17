@@ -156,7 +156,7 @@
         <details><summary>정말 무료인가요?</summary><p>네, 전부 무료예요. 대본·자막·2줄 제목·배경음악·영상 제작·저장까지 0원이고, 서버가 없어서 결제할 곳도 없어요. 무료 Gemini 키를 넣으면 AI 성우 목소리까지 무료 사용량 안에서 쓸 수 있어요.</p></details>
         <details><summary>링크를 넣으면 정말 자동으로 가져오나요?</summary><p>네. 블로그·카페·상품·일반 웹페이지 링크를 넣고 <b>가져오기</b>를 누르면 본문 글과 사진을 앱이 직접 읽어 옵니다(공개 글 기준). 아주 드물게 사이트가 막는 경우에만 본문을 복사해 메모 칸에 붙여넣으면 똑같이 만들 수 있어요.</p></details>
         <details><summary>API 키 없이도 영상이 만들어지나요?</summary><p>네. 키 없이도 대본·자막·2줄 제목을 자동으로 만들고, 음악을 붙여 영상 제작·저장까지 전부 무료로 됩니다. 무료 Gemini 키를 넣으면 AI 성우 목소리까지 추가돼요.</p></details>
-        <details><summary>아이폰에서도 되나요?</summary><p>최신 iOS 사파리에서는 대부분 동작하지만, 기기에 따라 영상 녹화(MediaRecorder)가 제한될 수 있어요. 문제가 있다면 PC 크롬·엣지에서 저장해 주세요.</p></details>
+        <details><summary>아이폰에서도 되나요?</summary><p>네. 아이폰 사파리에서는 MP4(H.264)로 저장되고, 기기 메모리를 아끼려고 720×1280으로 녹화해요(PC는 1080×1920). 사진이 50장이어도 중간에 끊기지 않게 만들었지만, 아주 오래된 기기에서는 PC 크롬·엣지로 저장하는 편이 안전해요.</p></details>
         <details><summary>내 사진이 어딘가로 올라가나요?</summary><p>아니요. 사진·대본은 이 브라우저(localStorage)에만 저장돼요. 링크를 가져올 때는 그 글 주소만 공개 프록시로 전달되고, AI 기능을 쓸 때만 해당 텍스트/사진이 내 키로 구글 Gemini에 전송돼요.</p></details>
       </div>
     </section>
@@ -332,6 +332,7 @@
             </details>
 
             <div class="voice-status" id="voiceStatus" aria-live="polite"></div>
+            <button class="btn btn-soft btn-sm block mt8" type="button" id="voiceMake3" hidden><svg><use href="#i-mic"/></svg>목소리 먼저 만들기 (미리보기에서 소리까지)</button>
           </div>
         </div>
       </section>

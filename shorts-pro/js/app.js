@@ -887,7 +887,10 @@ function renderEdit() {
   M.getBgmBuffer(P.bgm.id || 'brightPiano').catch(() => null);
   if (root.apiKey && P.design.voice !== 'none') {
     $('#voiceStatus').className = 'voice-status';
-    $('#voiceStatus').textContent = `영상을 만들 때 ${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name} 목소리로 ${speedNow()}x 속도로 읽어요 · 말하기 톤 ${toneLabel()}(대본 분위기 자동)`;
+    const vname = (M.VOICES.find((v) => v.id === P.design.voice) || {}).name;
+    $('#voiceStatus').textContent = voiceFresh()
+      ? `${vname} 목소리 준비 완료 · ${speedNow()}x · 재생 버튼을 누르면 목소리까지 들려요`
+      : `영상을 만들 때 ${vname} 목소리로 ${speedNow()}x 속도로 읽어요 · 말하기 톤 ${toneLabel()}(대본 분위기 자동)`;
   } else if (P.design.voice !== 'none') {
     $('#voiceStatus').className = 'voice-status';
     $('#voiceStatus').textContent = '키 없이도 대본·자막·저장까지 무료예요. 목소리만 빠지고 자막·음악은 그대로 들어가요.';
@@ -895,6 +898,8 @@ function renderEdit() {
     $('#voiceStatus').className = 'voice-status';
     $('#voiceStatus').textContent = '';
   }
+  const mk = $('#voiceMake3');
+  if (mk) mk.hidden = !(root.apiKey && P.design.voice !== 'none' && !voiceFresh());
 }
 function setSeg(sel, v) { $$(`${sel} button`).forEach((b) => b.setAttribute('aria-checked', b.dataset.v === v)); }
 function renderTimeline() {
@@ -1213,6 +1218,7 @@ function renderExportInfo() {
     <dt>디자인</dt><dd>${esc(set.name)}</dd>
     <dt>목소리</dt><dd>${voice}${speedTxt}</dd>${tone}<dt>배경음악</dt><dd>${esc(bgmName)}</dd>
     <dt>형식</dt><dd>${fmt}${fmtNote} · ${ES.w}×${ES.h} · ${ES.fps}fps (${Math.round(ES.vbps / 1e6)}Mbps)</dd>`;
+  if (ES.mobile) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>아이폰·모바일에서는 녹화가 끊기지 않도록 720×1280으로 저장해요. PC에서는 1080×1920이에요.</dd>');
   // 목소리를 아직 안 만들었으면 4단계에서 바로 만들 수 있게 버튼을 보여 준다
   const needVoice = P.design.voice !== 'none' && !!root.apiKey && !voiceFresh() && !S.result && !S.exporting;
   const vp = $('#voicePrepRow');
@@ -1661,6 +1667,7 @@ function bind() {
   $('#bgmSel').addEventListener('change', (e) => {
     P.bgm.id = e.target.value; P.bgmLast = e.target.value;
     $('#bgmSwitch3').checked = true; changed();
+    previewBgm(e.target.value);
   });
   $('#bgmPreview3').addEventListener('click', () => {
     const id = $('#bgmSel').value || P.bgm.id;
@@ -1685,6 +1692,18 @@ function bind() {
   // ── 4단계
   $('#exportBtn').addEventListener('click', () => { unlockAudio(); startExport(); });
   $('#exportPlay').addEventListener('click', playExportPreview);
+  $('#voiceMake3').addEventListener('click', async () => {
+    unlockAudio();
+    const btn = $('#voiceMake3');
+    btn.disabled = true;
+    try {
+      await ensureVoice($('#voiceStatus'));
+      S.tl = null; S.tlSig = ''; S.dirty = true;
+      renderEdit();
+      toast('목소리를 만들었어요. 재생 버튼을 누르면 목소리까지 들려요.', 'ok');
+    } catch (e) { toast(e.message || '목소리를 만들지 못했어요.', 'err'); }
+    finally { btn.disabled = false; }
+  });
   $('#voicePrep').addEventListener('click', prepVoice);
   $('#exportCancel').addEventListener('click', () => { S.cancelExport = true; });
   $('#exportAgain').addEventListener('click', resetExport);
