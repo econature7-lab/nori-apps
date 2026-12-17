@@ -272,6 +272,7 @@ input[type=range] { width: 100%; accent-color: var(--mint); }
 .tl-cues { height: 14px; margin-top: 6px; }
 .tl-scene { position: absolute; top: 0; height: 44px; border-radius: 8px; overflow: hidden; background: #222a36 center/cover no-repeat; border: 1.5px solid rgba(0,0,0,.6); }
 .tl-scene.sel { border-color: var(--mint); box-shadow: 0 0 0 1.5px var(--mint); }
+.tl-scene .ph { position: absolute; top: 0; height: 44px; background: #2a3341 center/cover no-repeat; border-right: 1px solid rgba(0,0,0,.55); }
 .tl-scene span { position: absolute; left: 4px; bottom: 2px; font-size: 10px; font-weight: 800; background: rgba(0,0,0,.6); padding: 0 5px; border-radius: 6px; }
 .tl-scene.intro { background: var(--grad); }
 .tl-scene.intro span { background: rgba(0,0,0,.25); color: #0B0E13; }

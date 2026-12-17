@@ -1,8 +1,8 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js?v=20261217l';
-import * as M from './media.js?v=20261217l';
-import * as L from './link.js?v=20261217l';
-import { initAds, refreshAds } from './ads.js?v=20261217l';
+import * as E from './engine.js?v=20261217m';
+import * as M from './media.js?v=20261217m';
+import * as L from './link.js?v=20261217m';
+import { initAds, refreshAds } from './ads.js?v=20261217m';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
@@ -51,7 +51,7 @@ const SET1 = E.DESIGN_SETS[0];
 const DEFAULT_DESIGN = {
   set: SET1.id, imageSource: 'auto', voice: 'Kore', layout: SET1.layout, preset: SET1.preset, font: SET1.font,
   title1: '', title2: '', titleColor1: null, titleColor2: null, titleAuto: true,
-  intro: true, watermark: false, subSize: 62, subPos: 'bottom', subBg: false, subOffsetY: 0, appendExtra: true,
+  intro: true, watermark: false, subSize: 62, subPos: 'bottom', subBg: false, subOffsetY: 0,
 };
 function newProject(name) {
   const now = Date.now();
@@ -411,37 +411,50 @@ async function runFetch(quiet) {
     P.source.linkUrl = url;
     P.source.linkText = r.text;
     P.source.fetchedUrl = r.resolvedUrl || url;
-    // 사진: 본문 이미지 최대 10장을 프록시로 받아 넣는다
+    // 사진: 본문 사진이 많으면 글 전체(처음·중간·끝)에서 골고루 골라 최대 50장을 받아 넣는다
+    const room = Math.max(0, MAX_PHOTOS - P.photos.length);
+    const found = (r.images || []).filter((u) => !/\.gif(\?|$)/i.test(u));
+    const imgs = room ? L.pickEvenly(found, Math.min(room, L.MAX_LINK_PHOTOS)) : [];
     let ok = 0;
     const errs = [];
-    const imgs = (r.images || []).filter((u) => !/\.gif(\?|$)/i.test(u)).slice(0, 10);
     if (imgs.length) {
-      showMakeState(`${icon('image')} 사진 ${imgs.length}장 가져오는 중… 0/${imgs.length}`);
-      for (let i = 0; i < imgs.length; i++) {
-        if (P.photos.length >= MAX_PHOTOS) break;
-        showMakeState(`${icon('image')} 사진 가져오는 중… ${i + 1}/${imgs.length}`);
-        const im = await L.loadProxied(imgs[i]);
-        if (!im) { errs.push(['load', imgs[i].slice(0, 80)]); continue; }
-        try {
-          P.photos.push({ id: uid('ph'), origin: 'source', src: imageToDataURL(im, 1280) });
-          ok++;
-        } catch (e) { errs.push(['conv', String(e).slice(0, 80)]); }
-      }
+      const got = new Array(imgs.length).fill(null);
+      let next = 0, loaded = 0;
+      const say = () => showMakeState(`${icon('image')} 사진 가져오는 중… ${loaded}/${imgs.length}`);
+      say();
+      // 4장씩 동시에 받는다 — 50장을 한 장씩 줄 세우면 오래 걸린다
+      const worker = async () => {
+        for (;;) {
+          const i = next++;
+          if (i >= imgs.length) return;
+          const im = await L.loadProxied(imgs[i]);
+          loaded++;
+          if (!im) { errs.push(['load', imgs[i].slice(0, 80)]); say(); continue; }
+          try { got[i] = { id: uid('ph'), origin: 'source', src: imageToDataURL(im, 1280) }; }
+          catch (e) { errs.push(['conv', String(e).slice(0, 80)]); }
+          say();
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, imgs.length) }, worker));
+      got.forEach((ph) => { if (ph) { P.photos.push(ph); ok++; } });
     }
     resolveImageSource(P);
-    window.__lastFetch = { url, via: r.via, resolvedVia: r.resolvedVia, site: r.site, resolvedUrl: r.resolvedUrl, text: r.text.length, found: imgs.length, saved: ok, errs };
+    window.__lastFetch = { url, via: r.via, resolvedVia: r.resolvedVia, site: r.site, resolvedUrl: r.resolvedUrl, text: r.text.length, found: found.length, picked: imgs.length, saved: ok, errs };
     renderPhotos(); renderLinkResult();
     showMakeState('');
     const moved = r.resolvedUrl && r.resolvedUrl !== url;
     const thin = E.charLen(r.text) < 120;
+    const parts = [];
     if (r.via === 'naver-rss') {
-      linkNotice('블로그 최근 목록(RSS)에서 이 글을 찾아 가져왔어요. 본문이 짧으면 원문을 복사해 <b>메모·대본</b> 칸에 붙여넣으세요.', 'soft');
-    } else if (moved || thin) {
-      const parts = [];
+      parts.push('블로그 최근 목록(RSS)에서 이 글을 찾아 가져왔어요. 본문이 짧으면 원문을 복사해 <b>메모·대본</b> 칸에 붙여넣으세요.');
+    } else {
       if (moved) parts.push(`단축 링크를 원래 주소로 열었어요 → <b>${esc(shortUrl(r.resolvedUrl))}</b>`);
       if (thin) parts.push(`사진 위주 글이라 글자가 적어요(${E.charLen(r.text)}자). <b>메모·대본</b> 칸에 한두 줄만 더 넣으면 자막이 풍성해져요.`);
-      linkNotice(parts.join('<br/>'), 'soft');
     }
+    if (found.length > imgs.length && imgs.length) {
+      parts.push(`본문 사진 ${found.length}장 중 앞·중간·끝을 골고루 <b>${imgs.length}장</b> 가져왔어요. 목록에서 <b>X</b>로 빼고 남은 사진만 쓸 수 있어요.`);
+    }
+    if (parts.length) linkNotice(parts.join('<br/>'), 'soft');
     if (!quiet) toast(ok ? `본문과 사진 ${ok}장을 가져왔어요.` : '본문을 가져왔어요.', 'ok');
     changed();
     return true;
@@ -636,9 +649,13 @@ function updateDesignNotes() {
     $('#setGrid').after(n);
   }
   const label = P.design.imageSource === 'original' ? '링크 사진' : P.design.imageSource === 'mine' ? '내 사진' : '샘플 사진';
+  const T = tl();
+  const pace = T.photoPer > 0 && pool.length >= 8
+    ? `한 장 약 ${T.photoPer.toFixed(1)}초씩 빠르게 넘어가요`
+    : '장면마다 한 장씩 보여줘요';
   n.textContent = pool.fallback
     ? '쓸 수 있는 사진이 없어 샘플 사진으로 보여드려요.'
-    : `${label} ${pool.length}장 사용 · 사진이 모자라면 순환하고, 남으면 뒤에 2초씩 붙여요.`;
+    : `${label} ${pool.length}장 사용 · ${pace}`;
 }
 
 let thumbTimer = 0;
@@ -736,7 +753,7 @@ function renderTimeline() {
   const box = $('#timeline');
   const w = Math.max(200, box.clientWidth - 16);
   const pps = Math.max(w / T.total, 26);
-  const sig = [pps.toFixed(2), T.total.toFixed(3), T.intro, ...T.scenes.map((s) => `${s.start.toFixed(3)}:${s.photoId}:${s.cues.length}`)].join('|');
+  const sig = [pps.toFixed(2), T.total.toFixed(3), T.intro, ...T.scenes.map((s) => `${s.start.toFixed(3)}:${s.photoId}:${(s.photos || []).length}:${s.cues.length}`)].join('|');
   if (sig === S.tlSig) { markTimelineSel(); return; }
   S.tlSig = sig; S.pps = pps;
   const width = T.total * pps;
@@ -746,7 +763,15 @@ function renderTimeline() {
   T.scenes.forEach((s, k) => {
     const ph = findPhoto(P, s.photoId);
     const bg = ph ? `background-image:url('${thumbSrc(ph)}')` : '';
-    html += `<div class="tl-scene" data-k="${k}" style="left:${s.start * pps}px;width:${Math.max(4, s.dur * pps - 2)}px;${bg}"><span>${s.extra ? '사진' : s.i + 1}</span></div>`;
+    // 장면 안에서 사진이 여러 장이면 타임라인에도 사진이 바뀌는 자리를 작은 칸으로 보여 준다
+    const seq = (s.photos || []).length > 1 && s.dur * pps > 44 ? s.photos.slice(0, 24) : [];
+    const cells = seq.map((id, j) => {
+      const left = ((j * s.photoPer) / s.dur) * 100;
+      const w = (s.photoPer / s.dur) * 100;
+      const p2 = findPhoto(P, id);
+      return `<i class="ph" style="left:${left}%;width:${Math.min(100 - left, w)}%;${p2 ? `background-image:url('${thumbSrc(p2)}')` : ''}"></i>`;
+    }).join('');
+    html += `<div class="tl-scene" data-k="${k}" title="${s.extra ? '사진' : `사진 ${(s.photos || []).length || 1}장`}" style="left:${s.start * pps}px;width:${Math.max(4, s.dur * pps - 2)}px;${bg}">${cells}<span>${s.extra ? '사진' : s.i + 1}</span></div>`;
   });
   sc.innerHTML = html;
   cu.innerHTML = T.scenes.flatMap((s) => s.cues.map((c) => `<div class="tl-cue" style="left:${(s.start + c.start) * pps}px;width:${Math.max(3, (c.end - c.start) * pps - 2)}px" title="${esc(c.text)}"></div>`)).join('');
@@ -769,7 +794,9 @@ function seek(t, select) {
 function curScene() { const T = tl(); return T.scenes[S.sel] || T.scenes[0] || null; }
 function updateSceneLabel() {
   const ts = curScene(); const T = tl();
-  $('#sceneLabel').textContent = ts ? `${ts.extra ? '사진' : ts.i + 1} / ${T.scenes.length} · ${ts.dur.toFixed(1)}초` : '';
+  $('#sceneLabel').textContent = ts
+    ? `${ts.extra ? '사진' : ts.i + 1} / ${T.scenes.length} · ${ts.dur.toFixed(1)}초${ts.photos && ts.photos.length > 1 ? ` · 사진 ${ts.photos.length}장` : ''}`
+    : '';
 }
 function renderSceneProp() {
   if (!stepIs(3)) return;
@@ -962,7 +989,7 @@ function renderExportInfo() {
   const set = E.setOf(P.design.set);
   const voice = why && !strong ? '<span style="color:#FF8A8C">없음 (음악만)</span>' : `${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name}${voiceFresh() ? ' · 포함' : ` · 함께 생성`}`;
   const tone = P.design.voice !== 'none' && root.apiKey ? `<dt>말하기 톤</dt><dd>${esc(toneLabel())} · 대본 분위기에 맞춰 자동</dd>` : '';
-  $('#exportInfo').innerHTML = `<dt>길이</dt><dd>${fmtT(T.total)} (${T.scenes.length}장면${T.intro ? ' + 인트로 3초' : ''})</dd>
+  $('#exportInfo').innerHTML = `<dt>길이</dt><dd>${fmtT(T.total)} (${T.scenes.length}장면${T.intro ? ' + 인트로 3초' : ''}${T.photoCount ? ` · 사진 ${T.photoCount}장` : ''})</dd>
     <dt>디자인</dt><dd>${esc(set.name)}</dd>
     <dt>목소리</dt><dd>${voice}</dd>${tone}<dt>배경음악</dt><dd>${esc(bgmName)}</dd>
     <dt>형식</dt><dd>${fmt}${fmtNote} · 1080×1920 · 30fps (최대 12Mbps)</dd>`;
@@ -981,7 +1008,7 @@ function renderOGCard() {
 }
 async function waitImages() {
   const T = tl();
-  const ids = [...new Set(T.scenes.map((s) => s.photoId).filter(Boolean))];
+  const ids = [...new Set(T.scenes.flatMap((s) => (s.photos && s.photos.length ? s.photos : [s.photoId])).filter(Boolean))];
   const probe = document.createElement('canvas'); probe.width = 8; probe.height = 8;
   const px = probe.getContext('2d', { willReadFrequently: true }) || probe.getContext('2d');
   for (const id of ids) {

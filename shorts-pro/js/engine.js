@@ -7,6 +7,15 @@ export const CUE_SEC_PER_CHAR = 0.16, CUE_MIN_SEC = 1.1, CUE_MAX_SEC = 3.0;
 export const INTRO_SEC = 3;
 export const SENTENCE_MAX = 45;
 
+/* ── 사진 템포 ──
+   사진이 많을 때(20~50장) 한 장이 3초씩 머물면 쇼츠답지 않다.
+   장면(자막·목소리) 길이는 그대로 두고, 그 안에서 사진만 0.6~1.0초 간격으로 톡톡 넘긴다.
+   이렇게 하면 사용자가 남긴 사진이 한 장도 빠짐없이 영상에 들어간다. */
+export const PHOTO_SEC_MIN = 0.6;   // 아주 많을 때의 하한 — 50장이면 30초에 꼭 맞는다
+export const PHOTO_SEC_MAX = 1.0;   // 이보다 느리면 다시 '길게 끄는' 영상이 된다
+export const PHOTO_SCALE_MAX = 1.4; // 사진을 다 담으려고 장면을 늘릴 수 있는 최대 배율
+export const PHOTO_CYCLE_FROM = 8;  // 이 장수부터는 장면 수와 상관없이 사진을 빠르게 넘긴다
+
 export const LAYOUTS = [
   { id: 'full', name: '전체화면 9:16', desc: '사진을 꽉 채우고 위·아래 그라데이션' },
   { id: 'mint', name: '바이럴민트 3:4', desc: '검정 배경 + 민트 키워드 제목' },
@@ -351,15 +360,17 @@ export const cueDur = (text) => clamp(charLen(text) * CUE_SEC_PER_CHAR, CUE_MIN_
 /** 장면 + 큐 타임라인. voice: {durations:[]} (장면별 음성 길이) */
 export function buildTimeline(P, pool, voice) {
   const intro = P.design.intro ? INTRO_SEC : 0;
-  const scenes = [];
-  let t = intro;
-  const n = pool.length;
-  (P.scenes || []).forEach((sc, i) => {
+  const all = (pool && (pool.all || pool)) || [];
+  const n = all.length;
+  const list = P.scenes || [];
+
+  // 1) 장면 길이 — 음성·자막 길이 그대로 (여기는 예전과 같다)
+  const plan = list.map((sc, i) => {
     const texts = sc.cues && sc.cues.length ? sc.cues.map((x) => String(x).trim()).filter(Boolean) : chunkScene(sc.text || '');
     const durs = texts.map(cueDur);
     const base = durs.reduce((a, b) => a + b, 0);
     const vd = (voice && voice.durations && voice.durations[i]) || 0;
-    let dur = sc.dur > 0 ? +sc.dur : vd ? Math.max(vd + 0.3, 1.2) : texts.length ? base : 2;
+    const dur = sc.dur > 0 ? +sc.dur : vd ? Math.max(vd + 0.3, 1.2) : texts.length ? base : 2;
     const cues = [];
     if (texts.length) {
       if (vd) {
@@ -375,17 +386,60 @@ export function buildTimeline(P, pool, voice) {
       const last = cues[cues.length - 1];
       if (dur - last.end < 0.8) last.end = dur;
     }
-    const ph = (sc.photoId && (pool.all || pool).find((p) => p.id === sc.photoId)) || (n ? pool[i % n] : null);
-    scenes.push({ i, id: sc.id, start: t, dur, end: t + dur, cues, photoId: ph ? ph.id : null, transition: sc.transition || 'cut' });
-    t += dur;
+    return { dur, cues };
   });
-  if (P.design.appendExtra !== false && n > (P.scenes || []).length) {
-    for (let k = (P.scenes || []).length; k < n; k++) {
-      scenes.push({ i: -1, extra: true, id: 'x' + k, start: t, dur: 2, end: t + 2, cues: [], photoId: pool[k].id, transition: 'fade' });
-      t += 2;
+  let total = plan.reduce((a, p) => a + p.dur, 0);
+
+  // 2) 사진 간격 — 사진이 많으면 장면(자막)은 그대로 두고 사진만 0.6~1.0초 간격으로 톡톡 넘긴다
+  const cycle = !!n && (n >= PHOTO_CYCLE_FROM || n > plan.length);
+  let per = 0;
+  if (cycle) {
+    per = clamp(total / n, PHOTO_SEC_MIN, PHOTO_SEC_MAX);
+    if (n * per > total + 0.01) {
+      // 고른 사진을 한 장도 빼지 않으려면 조금 길어져야 한다 (장면 길이를 최대 1.4배까지 비례해서 늘림)
+      const f = Math.min(PHOTO_SCALE_MAX, (n * per) / total);
+      if (f > 1.001 && total > 0) {
+        plan.forEach((p) => { p.dur *= f; p.cues.forEach((c) => { c.start *= f; c.end *= f; }); });
+        total *= f;
+      }
+      per = clamp(total / n, PHOTO_SEC_MIN, PHOTO_SEC_MAX);
+      if (n * per > total + 0.01) per = total / n; // 그래도 모자라면 사진을 다 담는 쪽을 택한다
     }
   }
-  return { intro, scenes, total: Math.max(t, intro + 0.5) };
+
+  // 3) 장면마다 그 시간에 화면에 걸리는 사진 목록
+  const scenes = [];
+  const used = [];
+  let t = intro;
+  plan.forEach((p, i) => {
+    const sc = list[i];
+    const picks = [];
+    if (cycle) {
+      const k0 = Math.floor((t - intro) / per + 1e-6);
+      const k1 = Math.max(k0, Math.floor((t + p.dur - intro - 0.001) / per + 1e-6));
+      for (let k = k0; k <= k1; k++) picks.push(all[((k % n) + n) % n].id);
+      // 직접 고른 사진은 이 장면의 첫 장으로
+      if (sc.photoId && all.some((x) => x.id === sc.photoId) && picks[0] !== sc.photoId) picks[0] = sc.photoId;
+    } else {
+      const pick = (sc.photoId && all.find((x) => x.id === sc.photoId)) || (n ? all[i % n] : null);
+      if (pick) picks.push(pick.id);
+    }
+    const photos = picks.filter((id, k) => k === 0 || id !== picks[k - 1]);
+    photos.forEach((id) => { if (!used.includes(id)) used.push(id); });
+    scenes.push({ i, id: sc.id, start: t, dur: p.dur, end: t + p.dur, cues: p.cues, photos, photoId: photos[0] || null, photoPer: per || p.dur, transition: sc.transition || 'cut' });
+    t += p.dur;
+  });
+  return { intro, scenes, total: Math.max(t, intro + 0.5), photoPer: per, photoCount: used.length, photoTotal: n };
+}
+
+/** 장면 안에서 local 초에 화면에 보여야 할 사진 한 장 (사진이 여러 장이면 순서대로 넘어간다) */
+export function photoAt(sc, local) {
+  const list = (sc && sc.photos) || (sc && sc.photoId ? [sc.photoId] : []);
+  if (!list.length) return { id: null, i: 0, n: 0, dur: sc ? sc.dur : 1, local };
+  if (list.length === 1) return { id: list[0], i: 0, n: 1, dur: sc.dur, local };
+  const per = sc.photoPer > 0 ? sc.photoPer : sc.dur / list.length;
+  const k = clamp(Math.floor(local / per), 0, list.length - 1);
+  return { id: list[k], i: k, n: list.length, dur: per, local: local - k * per };
 }
 export function sceneIndexAt(tl, t) {
   const s = tl.scenes;
@@ -557,7 +611,7 @@ function layoutCard(ctx, fr) {
   ctx.fillStyle = '#C8F751'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(label, 132, 515);
   ctx.restore();
   drawPhotoArea(ctx, fr, 110, 566, 860, 860, 32);
-  const p = clamp(fr.local / fr.sc.dur, 0, 1);
+  const p = clamp((fr.sceneLocal ?? fr.local) / (fr.sceneDur || fr.sc.dur), 0, 1);
   ctx.fillStyle = '#EEF0F3'; rr(ctx, 110, 1648, 860, 10, 5); ctx.fill();
   ctx.fillStyle = '#06C39A'; rr(ctx, 110, 1648, Math.max(10, 860 * p), 10, 5); ctx.fill();
   return { c1: '#111418', c2: '#04A784', kw: '#04A784', titleShadow: false, subDefault: 'ink', light: true, subMaxW: 840 };
@@ -783,14 +837,30 @@ function drawMain(ctx, P, tl, t, A) {
     const fr = { sc: { dur: 1, transition: 'cut', photoId: null }, prev: null, local: 0, idx: 0, tl: { scenes: [1] }, A };
     const th = L(ctx, fr); drawTitle(ctx, P, th); return th;
   }
-  const sc = tl.scenes[idx];
-  const local = t - sc.start;
-  const fr = { sc, prev: idx > 0 ? tl.scenes[idx - 1] : null, local, idx, tl, A };
+  const fr = frameAt(tl, idx, t - tl.scenes[idx].start, A);
   const th = L(ctx, fr);
   drawTitle(ctx, P, th);
-  const cue = sc.cues.find((c) => local >= c.start && local < c.end);
+  const local = t - tl.scenes[idx].start; // 자막 큐는 장면 기준 시간
+  const cue = fr.sc.cues.find((c) => local >= c.start && local < c.end);
   if (cue) drawSubtitle(ctx, P, cue, local, th);
   return th;
+}
+/** 한 장면 안에서 사진이 여러 장이면 지금 시간에 맞는 한 장을 골라 그린다 (사진끼리는 컷으로 톡톡) */
+function frameAt(tl, idx, local, A) {
+  const sc = tl.scenes[idx];
+  const cur = photoAt(sc, local);
+  const prevSc = idx > 0 ? tl.scenes[idx - 1] : null;
+  let prev = null;
+  if (cur.i > 0) prev = { photoId: sc.photos[cur.i - 1], transition: 'cut', dur: sc.photoPer };
+  else if (prevSc) {
+    const last = photoAt(prevSc, Math.max(0, prevSc.dur - 0.001));
+    prev = { photoId: last.id, transition: 'cut', dur: last.dur };
+  }
+  // 경계에서 앞 사진과 같은 사진이 이어지면 페이드하지 않는다(같은 사진이 번쩍이지 않게)
+  const same = !!(prev && prev.photoId && prev.photoId === cur.id);
+  if (same) prev = null;
+  const sub = { ...sc, photoId: cur.id, dur: cur.dur, transition: cur.i > 0 || same ? 'cut' : sc.transition };
+  return { sc: sub, prev, local: cur.local, sceneLocal: local, sceneDur: sc.dur, idx, tl, A };
 }
 function drawWatermark(ctx, th) {
   ctx.save();

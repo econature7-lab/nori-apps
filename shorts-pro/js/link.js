@@ -16,6 +16,33 @@ const MIN_GOOD = 60;
 const MIN_IMG_ONLY = 8;
 const MAX_HOPS = 3;
 
+// 링크 글에서 가져올 사진 최대 장수 — 글에 이보다 많으면 앞·중간·끝을 골고루 골라 이만큼만 받는다.
+// (직접 올리는 사진도 50장까지라 앱 전체 상한과 같은 값으로 맞춘다)
+export const MAX_LINK_PHOTOS = 50;
+
+/**
+ * 글 전체에서 처음·중간·끝이 골고루 들어가게 max장을 균등 간격으로 고른다.
+ * 사진 100장짜리 글에서 앞쪽 비슷한 사진만 잘려 오던 문제를 없앤다.
+ * max >= list.length 이면 원본 순서 그대로 전부 돌려준다.
+ */
+export function pickEvenly(list, max = MAX_LINK_PHOTOS) {
+  const arr = Array.isArray(list) ? list : [];
+  const n = arr.length;
+  const k = Math.floor(max) || 0;
+  if (!n || k <= 0) return [];
+  if (k >= n) return arr.slice();
+  if (k === 1) return [arr[0]];
+  const out = [];
+  const seen = new Set();
+  for (let i = 0; i < k; i++) {
+    const at = Math.round((i * (n - 1)) / (k - 1));
+    if (seen.has(at)) continue;
+    seen.add(at);
+    out.push(arr[at]);
+  }
+  return out;
+}
+
 const RE_IMG_EXT = /\.(jpe?g|png|webp|gif|bmp)(\?|$)/i;
 const RE_SKIP_IMG = /(sprite|icon|logo|blank|spacer|btn_|emoticon|sticker|profile|badge|1x1|pixel|default_thumb)/i;
 
