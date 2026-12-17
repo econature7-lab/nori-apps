@@ -389,6 +389,7 @@ async function runFetch(quiet) {
     window.__lastFetch = { url, via: r.via, site: r.site, text: r.text.length, found: imgs.length, saved: ok, errs };
     renderPhotos(); renderLinkResult();
     showMakeState('');
+    if (r.via === 'naver-rss') linkNotice('블로그 최근 목록(RSS)에서 이 글을 찾아 가져왔어요. 본문이 짧으면 원문을 복사해 <b>메모·대본</b> 칸에 붙여넣으세요.', 'soft');
     if (!quiet) toast(ok ? `본문과 사진 ${ok}장을 가져왔어요.` : '본문을 가져왔어요.', 'ok');
     changed();
     return true;

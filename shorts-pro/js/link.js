@@ -194,8 +194,10 @@ function parseRssJson(raw, url) {
   try { j = JSON.parse(raw); } catch (e) { throw new Error('읽기 형식 오류'); }
   if (j.status !== 'ok' || !Array.isArray(j.items) || !j.items.length) throw new Error('RSS 글을 받지 못했어요');
   const logNo = (/(\d{6,})/.exec(url) || [])[1] || '';
-  let item = logNo ? j.items.find((it) => String(it.link || '').includes(logNo) || String(it.guid || '').includes(logNo)) : null;
-  if (!item) item = j.items[0];
+  const key = (it) => String(it.link || '') + ' ' + String(it.guid || '');
+  // 굴에서 정확히 이 글을 찾을 때만 쓴다. 다른 글을 슬쩍 가져오면 안 된다.
+  const item = logNo ? j.items.find((it) => key(it).includes(logNo)) : j.items[0];
+  if (!item) throw new Error('이 글은 블로그 RSS 목록에 없어요');
   const html = item.content || item.description || '';
   if (!html || html.replace(/<[^>]+>/g, '').trim().length < MIN_CHARS) throw new Error('본문이 짧아요');
   return html;
