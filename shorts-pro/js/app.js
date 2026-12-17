@@ -1,8 +1,8 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js?v=20261218c';
-import * as M from './media.js?v=20261218c';
-import * as L from './link.js?v=20261218c';
-import { initAds, refreshAds } from './ads.js?v=20261218c';
+import * as E from './engine.js?v=20261218d';
+import * as M from './media.js?v=20261218d';
+import * as L from './link.js?v=20261218d';
+import { initAds, refreshAds } from './ads.js?v=20261218d';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
@@ -85,6 +85,68 @@ async function idbDo(mode, fn) {
 const idbPutPhotos = (id, photos) => idbDo('readwrite', (s) => s.put(photos, id));
 const idbGetPhotos = (id) => idbDo('readonly', (s) => (id ? s.get(id) : null));
 const idbDelPhotos = (id) => idbDo('readwrite', (s) => s.delete(id));
+
+/* 미리듣기 오디오 캐시 (IndexedDB) — 성우·톤이 같은 미리듣기는 다시 Gemini를 부르지 않고 바로 재생한다.
+   AudioBuffer는 그대로 저장할 수 없어서 받은 원본 PCM 바이트를 넣어 두고 꺼낼 때 다시 푼다. */
+const CLIP_DB = 'shortspick_pro_clips';
+const CLIP_MAX = 12;
+let clipDbP = null;
+function clipOpen() {
+  if (!('indexedDB' in window)) return Promise.resolve(null);
+  if (!clipDbP) {
+    clipDbP = new Promise((res) => {
+      try {
+        const req = indexedDB.open(CLIP_DB, 1);
+        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('clips')) req.result.createObjectStore('clips'); };
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => res(null);
+        req.onblocked = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+  return clipDbP;
+}
+async function clipDo(mode, fn) {
+  const db = await clipOpen();
+  if (!db) return null;
+  return new Promise((res) => {
+    try {
+      const tx = db.transaction('clips', mode);
+      const req = fn(tx.objectStore('clips'));
+      let out;
+      if (req) req.onsuccess = () => { out = req.result; };
+      tx.oncomplete = () => res(out === undefined ? true : out);
+      tx.onerror = () => res(null);
+      tx.onabort = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+async function clipGet(key) {
+  const rec = await clipDo('readonly', (s) => s.get(`${key}`));
+  if (!rec || !rec.bytes) return null;
+  try { return M.pcmToBuffer(new Uint8Array(rec.bytes), rec.mime || ''); } catch (e) { return null; }
+}
+function clipPut(key, buf) {
+  const src = buf && buf.__src;
+  if (!src || !src.bytes) return;
+  clipDo('readwrite', (s) => s.put({ bytes: src.bytes, mime: src.mime || '', at: Date.now() }, `${key}`)).then(clipTrim);
+}
+/** 오래된 미리듣기부터 지워 12개만 남긴다(저장공간·한도 관리) */
+async function clipTrim() {
+  const db = await clipOpen();
+  if (!db) return;
+  try {
+    const tx = db.transaction('clips', 'readwrite');
+    const store = tx.objectStore('clips');
+    const items = [];
+    store.openCursor().onsuccess = (ev) => {
+      const cur = ev.target.result;
+      if (cur) { items.push({ key: cur.key, at: (cur.value && cur.value.at) || 0 }); cur.continue(); return; }
+      if (items.length <= CLIP_MAX) return;
+      items.sort((a, b) => a.at - b.at).slice(0, items.length - CLIP_MAX).forEach((it) => { try { store.delete(it.key); } catch (e) { /* noop */ } });
+    };
+  } catch (e) { /* noop */ }
+}
 function saveRoot() { if (!trySet(KEY, JSON.stringify(root))) toast('브라우저 저장 공간이 가득 찼어요. 오래된 프로젝트를 삭제해 주세요.', 'err'); }
 
 const SET1 = E.DESIGN_SETS[0];
@@ -135,7 +197,7 @@ let P = null;
 const engine = new M.AudioEngine();
 const S = {
   step: 1, time: 0, playing: false, session: null, sel: 0, tl: null, pool: null,
-  voice: { sig: '', raws: null, stretch: null }, customBgm: null, dirty: true, exporting: false, cancelExport: false,
+  voice: { sig: '', raws: null, stretch: null }, voiceWait: null, customBgm: null, dirty: true, exporting: false, cancelExport: false,
   result: null, pps: 30, tlSig: '', preview: null, dragIdx: -1, quotaWarned: false, busy: false,
 };
 let fontsReady = Promise.resolve();
@@ -309,7 +371,7 @@ function tl() {
   if (!S.tl) {
     S.pool = getPool(P);
     const vb = voiceBuffers();
-    S.tl = E.buildTimeline(P, S.pool, vb ? { durations: vb.map((b) => (b ? b.duration : 0)) } : null);
+    S.tl = E.buildTimeline(P, S.pool, vb ? { durations: vb.map((b) => (b ? b.duration : 0)), speed: speedNow() } : null);
   }
   return S.tl;
 }
@@ -888,48 +950,69 @@ function renderThumbs() {
 /* 목소리·음악 미리듣기 — 카드 전체 터치로 즉시 재생
    아이폰 사파리는 '터치한 그 순간'에 AudioContext를 깨워야 소리가 난다.
    그래서 클릭 핸들러 맨 앞에서 unlockAudio()로 동기적으로 resume()을 걸어 둔다. */
-const PREVIEW_TEXT = '안녕하세요, 쇼츠픽 프로 목소리 미리듣기예요. 오늘도 3분 만에 쇼츠 완성해 볼까요?';
+const PREVIEW_TEXT = '안녕하세요, 3분 완성 시작!';
 const pvCache = new Map();
 function unlockAudio() {
   const c = engine.ensure();
   if (c && c.state !== 'running') { try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* noop */ } }
   return c;
 }
+/** 성우 카드 표시 상태 — '' | 'loading'(불러오는 중…) | 'playing'(재생 중) */
+function setVoiceCard(id, state) {
+  $$('#voiceGrid [data-voice]').forEach((b) => {
+    const on = !!id && b.dataset.voice === id;
+    b.classList.toggle('loading', on && state === 'loading');
+    b.classList.toggle('playing', on && state === 'playing');
+    const d = b.querySelector('span.d');
+    if (!d) return;
+    if (b.dataset.tone == null) b.dataset.tone = d.textContent;
+    d.textContent = on && state === 'loading' ? '불러오는 중…' : b.dataset.tone;
+  });
+}
 function paintPreview(kind, id) {
-  $$('#voiceGrid [data-voice]').forEach((b) => b.classList.toggle('playing', kind === 'voice' && b.dataset.voice === id));
+  if (kind === 'voice') setVoiceCard(id, 'playing'); else setVoiceCard('', '');
   $$('#bgmList [data-bgm]').forEach((b) => b.classList.toggle('playing', kind === 'bgm' && b.dataset.bgm === id));
   const p3 = $('#bgmPreview3');
   if (p3) p3.classList.toggle('playing', kind === 'bgm');
+}
+/** 준비된 미리듣기 버퍼를 본편과 같은 속도로 재생 (높낮이는 그대로) */
+function playVoicePreview(raw, speed, id) {
+  setVoiceCard(id, 'playing');
+  const buf = M.timeStretch(raw, speed);
+  S.preview = engine.playBuffer(buf, 0);
+  if (S.preview) S.preview.onended = () => { if (S.preview) { S.preview = null; paintPreview('', ''); } };
 }
 async function previewVoice(id) {
   const v = M.VOICES.find((x) => x.id === id);
   if (!v) return;
   unlockAudio();
   stopPreview();
+  const speed = speedNow();
   if (root.apiKey) {
-    try {
-      const speed = speedNow();
-      const style = E.speechToneStyle(P && P.scenes.length ? toneId() : E.analyzeTone(PREVIEW_TEXT, P && P.plan));
-      const ck = `${id}|${style}`;
-      paintPreview('voice', id);
-      let raw = pvCache.get(ck);
-      if (!raw) {
-        toast(`${v.name} 목소리를 준비하고 있어요…`);
-        raw = await M.geminiTTS(root.apiKey, PREVIEW_TEXT, { voice: id, style });
-        pvCache.set(ck, raw);
-      }
-      if (!$('#editor').hidden && P.design.voice !== id) return; // 준비하는 사이 다른 목소리를 골랐다
-      await engine.resume();
-      // 미리듣기도 본편과 같은 속도로 (높낮이는 그대로)
-      const buf = M.timeStretch(raw, speed);
-      S.preview = engine.playBuffer(buf, 0);
-      if (S.preview) S.preview.onended = () => { if (S.preview) { S.preview = null; paintPreview('', ''); } };
+    const style = E.speechToneStyle(P && P.scenes.length ? toneId() : E.analyzeTone(PREVIEW_TEXT, P && P.plan));
+    const ck = `${id}|${style}|${PREVIEW_TEXT}`;
+    const mem = pvCache.get(ck);
+    if (mem) {                        // 이미 만든 미리듣기는 기다림 없이 바로
+      try { await engine.resume(); playVoicePreview(mem, speed, id); } catch (e) { paintPreview('', ''); }
       return;
-    } catch (e) { paintPreview('', ''); toast(`${e.message} 브라우저 음성으로 대신 들려드려요.`, 'err'); }
+    }
+    setVoiceCard(id, 'loading');      // 카드를 누른 즉시 '불러오는 중…'으로 바뀐다
+    try {
+      let raw = await clipGet(ck);    // IndexedDB에 저장해 둔 미리듣기(성우+톤)
+      if (!raw) {
+        raw = await M.geminiTTS(root.apiKey, PREVIEW_TEXT, { voice: id, style });
+        clipPut(ck, raw);
+      }
+      pvCache.set(ck, raw);
+      if (!$('#editor').hidden && P.design.voice !== id) { setVoiceCard('', ''); return; }  // 준비하는 사이 다른 목소리를 골랐다
+      await engine.resume();
+      playVoicePreview(raw, speed, id);
+      return;
+    } catch (e) { setVoiceCard('', ''); toast(`${e.message} 브라우저 음성으로 대신 들려드려요.`, 'err'); }
   }
   if (!('speechSynthesis' in window)) { toast('이 브라우저는 음성 미리듣기를 지원하지 않아요.', 'err'); return; }
   const u = new SpeechSynthesisUtterance(PREVIEW_TEXT);
-  u.lang = 'ko-KR'; u.pitch = v.pitch; u.rate = Math.min(2, (v.rate || 1) * speedNow());
+  u.lang = 'ko-KR'; u.pitch = v.pitch; u.rate = Math.min(2, (v.rate || 1) * speed);
   const ko = speechSynthesis.getVoices().find((x) => /^ko/i.test(x.lang));
   if (ko) u.voice = ko;
   u.onend = () => paintPreview('', '');
@@ -1239,21 +1322,25 @@ function renderExportPlay() {
           : '목소리를 먼저 만들어 주세요';
   }
 }
-/** 4단계 상단 박스의 목소리 만들기 · 속도 버튼 상태
-   목소리가 선택되고 Gemini 키가 있을 때만 속도 조절을 보여 준다(자막만 모드에서는 숨김). */
+/** 4단계 상단 박스의 목소리 선택 · 목소리 만들기 · 속도 버튼 상태
+   목소리 선택은 자막만 모드에서도 보여 준다 — 여기서 다시 다른 성우로 바꿀 수 있어야 하기 때문이다.
+   속도와 만들기 버튼은 목소리를 쓸 때만(그리고 키가 있을 때만) 보여 준다. */
 function renderExportTools() {
   const box = $('#exportVoiceTools');
   if (!box || !P) return;
-  const usable = P.design.voice !== 'none' && !!root.apiKey;
-  box.hidden = !usable;
-  if (!usable) return;
+  box.hidden = false;
+  const sel = $('#voiceSel4');
+  if (sel && sel.value !== P.design.voice) sel.value = P.design.voice;
+  const hasVoice = P.design.voice !== 'none';
+  const speedRow = $('#pcSpeedRow4');
+  if (speedRow) speedRow.hidden = !(hasVoice && !!root.apiKey);
   setSpeed(root.settings.voiceSpeed);
   const btn = $('#voicePrepTop');
   const tx = $('#voicePrepTopTx');
   if (!btn) return;
   // 만들 수 있을 때만 버튼을 보여 준다 — 이미 만든 목소리는 재생 버튼으로 바로 듣는다
-  btn.hidden = !(!!root.apiKey && P.design.voice !== 'none' && !voiceFresh() && !S.result);
-  if (!btn.disabled && tx) tx.textContent = '목소리 만들기';
+  btn.hidden = !(hasVoice && !!root.apiKey && !voiceFresh() && !S.result);
+  if (!btn.disabled && tx) tx.textContent = '만들기';
 }
 async function playExportPreview() {
   if (S.playing) { pause(); return; }
@@ -1295,25 +1382,60 @@ async function saveResult(e) {
   }
   toast('아이폰은 파일 앱 → 다운로드 폴더에 저장돼요. 저장이 안 되면 영상을 길게 눌러 “비디오 저장”을 골라 주세요.', 'ok');
 }
+/** 4단계 상단 목소리 만들기 버튼은 좁다 — 진행률 문구를 짧게 줄여 보여 준다 */
+const shortProg = (t) => {
+  const pct = /(\d+)%/.exec(String(t || ''));
+  if (pct && /만드는 중/.test(t)) return (+pct[1] > 0 && +pct[1] < 100) ? `${pct[1]}%` : '만드는 중';
+  return /준비 완료/.test(t) ? '완료' : '만들기';
+};
 /** 녹화 전에 목소리를 미리 만들어 둔다 → 미리보기에서 소리를 확인할 수 있다
    버튼(#voicePrepTop)과 버튼 글자(#voicePrepTopTx)에 진행률을 바로 보여 준다. */
 async function prepVoice() {
   const btn = $('#voicePrepTop');
-  if (!btn || btn.disabled) return;
-  if (!root.apiKey) { toast('목소리는 Gemini 키를 넣어야 만들 수 있어요. 오른쪽 위 열쇠에서 무료 키를 넣어 주세요.', 'err'); return; }
+  if (!btn || btn.disabled) return false;
+  if (!root.apiKey) { toast('목소리는 Gemini 키를 넣어야 만들 수 있어요. 오른쪽 위 열쇠에서 무료 키를 넣어 주세요.', 'err'); return false; }
   unlockAudio();
   btn.disabled = true;
   const tx = $('#voicePrepTopTx');
   try {
-    await ensureVoice(null, (t) => { if (tx) tx.textContent = t; });
+    await ensureVoice(null, (t) => { if (tx) tx.textContent = shortProg(t); });
     S.tl = null; S.tlSig = ''; S.dirty = true;
     renderExport();
     toast('목소리를 만들었어요. 미리보기 재생 버튼을 누르면 목소리까지 들려요.', 'ok');
+    return true;
   } catch (e) {
     toast(e.message || '목소리를 만들지 못했어요.', 'err');
+    return false;
   } finally {
     btn.disabled = false;
     renderExportTools();
+  }
+}
+/** 4단계 상단에서 목소리를 바꿨을 때 — 2단계와 같은 design.voice를 고치고,
+ *  자막만은 바로 음악+자막으로, 다른 성우는 새 목소리로 만들어 이어서 들려준다. */
+async function voiceFromStep4(id) {
+  if (!P || !id || id === P.design.voice) return;
+  S.voice.stretch = null;
+  P.design.voice = id;
+  // 2단계 성우 카드도 같은 목소리를 고른 것으로 맞춰 둔다
+  $$('#voiceGrid [data-voice]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.voice === id)));
+  changed();
+  S.tl = null; S.tlSig = ''; S.dirty = true;
+  stopPreview(); pause();
+  renderExport();
+  if (id === 'none') {
+    toast('자막만으로 바꿨어요. 음악과 자막으로 그대로 들을 수 있어요.', 'ok');
+    return;
+  }
+  if (!root.apiKey) {
+    toast('목소리는 Gemini 키를 넣으면 만들 수 있어요. 지금은 음악과 자막으로 들어가요.');
+    return;
+  }
+  const ok = await prepVoice();            // 새 성우로 만들기 — 진행률은 버튼 글자에 보인다
+  if (ok && P && P.design.voice === id && !S.exporting) {
+    S.time = 0;
+    renderExport();
+    playExportPreview();                   // 만든 목소리를 바로 이어서 들려준다
   }
 }
 /** 기기별 녹화 크기·비트레이트 — 아이폰은 720×1280으로 낮춰 메모리 초과(새로고침)를 막는다 */
@@ -1475,18 +1597,24 @@ function preloadAhead(t) {
 async function ensureVoice(statusEl, onProg) {
   if (P.design.voice === 'none' || !root.apiKey || !P.scenes.length) return false;
   if (voiceFresh()) return true;
+  // 이미 만들고 있으면 그 작업이 끝나기를 기다린다 — 같은 목소리를 두 번 불러 Gemini 한도를 낭비하지 않도록
+  if (S.voiceWait) { try { await S.voiceWait; } catch (e) { /* noop */ } if (voiceFresh()) return true; }
   const el = statusEl || $('#voiceStatus');
   const show = (t) => { if (el) el.textContent = t; if (onProg) onProg(t); };
-  if (el) el.className = 'voice-status';
-  show('목소리 만드는 중… 0%');
-  await engine.resume();
-  const sig = voiceSig();
-  const bufs = await M.synthesizeScenes(root.apiKey, P.scenes.map((s) => s.text), { voice: P.design.voice, style: E.speechToneStyle(toneId()) }, (p) => show(`목소리 만드는 중… ${Math.round(p * 100)}%`));
-  S.voice = { sig, raws: bufs, stretch: null };
-  S.tl = null; S.tlSig = '';
-  if (el) el.className = 'voice-status ok';
-  show(`목소리 준비 완료 · ${speedText()}로 들을 수 있어요`);
-  return true;
+  const job = (async () => {
+    if (el) el.className = 'voice-status';
+    show('목소리 만드는 중… 0%');
+    await engine.resume();
+    const sig = voiceSig();
+    const bufs = await M.synthesizeScenes(root.apiKey, P.scenes.map((s) => s.text), { voice: P.design.voice, style: E.speechToneStyle(toneId()) }, (p) => show(`목소리 만드는 중… ${Math.round(p * 100)}%`));
+    S.voice = { sig, raws: bufs, stretch: null };
+    S.tl = null; S.tlSig = '';
+    if (el) el.className = 'voice-status ok';
+    show(`목소리 준비 완료 · ${speedText()}로 들을 수 있어요`);
+    return true;
+  })();
+  S.voiceWait = job;
+  try { return await job; } finally { if (S.voiceWait === job) S.voiceWait = null; }
 }
 async function startExport() {
   if (S.exporting) return;
@@ -1495,7 +1623,7 @@ async function startExport() {
     let ok = false;
     const tx = S.step === 4 ? $('#voicePrepTopTx') : null;
     try {
-      ok = await ensureVoice(null, tx ? ((t) => { tx.textContent = t; }) : null);
+      ok = await ensureVoice(null, tx ? ((t) => { tx.textContent = shortProg(t); }) : null);
     } catch (e) {
       $('#voiceStatus').className = 'voice-status err';
       $('#voiceStatus').textContent = '목소리를 만들지 못했어요. 잠시 후 다시 시도해 주세요.';
@@ -1612,6 +1740,45 @@ function fixBlobDuration(v) {
     v.ontimeupdate = onT;
     v.currentTime = 1e101;
   };
+}
+/** 캔버스를 PNG Blob으로 — toBlob은 비동기라 아이폰에서 공유 시트가 제스처를 잃는다.
+ *  같은 작업(제스처) 안에서 끝나도록 toDataURL로 만든다. */
+function canvasPngBlob(c) {
+  try {
+    const url = c.toDataURL('image/png');
+    const bin = atob(url.slice(url.indexOf(',') + 1));
+    const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new Blob([u], { type: 'image/png' });
+  } catch (err) { return null; }
+}
+/** 썸네일 저장 — 아이폰은 영상과 같이 공유 시트(‘이미지 저장’→사진 앱), 갤럭시·PC는 내려받기 */
+async function saveThumb(e) {
+  if (!P) return;
+  renderOGCard();
+  const name = `쇼츠픽Pro_썸네일_${fileStamp()}.png`;
+  const blob = canvasPngBlob($('#ogCanvas'));
+  if (!blob) { toast('썸네일을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'err'); return; }
+  if (isIOS() && navigator.share && navigator.canShare) {
+    let file = null;
+    try { file = new File([blob], name, { type: 'image/png' }); } catch (err) { file = null; }
+    if (file && navigator.canShare({ files: [file] })) {
+      if (e && e.preventDefault) e.preventDefault();   // 같은 제스처 안에서 공유 시트를 띄운다
+      try {
+        await navigator.share({ files: [file], title: name });
+        toast('공유 시트에서 “이미지 저장”을 누르면 사진 앱에 저장돼요.', 'ok');
+      } catch (err) {
+        if (err && (err.name === 'AbortError' || err.code === 20)) return;   // 사용자가 닫았을 뿐
+        toast(`공유 시트를 열지 못했어요. 썸네일을 길게 눌러 저장해 주세요. (${(err && err.name) || 'error'})`, 'err');
+      }
+      return;
+    }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast(isAndroid() ? '썸네일을 저장했어요. 다운로드 폴더·갤러리에서 확인해 보세요.' : '썸네일을 내려받았어요. 다운로드 폴더에서 확인해 보세요.', 'ok');
 }
 async function copyScript() {
   const t = [P.design.title1, P.design.title2].filter(Boolean).join(' ') + '\n\n' + P.scenes.map((s, i) => `${i + 1}. ${s.text}`).join('\n');
@@ -1829,6 +1996,11 @@ function bind() {
     const b = e.target.closest('[data-speed]'); if (!b) return;
     applySpeed(b.dataset.speed);
   });
+  // 4단계 상단 목소리 변경 — 2단계와 같은 design.voice를 고친다
+  $('#voiceSel4').addEventListener('change', (e) => {
+    if (S.exporting) { renderExportTools(); toast('녹화가 끝날 때까지 기다려 주세요.'); return; }
+    voiceFromStep4(e.target.value);
+  });
   $('#titleEditBtn').addEventListener('click', () => {
     const box = $('#titleInputs'); box.hidden = !box.hidden;
     $('#titleEditBtn').textContent = box.hidden ? '바꾸기' : '접기';
@@ -1958,16 +2130,7 @@ function bind() {
   $('#exportCancel').addEventListener('click', () => { S.cancelExport = true; });
   $('#exportAgain').addEventListener('click', resetExport);
   $('#backToEdit').addEventListener('click', () => goStep(3));
-  $('#ogDownload').addEventListener('click', () => {
-    renderOGCard();
-    $('#ogCanvas').toBlob((b) => {
-      if (!b) return;
-      const a = document.createElement('a'); a.href = URL.createObjectURL(b);
-      a.download = `쇼츠픽Pro_썸네일_${fileStamp()}.png`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    }, 'image/png');
-  });
+  $('#ogDownload').addEventListener('click', saveThumb);
   $('#copyScript').addEventListener('click', copyScript);
 
   // 설정
@@ -2008,7 +2171,7 @@ async function boot() {
   bind();
   renderProjects();
   try { initAds(); } catch (e) { /* 광고 실패는 무시 */ }
-  fontsReady = withTimeout(E.ensureFonts(E.SAMPLE_SCRIPT + E.SAMPLE_TITLE.join(' ') + '핵심만 쏙쏙 골라봤어요 CARD SAMPLE 끝까지 보면 이득 실화 썰 하이라이트 정리'), 3500);
+  fontsReady = withTimeout(E.ensureFonts(E.SAMPLE_SCRIPT + E.SAMPLE_TITLE.join(' ') + 'CARD SAMPLE 정리'), 3500);
   await fontsReady;
   startHero();
   requestAnimationFrame(loop);

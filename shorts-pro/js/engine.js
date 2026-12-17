@@ -14,7 +14,7 @@ export const SENTENCE_MAX = 45;
 export const PHOTO_SEC_MIN = 0.6;    // 아주 많을 때의 하한 — 50장이면 30초에 꼭 맞는다
 export const PHOTO_SEC_MAX = 1.0;    // 사진이 많을 때(8장~)의 상한 — 이보다 느리면 다시 '길게 끄는' 영상이 된다
 export const PHOTO_SEC_SPARSE = 2.0; // 사진이 몇 장 없을 때(4~7장)의 상한 — 한 장을 2초까지만 보여 준다
-export const PHOTO_SCALE_MAX = 1.4;  // 사진을 다 담으려고 장면을 늘릴 수 있는 최대 배율
+export const PHOTO_SCALE_MAX = 1.4;  // (예전) 사진을 다 담으려고 장면을 늘리던 최대 배율 — 지금은 장면을 늘리지 않는다
 export const PHOTO_CYCLE_FROM = 4;   // 이 장수부터는 장면 수와 상관없이 사진을 순서대로 넘긴다
 
 export const LAYOUTS = [
@@ -365,12 +365,15 @@ export function buildTimeline(P, pool, voice) {
   const list = P.scenes || [];
 
   // 1) 장면 길이 — 음성·자막 길이 그대로 (여기는 예전과 같다)
+  //    목소리 사이 쉼(0.3초)도 속도에 비례해 줄여, 속도를 바꿔도 같은 시간축 위에서 똑같이 움직이게 한다
+  const vSpeed = Math.max(0.5, Math.min(3, Number(voice && voice.speed) || 1));
+  const gap = 0.3 / vSpeed;
   const plan = list.map((sc, i) => {
     const texts = sc.cues && sc.cues.length ? sc.cues.map((x) => String(x).trim()).filter(Boolean) : chunkScene(sc.text || '');
     const durs = texts.map(cueDur);
     const base = durs.reduce((a, b) => a + b, 0);
     const vd = (voice && voice.durations && voice.durations[i]) || 0;
-    const dur = sc.dur > 0 ? +sc.dur : vd ? Math.max(vd + 0.3, 1.2) : texts.length ? base : 2;
+    const dur = sc.dur > 0 ? +sc.dur : vd ? Math.max(vd + gap, 1.2 / vSpeed) : texts.length ? base : 2;
     const cues = [];
     if (texts.length) {
       if (vd) {
@@ -390,22 +393,20 @@ export function buildTimeline(P, pool, voice) {
   });
   let total = plan.reduce((a, p) => a + p.dur, 0);
 
-  // 2) 사진 간격 — 사진이 많으면 장면(자막)은 그대로 두고 사진만 0.6~1.0초 간격으로 톡톡 넘긴다
+  // 2) 사진 간격 — 장면 길이(음성·자막)는 절대 임의로 늘리지 않는다.
+  //    장면을 늘려 사진을 맞추면 목소리·자막보다 사진이 뒤늦게 흘러 '내용과 사진이 따로 노는' 영상이 된다.
+  //    고른 사진 1~N을 본문 시간축(인트로 뒤 ~ 마지막 자막 끝)에 고르게 배분해, 마지막 사진이 내용과 함께 끝난다.
   const cycle = !!n && (n >= PHOTO_CYCLE_FROM || n > plan.length);
   const perMax = n >= 8 ? PHOTO_SEC_MAX : PHOTO_SEC_SPARSE;
+  // 사진은 본문 시간(장면 길이의 합 = 인트로 제외) 안에만 배분한다 — 인트로 몫까지 세면 마지막 사진들이
+  // 영상 끝에서 순서가 돌아가며 반복되어 내용과 사진이 따로 놀게 된다.
+  // (여기서 total 은 아직 인트로를 더하기 전 값이다)
+  const body = Math.max(0.2, total);
   let per = 0;
-  if (cycle) {
-    per = clamp(total / n, PHOTO_SEC_MIN, perMax);
-    if (n * per > total + 0.01) {
-      // 고른 사진을 한 장도 빼지 않으려면 조금 길어져야 한다 (장면 길이를 최대 1.4배까지 비례해서 늘림)
-      const f = Math.min(PHOTO_SCALE_MAX, (n * per) / total);
-      if (f > 1.001 && total > 0) {
-        plan.forEach((p) => { p.dur *= f; p.cues.forEach((c) => { c.start *= f; c.end *= f; }); });
-        total *= f;
-      }
-      per = clamp(total / n, PHOTO_SEC_MIN, perMax);
-      if (n * per > total + 0.01) per = total / n; // 그래도 모자라면 사진을 다 담는 쪽을 택한다
-    }
+  if (cycle && body > 0) {
+    // 사진이 시간보다 적으면 perMax 간격으로 돌려 쓰고(반복), 많으면 본문 길이를 사진 수로 나누어
+    // n*per 이 본문 길이를 넘지 않게 한다 — 마지막 사진이 마지막 자막과 함께 정확히 끝난다.
+    per = Math.max(0.05, Math.min(body / n, perMax));
   }
 
   // 3) 장면마다 그 시간에 화면에 걸리는 사진 목록
@@ -415,32 +416,37 @@ export function buildTimeline(P, pool, voice) {
   plan.forEach((p, i) => {
     const sc = list[i];
     const picks = [];
+    let off = 0;   // 장면 시작에서 첫 사진 전환까지 남은 시간 — 장면마다 위상이 틀어지지 않게
     if (cycle) {
       const k0 = Math.floor((t - intro) / per + 1e-6);
-      const k1 = Math.max(k0, Math.floor((t + p.dur - intro - 0.001) / per + 1e-6));
+      // 장면 끝과 정확히 맞아떨어지는 사진은 다음 장면 것으로 넘긴다 (같은 사진이 두 번 보이지 않게)
+      const k1 = Math.max(k0, Math.ceil((t + p.dur - intro) / per - 1e-6) - 1);
       for (let k = k0; k <= k1; k++) picks.push(all[((k % n) + n) % n].id);
-      // 직접 고른 사진은 이 장면의 첫 장으로
-      if (sc.photoId && all.some((x) => x.id === sc.photoId) && picks[0] !== sc.photoId) picks[0] = sc.photoId;
+      off = (t - intro) - k0 * per;
+      // 직접 고른 사진은 이 장면의 첫 장으로 (그 장면만 위상을 새로 시작한다)
+      if (sc.photoId && all.some((x) => x.id === sc.photoId) && picks[0] !== sc.photoId) { picks[0] = sc.photoId; off = 0; }
     } else {
       const pick = (sc.photoId && all.find((x) => x.id === sc.photoId)) || (n ? all[i % n] : null);
       if (pick) picks.push(pick.id);
     }
     const photos = picks.filter((id, k) => k === 0 || id !== picks[k - 1]);
     photos.forEach((id) => { if (!used.includes(id)) used.push(id); });
-    scenes.push({ i, id: sc.id, start: t, dur: p.dur, end: t + p.dur, cues: p.cues, photos, photoId: photos[0] || null, photoPer: per || p.dur, transition: sc.transition || 'cut' });
+    scenes.push({ i, id: sc.id, start: t, dur: p.dur, end: t + p.dur, cues: p.cues, photos, photoId: photos[0] || null, photoPer: per || p.dur, photoOffset: off, transition: sc.transition || 'cut' });
     t += p.dur;
   });
   return { intro, scenes, total: Math.max(t, intro + 0.5), photoPer: per, photoCount: used.length, photoTotal: n };
 }
 
-/** 장면 안에서 local 초에 화면에 보여야 할 사진 한 장 (사진이 여러 장이면 순서대로 넘어간다) */
+/** 장면 안에서 local 초에 화면에 보여야 할 사진 한 장 (사진이 여러 장이면 순서대로 넘어간다)
+ *  photoOffset: 장면 시작에서 첫 전환까지 남은 시간 — 전체 시간축과 같은 위상으로 넘어가게 한다 */
 export function photoAt(sc, local) {
   const list = (sc && sc.photos) || (sc && sc.photoId ? [sc.photoId] : []);
   if (!list.length) return { id: null, i: 0, n: 0, dur: sc ? sc.dur : 1, local };
   if (list.length === 1) return { id: list[0], i: 0, n: 1, dur: sc.dur, local };
   const per = sc.photoPer > 0 ? sc.photoPer : sc.dur / list.length;
-  const k = clamp(Math.floor(local / per), 0, list.length - 1);
-  return { id: list[k], i: k, n: list.length, dur: per, local: local - k * per };
+  const off = sc.photoOffset > 0 ? sc.photoOffset : 0;
+  const k = clamp(Math.floor((local + off) / per), 0, list.length - 1);
+  return { id: list[k], i: k, n: list.length, dur: per, local: local + off - k * per };
 }
 export function sceneIndexAt(tl, t) {
   const s = tl.scenes;
@@ -808,19 +814,12 @@ function drawIntro(ctx, P, tl, t, A) {
   ctx.translate(540, 900); ctx.scale(0.96 + 0.04 * e, 0.96 + 0.04 * e); ctx.translate(-540, -900);
   const f = fontOf(d.font);
   const lines = [d.title1, d.title2].map((s, i) => ({ text: String(s || '').trim(), i })).filter((l) => l.text);
-  const label = { info: '핵심만 정리', story: '실화 썰', clip: '하이라이트' }[P.plan?.type] || '핵심만 정리';
-  ctx.font = fontCss(FONTS[0], 40); setLS(ctx, 40);
-  const lw = ctx.measureText(label).width + 64;
-  const chipY = lines.length > 1 ? 690 : 760;
-  const g = ctx.createLinearGradient(540 - lw / 2, 0, 540 + lw / 2, 0);
-  g.addColorStop(0, '#06C39A'); g.addColorStop(1, '#C8F751');
-  ctx.fillStyle = g; rr(ctx, 540 - lw / 2, chipY - 36, lw, 72, 36); ctx.fill();
-  ctx.fillStyle = '#0B0E13'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, 540, chipY + 1);
+  // 인트로는 대표 사진 위에 2줄 제목만 — '핵심만 정리' 배지나 안내 문구는 넣지 않는다
   if (lines.length) {
-    const fs = fitSize(ctx, f, lines.map((l) => l.text), [120, 104, 92, 80], 960);
+    const fs = fitSize(ctx, f, lines.map((l) => l.text), [132, 116, 100, 88], 960);
     ctx.font = fontCss(f, fs); setLS(ctx, fs);
     const lh = fs * 1.18;
-    let cy = 920 - (lh * lines.length) / 2 + lh / 2 + 20;
+    let cy = 940 - (lh * lines.length) / 2 + lh / 2;
     ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
     for (const l of lines) {
       drawRich(ctx, l.text, 540, cy, l.i === 0 ? d.titleColor1 || '#FFFFFF' : d.titleColor2 || '#C8F751', d.titleColor2 || '#C8F751');
@@ -828,9 +827,6 @@ function drawIntro(ctx, P, tl, t, A) {
     }
     ctx.shadowColor = 'transparent';
   }
-  ctx.font = fontCss(FONTS[0], 36); setLS(ctx, 36);
-  ctx.fillStyle = 'rgba(255,255,255,.78)';
-  ctx.fillText('끝까지 보면 이득 ↓', 540, 1240);
   ctx.restore();
 }
 function drawMain(ctx, P, tl, t, A) {
@@ -895,39 +891,36 @@ export function renderFrame(ctx, P, tl, t, A) {
   ctx.restore();
 }
 
-/* ───────────────────────── 썸네일 / OG 카드 1200×630 ───────────────────────── */
+/* ───────────────────────── 썸네일 — 쇼츠·릴스 표지로 바로 쓰는 세로 9:16 (1080×1920) ─────────────────────────
+   대표 사진을 꽉 채우고 그 위에 2줄 제목만 올린다. 앱 로고나 홍보 문구는 넣지 않는다. */
 export function renderOG(ctx, P, A, photoId) {
-  const w = 1200, h = 630, d = P.design;
+  const d = P.design;
   ctx.save();
-  ctx.fillStyle = '#0B0E13'; ctx.fillRect(0, 0, w, h);
-  const glow = (x, y, r, c) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); };
-  glow(1000, 60, 520, 'rgba(6,195,154,.32)'); glow(120, 640, 460, 'rgba(200,247,81,.16)');
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16;
-  ctx.fillStyle = '#141922'; rr(ctx, 830, 40, 320, 550, 36); ctx.fill();
-  ctx.restore();
-  ctx.save(); rr(ctx, 830, 40, 320, 550, 36); ctx.clip();
-  drawPhoto(ctx, A, { photoId, transition: 'cut', dur: 1 }, 830, 40, 320, 550, 1);
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 2; rr(ctx, 830, 40, 320, 550, 36); ctx.stroke();
-  // 로고
-  const lg = ctx.createLinearGradient(64, 54, 112, 102); lg.addColorStop(0, '#06C39A'); lg.addColorStop(1, '#C8F751');
-  ctx.fillStyle = lg; rr(ctx, 64, 54, 48, 48, 14); ctx.fill();
-  ctx.fillStyle = '#0B0E13'; ctx.beginPath(); ctx.moveTo(82, 66); ctx.lineTo(100, 78); ctx.lineTo(82, 90); ctx.closePath(); ctx.fill();
-  ctx.font = fontCss(FONTS[0], 30); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.fillText('쇼츠픽 Pro', 128, 79);
+  ctx.globalAlpha = 1;
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+  ctx.fillStyle = '#0B0E13'; ctx.fillRect(0, 0, W, H);
+  if (photoId) drawPhoto(ctx, A, { photoId, transition: 'cut', dur: 1 }, 0, 0, W, H, 1);
+  // 글자가 묻히지 않도록 아래쪽만 어둡게 깔아 준다
+  const gd = ctx.createLinearGradient(0, H * 0.24, 0, H);
+  gd.addColorStop(0, 'rgba(8,10,14,0)'); gd.addColorStop(0.55, 'rgba(8,10,14,.42)'); gd.addColorStop(1, 'rgba(8,10,14,.82)');
+  ctx.fillStyle = gd; ctx.fillRect(0, 0, W, H);
+  const rg = ctx.createRadialGradient(540, 940, 0, 540, 940, 820);
+  rg.addColorStop(0, 'rgba(6,195,154,.2)'); rg.addColorStop(1, 'rgba(6,195,154,0)');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
   const f = fontOf(d.font);
-  const l1 = plain(d.title1 || '링크 하나로'), l2 = plain(d.title2 || '3분 만에 쇼츠 완성');
-  const fs = fitSize(ctx, f, [l1, l2], [76, 68, 60, 52], 700);
-  ctx.font = fontCss(f, fs); setLS(ctx, fs);
-  ctx.fillStyle = '#fff';
-  ctx.fillText(l1, 64, 250);
-  const w2 = ctx.measureText(l2).width;
-  ctx.fillStyle = '#C8F751'; rr(ctx, 52, 250 + fs * 1.2 - fs * 0.62, w2 + 24, fs * 1.18, 14); ctx.fill();
-  ctx.fillStyle = '#0B0E13'; ctx.fillText(l2, 64, 250 + fs * 1.2);
-  ctx.font = fontCss(FONTS[0], 26); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  ctx.fillStyle = 'rgba(255,255,255,.6)';
-  ctx.fillText('브라우저에서 3분 만에 만든 세로 쇼츠 · 1080×1920', 64, 560);
+  const lines = [d.title1, d.title2].map((s, i) => ({ text: String(s || '').trim(), i })).filter((l) => l.text);
+  if (lines.length) {
+    const fs = fitSize(ctx, f, lines.map((l) => l.text), [132, 116, 100, 88], 960);
+    ctx.font = fontCss(f, fs); setLS(ctx, fs);
+    const lh = fs * 1.18;
+    let cy = 990 - (lh * lines.length) / 2 + lh / 2;
+    ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 8;
+    for (const l of lines) {
+      drawRich(ctx, l.text, 540, cy, l.i === 0 ? d.titleColor1 || '#FFFFFF' : d.titleColor2 || '#C8F751', d.titleColor2 || '#C8F751');
+      cy += lh;
+    }
+    ctx.shadowColor = 'transparent';
+  }
   ctx.restore();
 }
 

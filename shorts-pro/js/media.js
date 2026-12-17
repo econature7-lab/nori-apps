@@ -502,8 +502,12 @@ export async function geminiTTS(key, text, opt, signal) {
       if (!inl || !inl.data) throw new Error('응답에 오디오가 없어요');
       const bytes = b64bytes(inl.data);
       const mime = inl.mimeType || inl.mime_type || '';
-      try { return pcmToBuffer(bytes, mime); }
-      catch (pe) {
+      try {
+        const buf = pcmToBuffer(bytes, mime);
+        // 원본 바이트를 붙여 둔다 — 미리듣기 오디오를 IndexedDB에 저장했다가 다음에 바로 재생할 때 쓴다
+        try { buf.__src = { bytes, mime }; } catch (e) { /* noop */ }
+        return buf;
+      } catch (pe) {
         if (/decode 필요/.test(pe.message)) { const c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 24000); return await c.decodeAudioData(bytes.buffer.slice(0)); }
         throw new Error(`음성 데이터 해석 실패: ${pe.message}`);
       }

@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gowun+Dodum&family=Jua&family=Nanum+Brush+Script&family=Nanum+Myeongjo:wght@800&family=Nanum+Pen+Script&display=swap" />
-  <link rel="stylesheet" href="css/app.css?v=20261218c" />
+  <link rel="stylesheet" href="css/app.css?v=20261218d" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4573835949367886" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -351,9 +351,22 @@
                 <span class="time" id="exportTime">0:00.0 / 0:00.0</span>
               </div>
               <div class="pc-tools" id="exportVoiceTools" hidden>
-                <button class="btn btn-grad btn-sm block" type="button" id="voicePrepTop"><svg><use href="#i-mic"/></svg><span id="voicePrepTopTx">목소리 만들기</span></button>
-                <div class="pc-speed">
-                  <span class="lbl m0">말하기 속도</span>
+                <div class="pc-voice">
+                  <span class="lbl m0">목소리</span>
+                  <select id="voiceSel4" aria-label="목소리 변경">
+                    <!-- media.js VOICES 와 같은 순서 · 자막만은 마지막 -->
+                    <option value="Kore">코레 · 여성</option>
+                    <option value="Aoede">아오이데 · 여성</option>
+                    <option value="Leda">레다 · 여성</option>
+                    <option value="Puck">퍽 · 남성</option>
+                    <option value="Charon">카론 · 남성</option>
+                    <option value="Fenrir">펜리르 · 남성</option>
+                    <option value="none">자막만 (음성 없음)</option>
+                  </select>
+                  <button class="btn btn-grad btn-sm pc-make" type="button" id="voicePrepTop"><svg><use href="#i-mic"/></svg><span id="voicePrepTopTx">만들기</span></button>
+                </div>
+                <div class="pc-speed" id="pcSpeedRow4">
+                  <span class="lbl m0">속도</span>
                   <div class="seg seg5" id="speedSeg4" role="radiogroup" aria-label="말하기 속도">
                     <button type="button" data-speed="1" role="radio">1.0x</button>
                     <button type="button" data-speed="1.2" role="radio">1.2x</button>
@@ -390,10 +403,10 @@
               <button class="btn btn-soft btn-sm" type="button" id="exportCancel">취소</button>
             </div>
             <div class="og-box">
-              <h3 class="h3">썸네일 · OG 카드 (1200×630)</h3>
-              <canvas id="ogCanvas" width="1200" height="630" aria-label="썸네일 카드 미리보기"></canvas>
+              <h3 class="h3">썸네일 · 쇼츠 표지 (9:16 · 1080×1920)</h3>
+              <canvas id="ogCanvas" width="1080" height="1920" aria-label="세로형 썸네일(쇼츠 표지) 미리보기"></canvas>
               <div class="row wrap-row mt8">
-                <button class="btn btn-soft btn-sm" type="button" id="ogDownload"><svg><use href="#i-down"/></svg>PNG 다운로드</button>
+                <button class="btn btn-soft btn-sm" type="button" id="ogDownload"><svg><use href="#i-down"/></svg>썸네일 저장</button>
                 <button class="btn btn-soft btn-sm" type="button" id="copyScript"><svg><use href="#i-copy"/></svg>대본 복사</button>
               </div>
             </div>
@@ -433,6 +446,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script type="module" src="js/app.js?v=20261218c"></script>
+<script type="module" src="js/app.js?v=20261218d"></script>
 </body>
 </html>
