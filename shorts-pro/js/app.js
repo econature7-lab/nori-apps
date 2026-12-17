@@ -1,8 +1,8 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js?v=20261217k';
-import * as M from './media.js?v=20261217k';
-import * as L from './link.js?v=20261217k';
-import { initAds, refreshAds } from './ads.js?v=20261217k';
+import * as E from './engine.js?v=20261217l';
+import * as M from './media.js?v=20261217l';
+import * as L from './link.js?v=20261217l';
+import { initAds, refreshAds } from './ads.js?v=20261217l';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
@@ -961,7 +961,7 @@ function renderExportInfo() {
   const bgmName = (!P.bgm.id || P.bgm.id === 'none') ? '없음' : (M.bgmOf(P.bgm.id) || {}).name || P.bgm.id;
   const set = E.setOf(P.design.set);
   const voice = why && !strong ? '<span style="color:#FF8A8C">없음 (음악만)</span>' : `${(M.VOICES.find((v) => v.id === P.design.voice) || {}).name}${voiceFresh() ? ' · 포함' : ` · 함께 생성`}`;
-  const tone = P.design.voice === 'none' ? '' : `<dt>말하기 톤</dt><dd>${esc(toneLabel())} · 대본 분위기에 맞춰 자동</dd>`;
+  const tone = P.design.voice !== 'none' && root.apiKey ? `<dt>말하기 톤</dt><dd>${esc(toneLabel())} · 대본 분위기에 맞춰 자동</dd>` : '';
   $('#exportInfo').innerHTML = `<dt>길이</dt><dd>${fmtT(T.total)} (${T.scenes.length}장면${T.intro ? ' + 인트로 3초' : ''})</dd>
     <dt>디자인</dt><dd>${esc(set.name)}</dd>
     <dt>목소리</dt><dd>${voice}</dd>${tone}<dt>배경음악</dt><dd>${esc(bgmName)}</dd>
