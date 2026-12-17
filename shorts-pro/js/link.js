@@ -157,7 +157,8 @@ const CAFE_NAV = /^(구독|좋아요([ _]|$).*|투표는 표시되지 않습니�
 
 function parseReaderTitle(raw) {
   const m = /^Title:\s*(.+)$/m.exec(String(raw || ''));
-  return m ? tidyText(m[1]) : '';
+  if (!m) return '';
+  return tidyText(m[1]).replace(/\s*:\s*(네이버\s*(카페|블로그|포스트|플레이스))\s*$/, '');
 }
 
 /* ───────────── HTML → 평문 + 이미지 ───────────── */
@@ -406,13 +407,15 @@ function chainFor(target, site) {
   if (cafe) {
     const head = [];
     if (cafe.cafeId && cafe.articleId) {
-      head.push({
-        id: 'cafe-api',
-        label: '카페 글 불러오는 중 (1/3)',
-        kind: 'cafejson',
-        weight: 2,
-        url: () => `https://r.jina.ai/https://apis.naver.com/cafe-web/cafe-articleapi/v2.1/cafes/${cafe.cafeId}/articles/${cafe.articleId}?useCafeId=true&requestFrom=A`,
-      });
+      for (const id of ['cafe-api', 'cafe-api-b']) {
+        head.push({
+          id,
+          label: id === 'cafe-api' ? '카페 글 불러오는 중 (1/3)' : '카페 글 한 번 더 불러오는 중',
+          kind: 'cafejson',
+          weight: 3,
+          url: () => `https://r.jina.ai/https://apis.naver.com/cafe-web/cafe-articleapi/v2.1/cafes/${cafe.cafeId}/articles/${cafe.articleId}?useCafeId=true&requestFrom=A`,
+        });
+      }
     }
     head.push({ ...PROXIES.find((p) => p.id === 'jina'), label: '카페 글 불러오는 중 (2/3)' });
     head.push(PROXIES.find((p) => p.id === 'microlink'));
