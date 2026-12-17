@@ -11,10 +11,11 @@ export const SENTENCE_MAX = 45;
    사진이 많을 때(20~50장) 한 장이 3초씩 머물면 쇼츠답지 않다.
    장면(자막·목소리) 길이는 그대로 두고, 그 안에서 사진만 0.6~1.0초 간격으로 톡톡 넘긴다.
    이렇게 하면 사용자가 남긴 사진이 한 장도 빠짐없이 영상에 들어간다. */
-export const PHOTO_SEC_MIN = 0.6;   // 아주 많을 때의 하한 — 50장이면 30초에 꼭 맞는다
-export const PHOTO_SEC_MAX = 1.0;   // 이보다 느리면 다시 '길게 끄는' 영상이 된다
-export const PHOTO_SCALE_MAX = 1.4; // 사진을 다 담으려고 장면을 늘릴 수 있는 최대 배율
-export const PHOTO_CYCLE_FROM = 8;  // 이 장수부터는 장면 수와 상관없이 사진을 빠르게 넘긴다
+export const PHOTO_SEC_MIN = 0.6;    // 아주 많을 때의 하한 — 50장이면 30초에 꼭 맞는다
+export const PHOTO_SEC_MAX = 1.0;    // 사진이 많을 때(8장~)의 상한 — 이보다 느리면 다시 '길게 끄는' 영상이 된다
+export const PHOTO_SEC_SPARSE = 2.0; // 사진이 몇 장 없을 때(4~7장)의 상한 — 한 장을 2초까지만 보여 준다
+export const PHOTO_SCALE_MAX = 1.4;  // 사진을 다 담으려고 장면을 늘릴 수 있는 최대 배율
+export const PHOTO_CYCLE_FROM = 4;   // 이 장수부터는 장면 수와 상관없이 사진을 순서대로 넘긴다
 
 export const LAYOUTS = [
   { id: 'full', name: '전체화면 9:16', desc: '사진을 꽉 채우고 위·아래 그라데이션' },
@@ -392,9 +393,10 @@ export function buildTimeline(P, pool, voice) {
 
   // 2) 사진 간격 — 사진이 많으면 장면(자막)은 그대로 두고 사진만 0.6~1.0초 간격으로 톡톡 넘긴다
   const cycle = !!n && (n >= PHOTO_CYCLE_FROM || n > plan.length);
+  const perMax = n >= 8 ? PHOTO_SEC_MAX : PHOTO_SEC_SPARSE;
   let per = 0;
   if (cycle) {
-    per = clamp(total / n, PHOTO_SEC_MIN, PHOTO_SEC_MAX);
+    per = clamp(total / n, PHOTO_SEC_MIN, perMax);
     if (n * per > total + 0.01) {
       // 고른 사진을 한 장도 빼지 않으려면 조금 길어져야 한다 (장면 길이를 최대 1.4배까지 비례해서 늘림)
       const f = Math.min(PHOTO_SCALE_MAX, (n * per) / total);
@@ -402,7 +404,7 @@ export function buildTimeline(P, pool, voice) {
         plan.forEach((p) => { p.dur *= f; p.cues.forEach((c) => { c.start *= f; c.end *= f; }); });
         total *= f;
       }
-      per = clamp(total / n, PHOTO_SEC_MIN, PHOTO_SEC_MAX);
+      per = clamp(total / n, PHOTO_SEC_MIN, perMax);
       if (n * per > total + 0.01) per = total / n; // 그래도 모자라면 사진을 다 담는 쪽을 택한다
     }
   }

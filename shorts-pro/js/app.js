@@ -1,8 +1,8 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js?v=20261217m';
-import * as M from './media.js?v=20261217m';
-import * as L from './link.js?v=20261217m';
-import { initAds, refreshAds } from './ads.js?v=20261217m';
+import * as E from './engine.js?v=20261217n';
+import * as M from './media.js?v=20261217n';
+import * as L from './link.js?v=20261217n';
+import { initAds, refreshAds } from './ads.js?v=20261217n';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
@@ -45,6 +45,46 @@ function loadRoot() {
   };
 }
 function trySet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+
+/* ───────────────────────── 사진 저장소 (IndexedDB) ─────────────────────────
+   localStorage는 5MB가 한도라 사진 30~50장(장당 100~200KB)이 들어가지 않는다.
+   링크에서 50장을 받아 몇 장 지우고 쓰는 흐름이 기본이라, 글 구조(대본·설정)는 localStorage에,
+   사진 원본은 용량이 넉넉한 IndexedDB에 나눠 저장한다. */
+const PHOTO_DB = 'shortspick_pro_photos';
+let idbPromise = null;
+function idbOpen() {
+  if (!('indexedDB' in window)) return Promise.resolve(null);
+  if (!idbPromise) {
+    idbPromise = new Promise((res) => {
+      try {
+        const req = indexedDB.open(PHOTO_DB, 1);
+        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('photos')) req.result.createObjectStore('photos'); };
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => res(null);
+        req.onblocked = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+  return idbPromise;
+}
+async function idbDo(mode, fn) {
+  const db = await idbOpen();
+  if (!db) return null;
+  return new Promise((res) => {
+    try {
+      const tx = db.transaction('photos', mode);
+      const req = fn(tx.objectStore('photos'));
+      let out;
+      if (req) req.onsuccess = () => { out = req.result; };
+      tx.oncomplete = () => res(out === undefined ? true : out);
+      tx.onerror = () => res(null);
+      tx.onabort = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+const idbPutPhotos = (id, photos) => idbDo('readwrite', (s) => s.put(photos, id));
+const idbGetPhotos = (id) => idbDo('readonly', (s) => (id ? s.get(id) : null));
+const idbDelPhotos = (id) => idbDo('readwrite', (s) => s.delete(id));
 function saveRoot() { if (!trySet(KEY, JSON.stringify(root))) toast('브라우저 저장 공간이 가득 찼어요. 오래된 프로젝트를 삭제해 주세요.', 'err'); }
 
 const SET1 = E.DESIGN_SETS[0];
@@ -228,14 +268,31 @@ function projectThumb() {
     return c.toDataURL('image/jpeg', 0.7);
   } catch (e) { return ''; }
 }
+const photosLite = () => P.photos.map((ph) => (ph.origin === 'sample' ? { id: ph.id, origin: 'sample', sample: ph.sample } : { id: ph.id, origin: ph.origin, src: '' }));
+const photosFull = () => P.photos.map((ph) => ({ id: ph.id, origin: ph.origin, sample: ph.sample, src: ph.src || '' }));
+const photoSig = () => P.photos.map((ph) => `${ph.id}:${(ph.src || '').length}`).join(',');
+let photoSavedSig = '';
 function saveNow() {
   clearTimeout(saveTimer);
   if (!P) return;
-  let ok = trySet(PKEY(P.id), JSON.stringify(P));
+  // 사진 원본은 IndexedDB에, 글 구조만 localStorage에 — 50장도 새로고침 뒤 그대로 살아난다
+  const sig = photoSig();
+  if (sig !== photoSavedSig) {
+    photoSavedSig = sig;
+    if (P.photos.some((ph) => ph.origin !== 'sample')) {
+      idbPutPhotos(P.id, photosFull()).then((r) => {
+        if (r === null && !S.quotaWarned) {
+          S.quotaWarned = true;
+          toast('이 브라우저에서는 사진을 오래 보관하지 못해요. 새로고침하면 사진을 다시 넣어야 해요.', 'err');
+        }
+      });
+    }
+  }
+  let ok = trySet(PKEY(P.id), JSON.stringify({ ...P, photos: photosLite() }));
   if (!ok) {
-    const lite = { ...P, ai: {}, photos: P.photos.map((ph) => (ph.origin === 'sample' ? ph : { ...ph, src: '' })) };
+    const lite = { ...P, ai: {}, photos: [] };
     ok = trySet(PKEY(P.id), JSON.stringify(lite));
-    if (!S.quotaWarned) { S.quotaWarned = true; toast('저장 공간이 부족해 사진은 이번 세션에만 유지돼요. 새로고침하면 사진을 다시 넣어야 해요.', 'err'); }
+    if (!S.quotaWarned) { S.quotaWarned = true; toast('저장 공간이 부족해요. 오래된 프로젝트를 지운 뒤 다시 저장해 주세요.', 'err'); }
   }
   const meta = { id: P.id, title: P.name, thumb: projectThumb(), updatedAt: P.updatedAt };
   const i = root.projects.findIndex((x) => x.id === P.id);
@@ -265,7 +322,22 @@ async function openProject(id, silent) {
     root.projects = root.projects.filter((p) => p.id !== id); saveRoot(); renderProjects(); return;
   }
   await fontsReady;
+  await restorePhotos(body);
   loadProject(normalizeProject(body));
+}
+/** localStorage에 남은 구조 + IndexedDB의 사진 원본을 합친다 */
+async function restorePhotos(body) {
+  if (!body || !body.id) return;
+  const saved = await idbGetPhotos(body.id);
+  if (!Array.isArray(saved) || !saved.length) return;
+  const byId = new Map(saved.map((x) => [x.id, x]));
+  const list = (body.photos || []).map((ph) => {
+    if (ph.origin === 'sample' || ph.src) return ph;
+    const s0 = byId.get(ph.id);
+    return s0 && s0.src ? { ...ph, src: s0.src } : ph;
+  });
+  const alive = list.filter((ph) => ph.origin === 'sample' || ph.src);
+  body.photos = alive.length ? list : saved;
 }
 function loadProject(p) {
   pause();
@@ -277,6 +349,7 @@ function loadProject(p) {
   E.ensureFonts(allText(), [P.design.font]).then(() => { S.dirty = true; scheduleThumbs(); });
   renderAllStatic();
   goStep(P.step || 1, true);
+  photoSavedSig = photoSig();
   saveNow();
 }
 function allText() { return [P.design.title1, P.design.title2, ...P.scenes.map((s) => s.text)].join(' '); }
@@ -650,9 +723,11 @@ function updateDesignNotes() {
   }
   const label = P.design.imageSource === 'original' ? '링크 사진' : P.design.imageSource === 'mine' ? '내 사진' : '샘플 사진';
   const T = tl();
-  const pace = T.photoPer > 0 && pool.length >= 8
+  const pace = T.photoPer > 0 && T.photoPer <= 1.05
     ? `한 장 약 ${T.photoPer.toFixed(1)}초씩 빠르게 넘어가요`
-    : '장면마다 한 장씩 보여줘요';
+    : T.photoPer > 0
+      ? `한 장 약 ${T.photoPer.toFixed(1)}초씩 넘어가요`
+      : '장면마다 한 장씩 보여줘요';
   n.textContent = pool.fallback
     ? '쓸 수 있는 사진이 없어 샘플 사진으로 보여드려요.'
     : `${label} ${pool.length}장 사용 · ${pace}`;
@@ -1190,6 +1265,7 @@ function projectAction(act, id) {
     const meta = root.projects.find((p) => p.id === id) || {};
     const copy = { ...body, id: uid('p'), name: `${body.name || meta.title} (복사본)`, updatedAt: Date.now() };
     if (!trySet(PKEY(copy.id), JSON.stringify(copy))) { toast('저장 공간이 부족해 복제하지 못했어요.', 'err'); return; }
+    idbGetPhotos(id).then((photos) => { if (Array.isArray(photos) && photos.length) idbPutPhotos(copy.id, photos); });
     root.projects.unshift({ id: copy.id, title: copy.name, thumb: meta.thumb || '', updatedAt: copy.updatedAt });
     saveRoot(); renderProjects(); toast('복제했어요.', 'ok');
   }
@@ -1197,6 +1273,7 @@ function projectAction(act, id) {
     const meta = root.projects.find((p) => p.id === id);
     if (!confirm(`"${meta ? meta.title : '프로젝트'}"를 삭제할까요? 되돌릴 수 없어요.`)) return;
     try { localStorage.removeItem(PKEY(id)); } catch (e) { /* noop */ }
+    idbDelPhotos(id);
     root.projects = root.projects.filter((p) => p.id !== id);
     if (root.currentId === id) root.currentId = null;
     saveRoot(); renderProjects();
