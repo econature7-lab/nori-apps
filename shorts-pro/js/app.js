@@ -419,9 +419,15 @@ async function runFetch(quiet) {
     renderPhotos(); renderLinkResult();
     showMakeState('');
     const moved = r.resolvedUrl && r.resolvedUrl !== url;
-    if (r.via === 'naver-rss') linkNotice('블로그 최근 목록(RSS)에서 이 글을 찾아 가져왔어요. 본문이 짧으면 원문을 복사해 <b>메모·대본</b> 칸에 붙여넣으세요.', 'soft');
-    else if (moved) linkNotice(`단축 링크를 원래 주소로 열었어요 → <b>${esc(shortUrl(r.resolvedUrl))}</b>`, 'soft');
-    else if (E.charLen(r.text) < 120) linkNotice(`사진 위주 글이라 글자가 적어요(${E.charLen(r.text)}자). <b>메모·대본</b> 칸에 한두 줄만 더 넣으면 자막이 풍성해져요.`, 'soft');
+    const thin = E.charLen(r.text) < 120;
+    if (r.via === 'naver-rss') {
+      linkNotice('블로그 최근 목록(RSS)에서 이 글을 찾아 가져왔어요. 본문이 짧으면 원문을 복사해 <b>메모·대본</b> 칸에 붙여넣으세요.', 'soft');
+    } else if (moved || thin) {
+      const parts = [];
+      if (moved) parts.push(`단축 링크를 원래 주소로 열었어요 → <b>${esc(shortUrl(r.resolvedUrl))}</b>`);
+      if (thin) parts.push(`사진 위주 글이라 글자가 적어요(${E.charLen(r.text)}자). <b>메모·대본</b> 칸에 한두 줄만 더 넣으면 자막이 풍성해져요.`);
+      linkNotice(parts.join('<br/>'), 'soft');
+    }
     if (!quiet) toast(ok ? `본문과 사진 ${ok}장을 가져왔어요.` : '본문을 가져왔어요.', 'ok');
     changed();
     return true;
