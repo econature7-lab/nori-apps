@@ -228,8 +228,13 @@ async function one(proxy, url) {
 export async function fetchArticle(url, onStage) {
   const site = detectSite(url);
   if (site === null) throw new Error('올바른 링크가 아니에요. https:// 로 시작하는 주소를 넣어 주세요.');
+  let host = '';
+  try { host = new URL(url).hostname; } catch (e) { /* noop */ }
+  // 원래 CORS를 거의 안 열어주는 사이트는 직접 요청을 건너뛰어 콘솔 오류를 줄인다
+  const SKIP_DIRECT = /(^|\.)(blog\.naver\.com|m\.blog\.naver\.com|cafe\.naver\.com|post\.naver\.com|instagram\.com|facebook\.com|coupang\.com|daum\.net)$/i;
+  const list = SKIP_DIRECT.test(host) ? PROXIES.filter((p) => p.id !== 'direct') : PROXIES;
   let last = null;
-  for (const p of PROXIES) {
+  for (const p of list) {
     try {
       onStage && onStage(p.label, p.id);
       const r = await one(p, url);
