@@ -1,9 +1,9 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js?v=20261218g';
-import * as M from './media.js?v=20261218g';
-import * as L from './link.js?v=20261218g';
-import * as F from './face.js?v=20261218g';
-import { initAds, refreshAds } from './ads.js?v=20261218g';
+import * as E from './engine.js?v=20261218h';
+import * as M from './media.js?v=20261218h';
+import * as L from './link.js?v=20261218h';
+import * as F from './face.js?v=20261218h';
+import { initAds, refreshAds } from './ads.js?v=20261218h';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
@@ -1440,7 +1440,7 @@ function setFaceNote(msg) {
     else {
       badge2.hidden = false; badge2.className = 'face-applied ok';
       const name = faceDisplayName({ mode: gmode, id: gmode === 'mask' ? P.face.mask : gmode === 'sticker' ? P.face.sticker : '' });
-      badge2.innerHTML = `<svg><use href="#i-check"/></svg><b>${esc(name)} 적용됨</b><span>${detecting ? '얼굴 찾는 중…' : '고르는 즉시 모든 사진에 반영돼요 · 따로 저장할 필요 없어요'}</span>`;
+      badge2.innerHTML = `<svg><use href="#i-check"/></svg><b>${esc(name)} 적용됨</b><span>${detecting ? '얼굴 찾는 중…' : '고르는 즉시 미리보기에 반영돼요 · 아래 적용 버튼으로 한 번에 저장해요'}</span>`;
     }
   }
   const apply2 = $('#faceApply2');
@@ -1458,7 +1458,7 @@ function setFaceNote(msg) {
       badge3.innerHTML = `<b>${ov ? '이 장면은 원본 그대로' : '원본 그대로'}</b><span>가면·스티커·블러를 고르면 이 장면 얼굴을 가려요</span>`;
     } else {
       badge3.hidden = false; badge3.className = 'face-applied ok';
-      badge3.innerHTML = `<svg><use href="#i-check"/></svg><b>${ov ? '이 장면: ' : '이 장면 '}${esc(faceDisplayName(e))} 적용됨</b><span>${detecting ? '얼굴 찾는 중…' : (ov ? '3단계에서 따로 정함' : '2단계 전체 설정 따름')} · 얼굴 ${faceN}곳</span>`;
+      badge3.innerHTML = `<svg><use href="#i-check"/></svg><b>이 장면: ${esc(faceDisplayName(e))} 적용됨</b><span>${detecting ? '얼굴 찾는 중…' : (ov ? '이 장면만 따로 정함' : '2단계 전체 설정 따름')} · 얼굴 ${faceN}곳</span>`;
     }
   }
   const hint = $('#faceHint');
