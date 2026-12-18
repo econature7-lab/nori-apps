@@ -606,3 +606,48 @@ button.voice.loading span.d { color: #7AF3D6; font-weight: 700; }
 .sticker-row button[aria-checked="true"] .stk-name { color: #fff; font-weight: 700; }
 #wmText { margin-top: 8px; }
 #faceNote2, #wmNote, #faceHint { margin: 8px 0 0; }
+
+/* ── 20261218g · 고개 숙인 얼굴 가림 보완 · 적용 버튼 명확화 · 3단계 장면별 얼굴 가리기/위치·크기 ── */
+.h3-note { font-size: 12px; font-weight: 600; color: var(--ed-mute); letter-spacing: 0; }
+.face-applied { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 10px; padding: 9px 12px; border-radius: 14px; border: 1px solid rgba(6,195,154,.4); background: rgba(6,195,154,.13); color: #B8F7E6; font-size: 13px; line-height: 1.35; }
+.face-applied svg { width: 17px; height: 17px; color: #4FEFC6; }
+.face-applied b { color: #fff; font-size: 14.5px; font-weight: 800; letter-spacing: -.01em; }
+.face-applied span { color: #8FDCC9; font-size: 12px; }
+.face-applied.none { border-color: var(--ed-line); background: rgba(255,255,255,.04); }
+.face-applied.none b { color: var(--ed-text); }
+.face-applied.none span { color: var(--ed-mute); }
+.face-apply-row { display: grid; gap: 2px; justify-items: stretch; margin-top: 10px; }
+.btn-apply { background: linear-gradient(120deg, #06C39A, #3BE08F); color: #04221A; font-weight: 900; font-size: 16px; padding: 14px 20px; border-radius: 16px; box-shadow: 0 10px 24px rgba(6,195,154,.32); letter-spacing: -.01em; }
+.btn-apply:hover { box-shadow: 0 12px 28px rgba(6,195,154,.42); }
+.btn-apply:active { transform: scale(.98); }
+.btn-apply:disabled { opacity: .4; box-shadow: none; cursor: not-allowed; }
+.btn-apply svg { width: 19px; height: 19px; }
+.face-go3 { justify-self: center; }
+.face-scene-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.seg.face-seg5 { grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 3px; }
+.seg.face-seg5 button { font-size: 11.5px; padding: 7px 1px; line-height: 1.15; white-space: normal; word-break: keep-all; }
+@media (max-width: 420px) { .seg.face-seg5 button { font-size: 10.5px; padding: 7px 0; } }
+.face-pos-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+/* 3단계 얼굴 위치·크기 편집 모달 */
+.face-pos-modal { width: min(430px, calc(100% - 16px)); max-width: none; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); padding: 0; overflow: hidden; border-radius: 22px; }
+.face-pos-modal[open] { display: block; }
+.fpm-in { display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 12px; box-sizing: border-box; width: 100%; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+.fpm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fpm-head h2 { font-size: 18px; font-weight: 900; }
+.fpm-sub { margin: 0; font-size: 12.5px; color: var(--ed-mute); line-height: 1.45; }
+.fpm-stage { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: #0E1219; border: 1px solid var(--ed-line); border-radius: 14px; overflow: hidden; }
+.fpm-stage canvas { display: block; touch-action: none; cursor: grab; max-width: 100%; }
+.fpm-tools { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.fpm-arrows { display: grid; gap: 4px; justify-items: center; }
+.fpm-arrows > button, .fpm-arrows-mid button { height: 34px; min-width: 42px; border-radius: 10px; border: 1px solid var(--ed-line); background: #0E1219; color: var(--ed-text); font-size: 13px; font-weight: 800; padding: 0 6px; }
+.fpm-arrows-mid { display: flex; gap: 4px; }
+.fpm-arrows .fpm-center { font-size: 11.5px; padding: 0 8px; color: var(--ed-mute); }
+.fpm-size { display: grid; gap: 4px; min-width: 0; }
+.fpm-size .lbl { font-size: 12.5px; color: #CDD3DC; }
+.fpm-size b { color: #5BE8C5; }
+.fpm-size input[type=range] { width: 100%; accent-color: #06C39A; height: 30px; margin: 0; }
+.fpm-clear { justify-self: start; grid-column: 1 / -1; padding: 2px 0; font-size: 12.5px; }
+.fpm-foot { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.fpm-foot .btn { min-height: 52px; font-size: 16.5px; font-weight: 900; border-radius: 16px; padding: 12px 14px; }
+.fpm-foot .btn-soft { font-size: 15px; font-weight: 700; color: var(--ed-mute); }

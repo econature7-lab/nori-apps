@@ -538,7 +538,8 @@ const STICKER_SCALE = { smile: 1.07, rabbit: 1.08, bear: 1.08, flower: 1.08 };
 
 /** 가면 10종 — 눈·눈썹·눈꼬리를 빈틈없이 덮는다. 눈구멍은 뚫지 않고(뚫으면 실제 눈이 보인다)
  *  속눈썹·반짝임·무늬로 채워 장식한다. (cx, cy) 중심에 가로 w·세로 h·기울기 rot 로 그린다.
- *  아래 가운데는 콧등만큼 파여 코끝과 입·미소는 그대로 보인다. */
+ *  아래 가운데는 콧등만큼만 완만하게 파여 코끝과 입·미소는 그대로 보인다. 고개를 숙인 사진에서도
+ *  양쪽 눈이 아래로 삐져나오지 않도록 가운데 파임을 낮추고(아래끝 Y(0.30)) 완만하게 만들었다. */
 function drawEyeMask(ctx, id, cx, cy, w, h, rot) {
   ctx.save();
   ctx.translate(cx, cy);
@@ -574,9 +575,9 @@ function drawEyeMask(ctx, id, cx, cy, w, h, rot) {
     ctx.bezierCurveTo(X(0.08), Y(-0.30), X(0.14), Y(-0.36), X(0.19), Y(-0.44));
     ctx.bezierCurveTo(X(0.28), Y(-0.62), X(0.44), Y(-0.64), X(0.52), Y(-0.44));
     ctx.bezierCurveTo(X(0.56), Y(-0.22), X(0.50), Y(0.02), X(0.44), Y(0.16));
-    ctx.bezierCurveTo(X(0.36), Y(0.34), X(0.24), Y(0.44), X(0.14), Y(0.34));
-    ctx.bezierCurveTo(X(0.07), Y(0.26), X(0.04), Y(0.10), X(0), Y(0.10));
-    ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.07), Y(0.26), X(-0.14), Y(0.34));
+    ctx.bezierCurveTo(X(0.36), Y(0.34), X(0.24), Y(0.44), X(0.14), Y(0.36));
+    ctx.bezierCurveTo(X(0.08), Y(0.31), X(0.04), Y(0.30), X(0), Y(0.30));
+    ctx.bezierCurveTo(X(-0.04), Y(0.30), X(-0.08), Y(0.31), X(-0.14), Y(0.36));
     ctx.bezierCurveTo(X(-0.24), Y(0.44), X(-0.36), Y(0.34), X(-0.44), Y(0.16));
     ctx.bezierCurveTo(X(-0.50), Y(0.02), X(-0.56), Y(-0.22), X(-0.52), Y(-0.44));
     ctx.bezierCurveTo(X(-0.44), Y(-0.64), X(-0.28), Y(-0.62), X(-0.19), Y(-0.44));
@@ -641,9 +642,9 @@ function drawEyeMask(ctx, id, cx, cy, w, h, rot) {
       ctx.lineTo(X(0.43), Y(-0.42));
       ctx.bezierCurveTo(X(0.50), Y(-0.24), X(0.52), Y(-0.06), X(0.54), Y(0.06));
       ctx.lineTo(X(0.60), Y(0.14)); ctx.lineTo(X(0.50), Y(0.18)); ctx.lineTo(X(0.55), Y(0.30)); ctx.lineTo(X(0.42), Y(0.28));
-      ctx.bezierCurveTo(X(0.32), Y(0.42), X(0.18), Y(0.44), X(0.11), Y(0.32));
-      ctx.bezierCurveTo(X(0.05), Y(0.24), X(0.04), Y(0.10), X(0), Y(0.10));
-      ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.05), Y(0.24), X(-0.11), Y(0.32));
+      ctx.bezierCurveTo(X(0.32), Y(0.42), X(0.18), Y(0.44), X(0.11), Y(0.36));
+      ctx.bezierCurveTo(X(0.066), Y(0.31), X(0.04), Y(0.30), X(0), Y(0.30));
+      ctx.bezierCurveTo(X(-0.04), Y(0.30), X(-0.066), Y(0.31), X(-0.11), Y(0.36));
       ctx.bezierCurveTo(X(-0.18), Y(0.44), X(-0.32), Y(0.42), X(-0.42), Y(0.28));
       ctx.lineTo(X(-0.55), Y(0.30)); ctx.lineTo(X(-0.50), Y(0.18)); ctx.lineTo(X(-0.60), Y(0.14)); ctx.lineTo(X(-0.54), Y(0.06));
       ctx.bezierCurveTo(X(-0.52), Y(-0.06), X(-0.50), Y(-0.24), X(-0.43), Y(-0.42));
@@ -695,9 +696,9 @@ function drawEyeMask(ctx, id, cx, cy, w, h, rot) {
       ctx.lineTo(X(0.40), Y(-0.84));
       ctx.lineTo(X(0.48), Y(-0.34));
       ctx.bezierCurveTo(X(0.56), Y(-0.12), X(0.55), Y(0.10), X(0.46), Y(0.24));
-      ctx.bezierCurveTo(X(0.36), Y(0.40), X(0.20), Y(0.46), X(0.10), Y(0.32));
-      ctx.bezierCurveTo(X(0.05), Y(0.24), X(0.04), Y(0.10), X(0), Y(0.10));
-      ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.05), Y(0.24), X(-0.10), Y(0.32));
+      ctx.bezierCurveTo(X(0.36), Y(0.40), X(0.20), Y(0.46), X(0.10), Y(0.36));
+      ctx.bezierCurveTo(X(0.06), Y(0.31), X(0.04), Y(0.30), X(0), Y(0.30));
+      ctx.bezierCurveTo(X(-0.04), Y(0.30), X(-0.06), Y(0.31), X(-0.10), Y(0.36));
       ctx.bezierCurveTo(X(-0.20), Y(0.46), X(-0.36), Y(0.40), X(-0.46), Y(0.24));
       ctx.bezierCurveTo(X(-0.55), Y(0.10), X(-0.56), Y(-0.12), X(-0.48), Y(-0.34));
       ctx.lineTo(X(-0.40), Y(-0.84));
@@ -749,9 +750,9 @@ function drawEyeMask(ctx, id, cx, cy, w, h, rot) {
       ctx.bezierCurveTo(X(0.10), Y(-0.54), X(0.30), Y(-0.70), X(0.50), Y(-0.58));
       ctx.bezierCurveTo(X(0.61), Y(-0.36), X(0.57), Y(-0.06), X(0.46), Y(0.08));
       ctx.bezierCurveTo(X(0.52), Y(0.24), X(0.43), Y(0.42), X(0.28), Y(0.44));
-      ctx.bezierCurveTo(X(0.16), Y(0.44), X(0.10), Y(0.34), X(0.08), Y(0.22));
-      ctx.bezierCurveTo(X(0.05), Y(0.14), X(0.04), Y(0.10), X(0), Y(0.10));
-      ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.05), Y(0.14), X(-0.08), Y(0.22));
+      ctx.bezierCurveTo(X(0.16), Y(0.44), X(0.11), Y(0.40), X(0.09), Y(0.33));
+      ctx.bezierCurveTo(X(0.062), Y(0.31), X(0.04), Y(0.30), X(0), Y(0.30));
+      ctx.bezierCurveTo(X(-0.04), Y(0.30), X(-0.062), Y(0.31), X(-0.09), Y(0.33));
       ctx.bezierCurveTo(X(-0.10), Y(0.34), X(-0.16), Y(0.44), X(-0.28), Y(0.44));
       ctx.bezierCurveTo(X(-0.43), Y(0.42), X(-0.52), Y(0.24), X(-0.46), Y(0.08));
       ctx.bezierCurveTo(X(-0.57), Y(-0.06), X(-0.61), Y(-0.36), X(-0.50), Y(-0.58));
@@ -790,9 +791,9 @@ function drawEyeMask(ctx, id, cx, cy, w, h, rot) {
       ctx.moveTo(X(0), Y(-0.42));
       ctx.bezierCurveTo(X(0.14), Y(-0.48), X(0.34), Y(-0.36), X(0.54), Y(-0.04));
       ctx.bezierCurveTo(X(0.56), Y(0.06), X(0.50), Y(0.16), X(0.42), Y(0.24));
-      ctx.bezierCurveTo(X(0.32), Y(0.40), X(0.18), Y(0.42), X(0.11), Y(0.30));
-      ctx.bezierCurveTo(X(0.05), Y(0.22), X(0.04), Y(0.10), X(0), Y(0.10));
-      ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.05), Y(0.22), X(-0.11), Y(0.30));
+      ctx.bezierCurveTo(X(0.32), Y(0.40), X(0.18), Y(0.42), X(0.11), Y(0.35));
+      ctx.bezierCurveTo(X(0.065), Y(0.31), X(0.04), Y(0.30), X(0), Y(0.30));
+      ctx.bezierCurveTo(X(-0.04), Y(0.30), X(-0.065), Y(0.31), X(-0.11), Y(0.35));
       ctx.bezierCurveTo(X(-0.18), Y(0.42), X(-0.32), Y(0.40), X(-0.42), Y(0.24));
       ctx.bezierCurveTo(X(-0.50), Y(0.16), X(-0.56), Y(0.06), X(-0.54), Y(-0.04));
       ctx.bezierCurveTo(X(-0.34), Y(-0.36), X(-0.14), Y(-0.48), X(0), Y(-0.42));
@@ -838,9 +839,9 @@ function drawEyeMask(ctx, id, cx, cy, w, h, rot) {
       ctx.lineTo(X(0.31), Y(-0.86));
       ctx.bezierCurveTo(X(0.41), Y(-0.62), X(0.45), Y(-0.36), X(0.48), Y(-0.15));
       ctx.bezierCurveTo(X(0.54), Y(0.03), X(0.50), Y(0.20), X(0.40), Y(0.28));
-      ctx.bezierCurveTo(X(0.30), Y(0.42), X(0.16), Y(0.44), X(0.10), Y(0.30));
-      ctx.bezierCurveTo(X(0.05), Y(0.22), X(0.04), Y(0.08), X(0), Y(0.10));
-      ctx.bezierCurveTo(X(-0.04), Y(0.08), X(-0.05), Y(0.22), X(-0.10), Y(0.30));
+      ctx.bezierCurveTo(X(0.30), Y(0.42), X(0.16), Y(0.44), X(0.10), Y(0.35));
+      ctx.bezierCurveTo(X(0.06), Y(0.31), X(0.04), Y(0.30), X(0), Y(0.30));
+      ctx.bezierCurveTo(X(-0.04), Y(0.30), X(-0.06), Y(0.31), X(-0.10), Y(0.35));
       ctx.bezierCurveTo(X(-0.16), Y(0.44), X(-0.30), Y(0.42), X(-0.40), Y(0.28));
       ctx.bezierCurveTo(X(-0.50), Y(0.20), X(-0.54), Y(0.03), X(-0.48), Y(-0.15));
       ctx.bezierCurveTo(X(-0.45), Y(-0.36), X(-0.41), Y(-0.62), X(-0.31), Y(-0.86));
@@ -892,9 +893,9 @@ function drawEyeMask(ctx, id, cx, cy, w, h, rot) {
       ctx.bezierCurveTo(X(0.08), Y(-0.36), X(0.16), Y(-0.40), X(0.24), Y(-0.46));
       ctx.bezierCurveTo(X(0.34), Y(-0.53), X(0.46), Y(-0.50), X(0.55), Y(-0.38));
       ctx.bezierCurveTo(X(0.49), Y(-0.22), X(0.49), Y(-0.02), X(0.44), Y(0.14));
-      ctx.bezierCurveTo(X(0.36), Y(0.34), X(0.22), Y(0.42), X(0.12), Y(0.30));
-      ctx.bezierCurveTo(X(0.05), Y(0.22), X(0.04), Y(0.10), X(0), Y(0.10));
-      ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.05), Y(0.22), X(-0.12), Y(0.30));
+      ctx.bezierCurveTo(X(0.36), Y(0.34), X(0.22), Y(0.42), X(0.12), Y(0.35));
+      ctx.bezierCurveTo(X(0.07), Y(0.31), X(0.04), Y(0.30), X(0), Y(0.30));
+      ctx.bezierCurveTo(X(-0.04), Y(0.30), X(-0.07), Y(0.31), X(-0.12), Y(0.35));
       ctx.bezierCurveTo(X(-0.22), Y(0.42), X(-0.36), Y(0.34), X(-0.44), Y(0.14));
       ctx.bezierCurveTo(X(-0.49), Y(-0.02), X(-0.49), Y(-0.22), X(-0.55), Y(-0.38));
       ctx.bezierCurveTo(X(-0.46), Y(-0.50), X(-0.34), Y(-0.53), X(-0.24), Y(-0.46));
@@ -926,9 +927,9 @@ function drawEyeMask(ctx, id, cx, cy, w, h, rot) {
       ctx.moveTo(X(0), Y(-0.28));
       ctx.bezierCurveTo(X(0.10), Y(-0.42), X(0.30), Y(-0.54), X(0.54), Y(-0.50));
       ctx.bezierCurveTo(X(0.48), Y(-0.30), X(0.50), Y(-0.04), X(0.42), Y(0.16));
-      ctx.bezierCurveTo(X(0.34), Y(0.34), X(0.20), Y(0.44), X(0.11), Y(0.32));
-      ctx.bezierCurveTo(X(0.05), Y(0.24), X(0.04), Y(0.10), X(0), Y(0.10));
-      ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.05), Y(0.24), X(-0.11), Y(0.32));
+      ctx.bezierCurveTo(X(0.34), Y(0.34), X(0.20), Y(0.44), X(0.11), Y(0.36));
+      ctx.bezierCurveTo(X(0.065), Y(0.31), X(0.04), Y(0.30), X(0), Y(0.30));
+      ctx.bezierCurveTo(X(-0.04), Y(0.30), X(-0.065), Y(0.31), X(-0.11), Y(0.36));
       ctx.bezierCurveTo(X(-0.20), Y(0.44), X(-0.34), Y(0.34), X(-0.42), Y(0.16));
       ctx.bezierCurveTo(X(-0.50), Y(-0.04), X(-0.48), Y(-0.30), X(-0.54), Y(-0.50));
       ctx.bezierCurveTo(X(-0.30), Y(-0.54), X(-0.10), Y(-0.42), X(0), Y(-0.28));
@@ -1046,7 +1047,7 @@ export function drawSticker(ctx, id, cx, cy, size, opt) {
   }
   ctx.restore();
 }
-/** 얼굴 하나의 양쪽 눈 위치와 기울기 — 저장된 눈 좌표(f.eyes)를 쓰고, 없으면(예전 캐시·손으로 지정한 곳) 얼굴 박스 높이의 38% 지점으로 추정한다. 좌표는 캔버스 px. */
+/** 얼굴 하나의 양쪽 눈 위치와 기울기 — 저장된 눈 좌표(f.eyes)를 쓰고, 없으면(예전 캐시·손으로 지정한 곳) 얼굴 박스 높이의 44% 지점으로 추정한다(고개 숙인 사진에 맞춘 위치). 좌표는 캔버스 px. */
 export function faceEyeLine(f, fx, fy, fw, fh) {
   let e0, e1;
   const es = f && f.eyes;
@@ -1054,22 +1055,24 @@ export function faceEyeLine(f, fx, fy, fw, fh) {
     e0 = { x: fx + ((es[0].x - f.x) / f.w) * fw, y: fy + ((es[0].y - f.y) / f.h) * fh };
     e1 = { x: fx + ((es[1].x - f.x) / f.w) * fw, y: fy + ((es[1].y - f.y) / f.h) * fh };
   } else {
-    e0 = { x: fx + fw * 0.32, y: fy + fh * 0.38 };
-    e1 = { x: fx + fw * 0.68, y: fy + fh * 0.38 };
+    e0 = { x: fx + fw * 0.32, y: fy + fh * 0.44 };
+    e1 = { x: fx + fw * 0.68, y: fy + fh * 0.44 };
   }
   if (e0.x > e1.x) { const t = e0; e0 = e1; e1 = t; }
   return { cx: (e0.x + e1.x) / 2, cy: (e0.y + e1.y) / 2, rot: Math.atan2(e1.y - e0.y, e1.x - e0.x) };
 }
 
 /** 얼굴 하나에 스티커를 그릴 자리(캔버스 px).
- *  가면은 양쪽 눈 위치·기울기에 맞춰(눈썹·눈꼬리까지 덮게 넉넉한 폭·높이), 별은 눈 선을 가운데로 크게,
- *  나머지 동그란 스티커는 얼굴 박스 가운데에 박스에 꽉 차게 그린다. */
+ *  가면은 양쪽 눈 위치·기울기에 맞춰(눈썹·눈꼬리·아래 눈꺼풀까지 덮게 넉넉한 폭·높이), 별은 눈 선을 가운데로 크게,
+ *  나머지 동그란 스티커는 얼굴 박스 가운데에 박스에 꽉 차게 그린다.
+ *  faceEyeLine·faceBox 로 눈 선·사각형을 직접 넘길 수도 있다(3단계 장면별 위치 조정용). */
 export function stickerPlace(f, fx, fy, fw, fh, id) {
   const k = id || 'smile';
   const mn = Math.min(fw, fh);
   if (isMaskSticker(k)) {
     const e = faceEyeLine(f, fx, fy, fw, fh);
-    return { cx: e.cx, cy: e.cy - fh * 0.02, rot: e.rot, w: fw * 1.0, h: fh * 0.48, size: 0 };
+    // 중심을 눈 선보다 살짝 아래(+0.02h)로, 높이를 0.54h로 키워 고개 숙인 사진에서도 눈 아래가 가려지게
+    return { cx: e.cx, cy: e.cy + fh * 0.02, rot: e.rot, w: fw * 1.0, h: fh * 0.54, size: 0 };
   }
   if (k === 'star') {
     const e = faceEyeLine(f, fx, fy, fw, fh);
@@ -1078,18 +1081,22 @@ export function stickerPlace(f, fx, fy, fw, fh, id) {
   return { cx: fx + fw / 2, cy: fy + fh / 2, rot: 0, w: 0, h: 0, size: mn * (STICKER_SCALE[k] || 1.07) };
 }
 
-/** 사진 위 한 얼굴 가리기 — 스티커는 얼굴 박스에 꽉 차게(가면은 눈에 맞춰), 블러는 얼굴 박스 전체 타원 */
-function coverFace(ctx, mode, sticker, img, f, iw, ih, fx, fy, fw, fh) {
+/** 사진 위 한 얼굴 가리기 — 스티커는 얼굴 박스에 꽉 차게(가면은 눈에 맞춰), 블러는 얼굴 박스 전체 타원.
+ *  adj = { x, y, s } 를 넘기면 가면·스티커를 얼굴 박스 폭·높이 기준으로 옮기고(x·y) 크기를 배율(s)만큼 바꾼다(3단계 장면별 위치·크기 조정). */
+function coverFace(ctx, mode, sticker, img, f, iw, ih, fx, fy, fw, fh, adj) {
   if (mode === 'blur' || mode === 'ai') { blurRegion(ctx, img, f, iw, ih, fx, fy, fw, fh); return; }
   const id = sticker || 'smile';
   const p = stickerPlace(f, fx, fy, fw, fh, id);
-  if (isMaskSticker(id)) drawSticker(ctx, id, p.cx, p.cy, 0, { w: p.w, h: p.h, rot: p.rot });
-  else drawSticker(ctx, id, p.cx, p.cy, p.size);
+  const ax = (adj && Number.isFinite(adj.x)) ? adj.x : 0, ay = (adj && Number.isFinite(adj.y)) ? adj.y : 0;
+  const as = (adj && Number.isFinite(adj.s) && adj.s > 0) ? adj.s : 1;
+  const cx = p.cx + ax * fw, cy = p.cy + ay * fh;
+  if (isMaskSticker(id)) drawSticker(ctx, id, cx, cy, 0, { w: p.w * as, h: p.h * as, rot: p.rot });
+  else drawSticker(ctx, id, cx, cy, p.size * as);
 }
-/** 비교 시트·검사용 — 사진 좌표(캔버스 px)로 얼굴 하나를 바로 가린다 */
-export function drawFaceCover(ctx, mode, sticker, img, f, fx, fy, fw, fh) {
+/** 비교 시트·검사용 · 3단계 위치 편집기 — 사진 좌표(캔버스 px)로 얼굴 하나를 바로 가린다 */
+export function drawFaceCover(ctx, mode, sticker, img, f, fx, fy, fw, fh, adj) {
   const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
-  coverFace(ctx, mode, sticker, img, f, iw, ih, fx, fy, fw, fh);
+  coverFace(ctx, mode, sticker, img, f, iw, ih, fx, fy, fw, fh, adj);
 }
 function drawPhoto(ctx, A, s, x, y, w, h, scale = 1, alpha = 1) {
   const ph = s && s.photoId ? A.get(s.photoId) : null;
@@ -1109,7 +1116,11 @@ function drawPhoto(ctx, A, s, x, y, w, h, scale = 1, alpha = 1) {
   ctx.save();
   if (alpha !== 1) ctx.globalAlpha = ctx.globalAlpha * alpha;
   ctx.drawImage(img, dx, dy, dw, dh);
-  const mode = A.faceMode;
+  // 장면별 따로 가리기(3단계) — A.faceFor(photoId) 가 있으면 그 사진의 설정을, 없으면 전체 설정(A.faceMode)을 쓴다
+  const fc = (A.faceFor && s && s.photoId) ? A.faceFor(s.photoId) : null;
+  const mode = fc ? fc.mode : A.faceMode;
+  const sticker = fc ? fc.sticker : A.faceSticker;
+  const adj = fc ? fc.adj : null;
   if (mode && mode !== 'none' && ph.faces && ph.faces.length && !(mode === 'ai' && ph.ai)) {
     for (const f of ph.faces) {
       const fx = dx + f.x * dw, fy = dy + f.y * dh, fw = f.w * dw, fh = f.h * dh;
@@ -1117,8 +1128,8 @@ function drawPhoto(ctx, A, s, x, y, w, h, scale = 1, alpha = 1) {
       // 스티커는 위치·크기를 지금 변형(페이드·슬라이드·켠번즈)에 맞춰 기억해 두었다가
       // 레이아웃의 어두운 그라데이션 위에 다시 그린다 — 그래야 스티커 색이 축늘게 죽지 않는다.
       if (A.deferCovers) {
-        (A.covers ||= []).push({ m: ctx.getTransform(), a: ctx.globalAlpha, sticker: A.faceSticker, img, f, iw, ih, fx, fy, fw, fh });
-      } else coverFace(ctx, mode, A.faceSticker, img, f, iw, ih, fx, fy, fw, fh);
+        (A.covers ||= []).push({ m: ctx.getTransform(), a: ctx.globalAlpha, sticker, adj, img, f, iw, ih, fx, fy, fw, fh });
+      } else coverFace(ctx, mode, sticker, img, f, iw, ih, fx, fy, fw, fh, adj);
     }
   }
   ctx.restore();
@@ -1131,7 +1142,7 @@ function flushCovers(ctx, A) {
     ctx.save();
     ctx.setTransform(c.m);
     if (c.a !== 1) ctx.globalAlpha = c.a;
-    coverFace(ctx, 'sticker', c.sticker, c.img, c.f, c.iw, c.ih, c.fx, c.fy, c.fw, c.fh);
+    coverFace(ctx, 'sticker', c.sticker, c.img, c.f, c.iw, c.ih, c.fx, c.fy, c.fw, c.fh, c.adj);
     ctx.restore();
   }
   list.length = 0;

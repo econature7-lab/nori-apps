@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gowun+Dodum&family=Jua&family=Nanum+Brush+Script&family=Nanum+Myeongjo:wght@800&family=Nanum+Pen+Script&display=swap" />
-  <link rel="stylesheet" href="css/app.css?v=20261218f" />
+  <link rel="stylesheet" href="css/app.css?v=20261218g" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4573835949367886" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -277,7 +277,7 @@
             <label class="switch"><input type="checkbox" id="bgmSwitch" /><span></span>음악 넣기</label>
             <div class="bgm-list mt12" id="bgmList" role="radiogroup" aria-label="배경음악"></div>
 
-            <h3 class="h3">얼굴 가리기</h3>
+            <h3 class="h3">얼굴 가리기 <span class="h3-note">· 모든 사진에 한 번에</span></h3>
             <div class="seg seg4" id="faceSeg2" role="radiogroup" aria-label="얼굴 가리기">
               <button type="button" data-face="none" role="radio">원본 그대로</button>
               <button type="button" data-face="mask" role="radio">가면</button>
@@ -286,7 +286,12 @@
             </div>
             <div class="sticker-row mask-row" id="maskRow2" role="radiogroup" aria-label="가면 모양 (10종)" hidden></div>
             <div class="sticker-row" id="stickerRow2" role="radiogroup" aria-label="스티커 모양 (5종)" hidden></div>
+            <div class="face-applied" id="faceApplied2" aria-live="polite" hidden></div>
             <p class="muted small" id="faceNote2"></p>
+            <div class="face-apply-row">
+              <button class="btn btn-apply block" type="button" id="faceApply2"><svg><use href="#i-check"/></svg>얼굴 가리기 적용</button>
+              <button class="link-btn face-go3" type="button" id="faceGo3">3단계에서 가면 위치 살펴보기 →</button>
+            </div>
 
             <h3 class="h3">워터마크</h3>
             <div class="seg seg2" id="wmSeg" role="radiogroup" aria-label="워터마크">
@@ -342,21 +347,25 @@
               </div>
             </details>
 
-            <details class="prop" open><summary><svg><use href="#i-shield"/></svg>얼굴 가리기</summary>
+            <details class="prop" open id="faceProp3"><summary><svg><use href="#i-shield"/></svg>얼굴 가리기 · 이 장면만 <span id="faceScenePill" class="pill-label"></span></summary>
               <div class="prop-body">
-                <div class="seg seg4" id="faceSeg3" role="radiogroup" aria-label="얼굴 가리기">
-                  <button type="button" data-face="none" role="radio">원본 그대로</button>
-                  <button type="button" data-face="mask" role="radio">가면</button>
-                  <button type="button" data-face="sticker" role="radio">스티커</button>
-                  <button type="button" data-face="blur" role="radio">블러</button>
+                <div class="face-applied" id="faceApplied3" aria-live="polite"></div>
+                <div class="face-scene-head"><span class="lbl m0">이 장면 가리기 방식</span><span class="muted small">전체 기본값은 2단계에서 한 번에 바꿔요</span></div>
+                <div class="seg seg5 face-seg5" id="faceSceneSeg" role="radiogroup" aria-label="이 장면 얼굴 가리기">
+                  <button type="button" data-sfmode="inherit" role="radio">전체 설정</button>
+                  <button type="button" data-sfmode="none" role="radio">원본 그대로</button>
+                  <button type="button" data-sfmode="mask" role="radio">가면</button>
+                  <button type="button" data-sfmode="sticker" role="radio">스티커</button>
+                  <button type="button" data-sfmode="blur" role="radio">블러</button>
                 </div>
-                <div class="sticker-row mask-row" id="maskRow3" role="radiogroup" aria-label="가면 모양 (10종)" hidden></div>
-                <div class="sticker-row" id="stickerRow3" role="radiogroup" aria-label="스티커 모양 (5종)" hidden></div>
-                <p class="muted small" id="faceHint">원본 그대로면 사진을 손대지 않고, 가면·스티커·블러를 고르면 얼굴을 찾아 빈틈없이 가려요. 가면은 눈·눈썹만 가리고 입·미소는 살려요.</p>
-                <div class="face-tap" id="faceTapWrap" hidden>
-                  <canvas id="faceCanvas" width="240" height="320" aria-label="얼굴 위치 지정: 가릴 곳을 누르세요"></canvas>
-                  <button class="link-btn" type="button" id="faceClear">가린 곳 지우기</button>
+                <div class="sticker-row mask-row" id="maskRow3" role="radiogroup" aria-label="이 장면 가면 모양 (10종)" hidden></div>
+                <div class="sticker-row" id="stickerRow3" role="radiogroup" aria-label="이 장면 스티커 모양 (5종)" hidden></div>
+                <p class="muted small" id="faceHint">이 장면만 따로 가리거나 가면 위치·크기를 조정할 수 있어요.</p>
+                <div class="face-pos-row" id="facePosRow" hidden>
+                  <button class="btn btn-soft btn-sm" type="button" id="facePosOpen"><svg><use href="#i-image"/></svg>얼굴 위치 · 크기 조정</button>
+                  <span class="muted small" id="facePosState"></span>
                 </div>
+                <button class="btn btn-apply block mt8" type="button" id="faceApply3"><svg><use href="#i-check"/></svg>이 장면에 적용</button>
               </div>
             </details>
 
@@ -472,8 +481,40 @@
   </form>
 </dialog>
 
+<!-- 얼굴 위치·크기 조정 모달 (3단계 · 이 장면만) -->
+<dialog id="facePos" class="modal face-pos-modal" aria-labelledby="facePosTitle">
+  <div class="fpm-in">
+    <div class="fpm-head">
+      <h2 id="facePosTitle">얼굴 위치 · 크기 조정</h2>
+      <button class="icon-btn" type="button" id="facePosX" aria-label="닫기"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <p class="fpm-sub" id="facePosSub">사진을 끌면 옮겨지고, 화살표로 미세 조정해요. 빈 곳을 한 번 누르면 가릴 곳을 추가해요.</p>
+    <div class="fpm-stage"><canvas id="facePosCanvas" width="320" height="420" aria-label="얼굴 위치 조정: 사진을 끌어 가면을 옮기세요"></canvas></div>
+    <div class="fpm-tools">
+      <div class="fpm-arrows" role="group" aria-label="미세 이동">
+        <button type="button" data-mv="up" aria-label="위로">▲</button>
+        <div class="fpm-arrows-mid">
+          <button type="button" data-mv="left" aria-label="왼쪽">◀</button>
+          <button type="button" data-mv="center" class="fpm-center" aria-label="가운데로 되돌리기">가운데</button>
+          <button type="button" data-mv="right" aria-label="오른쪽">▶</button>
+        </div>
+        <button type="button" data-mv="down" aria-label="아래로">▼</button>
+      </div>
+      <label class="fpm-size">
+        <span class="lbl m0">크기 <b id="facePosScaleLabel">100%</b></span>
+        <input type="range" id="facePosScale" min="60" max="170" step="5" value="100" aria-label="가면 크기" />
+      </label>
+      <button class="link-btn fpm-clear" type="button" id="facePosClear">이 사진 가린 곳 모두 지우기</button>
+    </div>
+    <div class="fpm-foot">
+      <button class="btn btn-soft" type="button" id="facePosCancel">취소</button>
+      <button class="btn btn-apply" type="button" id="facePosApply"><svg><use href="#i-check"/></svg>이 장면에 적용</button>
+    </div>
+  </div>
+</dialog>
+
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script type="module" src="js/app.js?v=20261218f"></script>
+<script type="module" src="js/app.js?v=20261218g"></script>
 </body>
 </html>
