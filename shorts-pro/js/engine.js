@@ -577,10 +577,11 @@ export function drawSticker(ctx, id, cx, cy, size) {
     [-1, 1].forEach((s) => { ctx.beginPath(); ctx.arc(cx + s * r * 0.2, cy + r * 0.02, r * 0.06, 0, Math.PI * 2); ctx.fill(); });
   } else if (k === 'flower') {
     ctx.fillStyle = '#F9B7CB';
+    // 꽃잎이 서로 닿게 그려 얼굴을 빈틈없이 덮는다 (꽃잎 사이로 이목구비가 비치지 않게)
     for (let i = 0; i < 5; i++) {
       const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
       ctx.beginPath();
-      ctx.ellipse(cx + Math.cos(a) * r * 0.52, cy + Math.sin(a) * r * 0.52, r * 0.42, r * 0.3, a, 0, Math.PI * 2);
+      ctx.ellipse(cx + Math.cos(a) * r * 0.47, cy + Math.sin(a) * r * 0.47, r * 0.5, r * 0.4, a, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.fillStyle = '#FFE08A';
