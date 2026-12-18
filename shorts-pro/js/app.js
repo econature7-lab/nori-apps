@@ -1,13 +1,15 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js?v=20261218d';
-import * as M from './media.js?v=20261218d';
-import * as L from './link.js?v=20261218d';
-import { initAds, refreshAds } from './ads.js?v=20261218d';
+import * as E from './engine.js?v=20261218e';
+import * as M from './media.js?v=20261218e';
+import * as L from './link.js?v=20261218e';
+import * as F from './face.js?v=20261218e';
+import { initAds, refreshAds } from './ads.js?v=20261218e';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
 const PKEY = (id) => `${KEY}:project:${id}`;
 const MAX_PHOTOS = 50;
+const MAX_LINKS = 3;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const uid = (p = '') => p + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
@@ -153,18 +155,18 @@ const SET1 = E.DESIGN_SETS[0];
 const DEFAULT_DESIGN = {
   set: SET1.id, imageSource: 'auto', voice: 'Kore', layout: SET1.layout, preset: SET1.preset, font: SET1.font,
   title1: '', title2: '', titleColor1: null, titleColor2: null, titleAuto: true,
-  intro: true, watermark: false, subSize: 62, subPos: 'bottom', subBg: false, subOffsetY: 0,
+  intro: true, watermark: false, watermarkText: '', subSize: 62, subPos: 'bottom', subBg: false, subOffsetY: 0,
 };
 function newProject(name) {
   const now = Date.now();
   return {
     id: uid('p'), name: name || `새 쇼츠 · ${fmtDate(new Date())}`, createdAt: now, updatedAt: now, step: 1,
-    source: { linkUrl: '', linkText: '', script: '', fetchedUrl: '' },
+    source: { linkUrl: '', linkUrls: [''], linkText: '', script: '', fetchedUrl: '', fetchedSig: '' },
     photos: [], faces: {}, ai: {},
     plan: { length: 30, type: 'auto', tone: 'auto' },
     scenes: [], scriptSig: '',
     design: { ...DEFAULT_DESIGN },
-    face: { mode: 'none' },
+    face: { mode: 'none', sticker: 'smile' },
     bgm: { id: 'brightPiano', db: -13, fade: true },
     voice: { db: 0 },
     speech: { tone: '' }, // 글 분위기에 맞춰 자동으로 정해지는 말하기 톤
@@ -174,9 +176,17 @@ function normalizeProject(p) {
   const d = newProject();
   const out = { ...d, ...p };
   out.source = { ...d.source, ...(p.source || {}) };
+  // 링크는 최대 3개 — 예전 프로젝트는 linkUrl 한 개만 있다 — 빈 배열/빈 칸이면 그 주소를 첫 칸으로 옮긴다
+  if (!Array.isArray(out.source.linkUrls) || (out.source.linkUrls.length === 1 && !String(out.source.linkUrls[0] || '').trim() && out.source.linkUrl)) {
+    out.source.linkUrls = [out.source.linkUrl || ''];
+  }
+  out.source.linkUrls = out.source.linkUrls.slice(0, MAX_LINKS).map((u) => String(u || ''));
+  if (!out.source.linkUrls.length) out.source.linkUrls = [''];
   out.plan = { ...d.plan, ...(p.plan || {}) };
   out.design = { ...d.design, ...(p.design || {}) };
   out.face = { ...d.face, ...(p.face || {}) };
+  if (!E.STICKERS.some((s) => s.id === out.face.sticker)) out.face.sticker = 'smile';
+  if (!['none', 'sticker', 'blur'].includes(out.face.mode)) out.face.mode = out.face.mode && out.face.mode !== 'none' ? 'sticker' : 'none';
   out.bgm = { ...d.bgm, ...(p.bgm || {}) };
   out.voice = { ...d.voice, ...(p.voice || {}) };
   out.speech = { ...d.speech, ...(p.speech || {}) };
@@ -274,6 +284,7 @@ const thumbSrc = (ph) => (!ph ? '' : ph.origin === 'sample' ? sampleThumb(ph.sam
 function findPhoto(Pr, id) { return Pr.photos.find((p) => p.id === id) || SAMPLE_PHOTOS.find((p) => p.id === id) || null; }
 const A = {
   faceMode: 'none',
+  faceSticker: 'smile',
   last: null,
   get(id) {
     const ph = findPhoto(P, id);
@@ -398,7 +409,7 @@ function projectThumb() {
     const c = document.createElement('canvas'); c.width = 135; c.height = 240;
     const ctx = c.getContext('2d'); ctx.setTransform(135 / E.W, 0, 0, 240 / E.H, 0, 0);
     const T = tl(); const sc = T.scenes[0];
-    A.faceMode = P.face.mode;
+    A.faceMode = P.face.mode; A.faceSticker = P.face.sticker;
     E.renderFrame(ctx, P, T, sc ? sc.start + 0.5 : 0, A);
     return c.toDataURL('image/jpeg', 0.7);
   } catch (e) { return ''; }
@@ -565,22 +576,75 @@ function sourceText() {
 }
 function srcSig() { return `${P.plan.length}|${P.source.linkText}|${P.source.script}`; }
 function updateLinkDetect() {
-  const v = $('#linkUrl').value.trim();
   const el = $('#linkDetect');
-  if (!v) { el.textContent = ''; return; }
-  const site = L.detectSite(v);
-  el.textContent = site === null ? 'https:// 로 시작하는 주소를 넣어 주세요.'
-    : (/링크$/.test(site) ? `${site}를 인식했어요.` : `${site} 링크를 인식했어요.`);
+  if (!el) return;
+  const urls = linkUrls();
+  if (!urls.length) { el.textContent = ''; return; }
+  if (urls.some((u) => L.detectSite(u) === null)) { el.textContent = 'https:// 로 시작하는 주소를 넣어 주세요.'; return; }
+  const names = [...new Set(urls.map((u) => L.detectSite(u)))];
+  if (urls.length === 1) {
+    el.textContent = /링크$/.test(names[0]) ? `${names[0]}를 인식했어요.` : `${names[0]} 링크를 인식했어요.`;
+  } else {
+    el.textContent = `링크 ${urls.length}개(${names.join(' · ')})를 한 번에 가져와요.`;
+  }
+}
+/** 입력된 링크 주소들 (비어 있는 칸은 빠진다) */
+function linkUrls() {
+  const a = Array.isArray(P.source.linkUrls) ? P.source.linkUrls : [];
+  return a.map((u) => String(u || '').trim()).filter(Boolean).slice(0, MAX_LINKS);
+}
+/** 1단계 링크 입력칸 — 기본 1칸 + '링크 추가'로 최대 3개 */
+function renderLinkRows(focusLast) {
+  const rows = Array.isArray(P.source.linkUrls) && P.source.linkUrls.length ? P.source.linkUrls.slice(0, MAX_LINKS) : [''];
+  while (rows.length < 1) rows.push('');
+  P.source.linkUrls = rows;
+  const box = $('#linkRows');
+  if (!box) return;
+  box.innerHTML = rows.map((u, i) => `<div class="link-row">
+      <input class="inp link-inp" id="linkUrl${i}" data-i="${i}" type="url" inputmode="url" autocomplete="off"
+        value="${esc(u)}" aria-label="링크 ${i + 1}"
+        placeholder="${i === 0 ? 'https://m.blog.naver.com/…' : `링크 ${i + 1} (네이버 카페·블로그 등)`}" />
+      ${rows.length > 1 ? `<button class="link-del" type="button" data-del="${i}" aria-label="링크 ${i + 1} 지우기">${icon('x')}</button>` : ''}
+    </div>`).join('');
+  $('#linkAdd').hidden = rows.length >= MAX_LINKS;
+  updateLinkDetect();
+  if (focusLast) { const el = $(`#linkUrl${rows.length - 1}`); if (el) el.focus(); }
 }
 function linkNotice(html, cls = '') { const n = $('#linkNotice'); n.className = `notice ${cls}`; n.innerHTML = html || ''; n.hidden = !html; }
+/** 링크별 수집 결과 — 성공(본문·사진 몇 장) / 실패(이유) */
+function renderLinkPer(results, total) {
+  const box = $('#linkPer');
+  if (!box) return;
+  if (!results || !results.length) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = results.map((r, i) => {
+    const u = esc(shortUrl(r.url));
+    if (r.ok) {
+      const chars = r.chars != null ? r.chars : E.charLen(r.text || '');
+      const ph = r.saved == null ? (r.picked ? `사진 ${r.picked}장 고르는 중…` : '사진 없음') : `사진 ${r.saved}장`;
+      return `<div class="lp ok">${icon('check')}<div><b>${i + 1}번 링크 가져왔어요</b>본문 ${chars.toLocaleString()}자 · ${ph}<span class="u">${u}</span></div></div>`;
+    }
+    return `<div class="lp bad">${icon('x')}<div><b>${i + 1}번 링크는 못 가져왔어요</b>${esc(r.reason || linkFailReason(r.error))}<span class="u">${u}</span></div></div>`;
+  }).join('') + (total > results.length ? `<div class="lp"><div>${results.length + 1}번 링크 확인 중…</div></div>` : '');
+}
+function linkFailReason(e) {
+  const code = e && e.code;
+  if (code === 'SHORT_DEAD') return '단축 링크가 만료됐어요. 원문에서 복사한 긴 주소를 넣어 주세요.';
+  if (code === 'SHORT_FAIL') return '단축 링크의 원래 주소를 확인하지 못했어요.';
+  if (code === 'NO_ARTICLE') return '카페 글을 찾지 못했어요. 삭제됐거나 비공개일 수 있어요.';
+  if (code === 'BAD_PAGE') return '로그인·차단 안내 화면만 보여요.';
+  return (e && e.message) ? String(e.message).slice(0, 90) : '본문을 읽지 못했어요.';
+}
 function renderLinkResult() {
   const box = $('#linkResult');
   const t = P.source.linkText || '';
   if (!t.trim()) { box.hidden = true; box.innerHTML = ''; return; }
   const origCount = P.photos.filter((p) => p.origin === 'source').length;
+  const nLinks = (P.source.linkState || []).filter((s) => s && s.ok).length;
+  const asked = linkUrls().length;
   const chars = t.replace(/\s/g, '').length;
   box.hidden = false;
-  box.innerHTML = `<div class="lr-head">${icon('check')}<b>본문 ${chars.toLocaleString()}자</b><span>${origCount ? `· 사진 ${origCount}장` : ''}</span></div>
+  box.innerHTML = `<div class="lr-head">${icon('check')}<b>본문 ${chars.toLocaleString()}자</b><span>${origCount ? `· 사진 ${origCount}장` : ''}${nLinks > 1 ? ` · 링크 ${nLinks}개 합침` : nLinks === 0 && asked > 1 ? ' · 대본만' : ''}</span></div>
     <p class="lr-body">${esc(t.slice(0, 180))}${t.length > 180 ? '…' : ''}</p>
     <div class="row wrap-row">
       <button class="btn btn-soft btn-sm" type="button" id="linkPreviewToggle">본문 전체 보기</button>
@@ -590,9 +654,10 @@ function renderLinkResult() {
 }
 function renderStep1() {
   const s = P.source;
-  $('#linkUrl').value = s.linkUrl;
+  renderLinkRows();
   $('#srcText').value = s.script;
   updateLinkDetect(); updateSrcCount(); renderPhotos(); renderLinkResult(); renderLen();
+  renderLinkPer(P.source.linkState || []);
 }
 function renderLen() {
   $$('#lenWrap .len-btn').forEach((b) => b.setAttribute('aria-checked', String(+b.dataset.len === +P.plan.length)));
@@ -630,73 +695,131 @@ function fetchFailHtml(url, e) {
   }
   return `<b>자동으로 읽지 못했어요.</b> 사이트가 잠깐 막혔거나 오늘 무료 사용량을 넘었을 수 있어요.<br/>아래 <b>메모·대본</b> 칸에 원문 본문을 복사해 넣으면 똑같이 만들 수 있어요.${open}`;
 }
+/** 링크 2~3개의 사진 50장을 고르게 나누는 몫 — 먼저 똑같이 나누고, 남는 몫은 사진이 남은 글에 한 장씩 돌아가며 준다.
+ *  한 글이 사진이 적어 몫을 다 못 채우면 그만큼 다른 글에 더 간다. */
+function sharePhotos(counts, budget) {
+  const n = counts.length;
+  const out = new Array(n).fill(0);
+  if (!n) return out;
+  const cap = Math.min(budget, counts.reduce((a, b) => a + b, 0));
+  const base = Math.floor(cap / n);
+  counts.forEach((c, i) => { out[i] = Math.min(c, base); });
+  let left = cap - out.reduce((a, b) => a + b, 0);
+  let guard = 0;
+  while (left > 0 && guard++ < 300) {
+    let moved = false;
+    for (let i = 0; i < n && left > 0; i++) { if (out[i] < counts[i]) { out[i]++; left--; moved = true; } }
+    if (!moved) break;
+  }
+  return out;
+}
 async function runFetch(quiet) {
-  const url = ($('#linkUrl').value || '').trim();
-  if (!url) return false;
-  const site = L.detectSite(url);
-  if (site === null) { linkNotice('https:// 로 시작하는 링크를 넣어 주세요.', 'err'); return false; }
+  const urls = linkUrls();
+  if (!urls.length) return false;
+  if (urls.some((u) => L.detectSite(u) === null)) { linkNotice('https:// 로 시작하는 주소를 넣어 주세요.', 'err'); return false; }
   const btn = $('#linkFetch');
   btn.disabled = true;
   const old = btn.textContent;
   window.__lastFetch = null;
   linkNotice('');
+  const results = [];
   try {
-    const r = await L.fetchArticle(url, (label) => {
-      btn.textContent = '가져오는 중…';
-      showMakeState(`${icon('spark')} ${label}…`);
-    });
-    P.source.linkUrl = url;
-    P.source.linkText = r.text;
-    P.source.fetchedUrl = r.resolvedUrl || url;
-    // 사진: 본문 사진이 많으면 글 전체(처음·중간·끝)에서 골고루 골라 최대 50장을 받아 넣는다
+    // 1) 링크마다 본문을 차례로 읽는다 — 한 번에 3개를 동시에 던지면 사이트가 막기 쉽다
+    for (let i = 0; i < urls.length; i++) {
+      const u = urls[i];
+      btn.textContent = urls.length > 1 ? `${i + 1}/${urls.length}…` : '가져오는 중…';
+      const pre = urls.length > 1 ? `${i + 1}번 링크 · ` : '';
+      try {
+        const r = await L.fetchArticle(u, (label) => showMakeState(`${icon('spark')} ${pre}${label}…`));
+        results.push({ url: u, ok: true, text: r.text, images: (r.images || []).filter((x) => !/\.gif(\?|$)/i.test(x)), site: r.site, resolvedUrl: r.resolvedUrl, via: r.via });
+      } catch (e) {
+        results.push({ url: u, ok: false, error: e });
+      }
+      renderLinkPer(results, urls.length);
+      if (i < urls.length - 1) await new Promise((r) => setTimeout(r, 1200));   // 같은 사이트를 연달아 두드려 429가 나지 않게
+    }
+    const good = results.filter((r) => r.ok);
+    if (!good.length) {
+      linkNotice(fetchFailHtml(urls[0], results[0] && results[0].error), 'err');
+      showMakeState('');
+      return false;
+    }
+    // 2) 본문 합치기 — 잘 나온 글만 이어 붙여 대본 재료로 쓴다
+    P.source.linkUrl = urls[0];
+    P.source.linkText = good.map((r) => String(r.text || '').trim()).filter(Boolean).join('\n\n');
+    P.source.fetchedUrl = good[0].resolvedUrl || urls[0];
+    P.source.fetchedSig = urls.join('|');
+    // 3) 링크 사진은 새로 받는다 — 다시 가져오면 예전 링크 사진과 겹치지 않게 지우고(직접 올린 사진은 그대로)
+    P.photos = P.photos.filter((p) => p.origin !== 'source');
     const room = Math.max(0, MAX_PHOTOS - P.photos.length);
-    const found = (r.images || []).filter((u) => !/\.gif(\?|$)/i.test(u));
-    const imgs = room ? L.pickEvenly(found, Math.min(room, L.MAX_LINK_PHOTOS)) : [];
-    let ok = 0;
-    const errs = [];
-    if (imgs.length) {
-      const got = new Array(imgs.length).fill(null);
-      let next = 0, loaded = 0;
-      const say = () => showMakeState(`${icon('image')} 사진 가져오는 중… ${loaded}/${imgs.length}`);
+    const counts = good.map((r) => r.images.length);
+    const share = sharePhotos(counts, Math.min(room, L.MAX_LINK_PHOTOS));
+    const picks = good.map((r, i) => L.pickEvenly(r.images, share[i]));
+    const slots = [];
+    picks.forEach((list, k) => list.forEach((src) => slots.push({ src, k })));
+    let ok = 0, loaded = 0;
+    const got = new Array(slots.length).fill(null);
+    if (slots.length) {
+      const say = () => showMakeState(`${icon('image')} 사진 가져오는 중… ${loaded}/${slots.length}`);
       say();
+      let next = 0;
       // 4장씩 동시에 받는다 — 50장을 한 장씩 줄 세우면 오래 걸린다
       const worker = async () => {
         for (;;) {
           const i = next++;
-          if (i >= imgs.length) return;
-          const im = await L.loadProxied(imgs[i]);
+          if (i >= slots.length) return;
+          const im = await L.loadProxied(slots[i].src);
           loaded++;
-          if (!im) { errs.push(['load', imgs[i].slice(0, 80)]); say(); continue; }
-          try { got[i] = photoFromImg(im, 'source'); }
-          catch (e) { errs.push(['conv', String(e).slice(0, 80)]); }
+          if (!im) { say(); continue; }
+          try { got[i] = photoFromImg(im, 'source'); } catch (e) { /* 변환 실패는 건너뛴다 */ }
           say();
         }
       };
-      await Promise.all(Array.from({ length: Math.min(4, imgs.length) }, worker));
-      got.forEach((ph) => { if (ph) { P.photos.push(ph); ok++; } });
+      await Promise.all(Array.from({ length: Math.min(4, slots.length) }, worker));
+      const savedBy = good.map(() => 0);
+      got.forEach((ph, i) => { if (ph) { savedBy[slots[i].k]++; P.photos.push(ph); ok++; } });
+      good.forEach((r, i) => { r.saved = savedBy[i]; });
+    } else {
+      good.forEach((r) => { r.saved = 0; });
     }
+    good.forEach((r) => { r.picked = null; });
+    // 링크별 결과를 프로젝트에 남겨 다시 열어도 보이게
+    P.source.linkState = results.map((r) => ({
+      url: r.url, ok: !!r.ok, chars: r.ok ? E.charLen(r.text) : 0,
+      saved: r.saved || 0, reason: r.ok ? '' : linkFailReason(r.error),
+    }));
+    const ordered = urls.map((u) => results.find((r) => r.url === u)).filter(Boolean);
+    renderLinkPer(ordered, urls.length);
     resolveImageSource(P);
-    window.__lastFetch = { url, via: r.via, resolvedVia: r.resolvedVia, site: r.site, resolvedUrl: r.resolvedUrl, text: r.text.length, found: found.length, picked: imgs.length, saved: ok, errs };
+    window.__lastFetch = {
+      links: ordered.map((r) => ({ url: r.url, ok: r.ok, site: r.site, text: r.ok ? E.charLen(r.text) : 0, found: r.ok ? r.images.length : 0, picked: r.ok ? (share[good.indexOf(r)] || 0) : 0, saved: r.saved || 0 })),
+      text: P.source.linkText.length, photos: ok, urls: urls.length,
+    };
     renderPhotos(); renderLinkResult();
     showMakeState('');
-    const moved = r.resolvedUrl && r.resolvedUrl !== url;
-    const thin = E.charLen(r.text) < 120;
     const parts = [];
-    if (r.via === 'naver-rss') {
-      parts.push('블로그 최근 목록(RSS)에서 이 글을 찾아 가져왔어요. 본문이 짧으면 원문을 복사해 <b>메모·대본</b> 칸에 붙여넣으세요.');
-    } else {
-      if (moved) parts.push(`단축 링크를 원래 주소로 열었어요 → <b>${esc(shortUrl(r.resolvedUrl))}</b>`);
-      if (thin) parts.push(`사진 위주 글이라 글자가 적어요(${E.charLen(r.text)}자). <b>메모·대본</b> 칸에 한두 줄만 더 넣으면 자막이 풍성해져요.`);
+    const failed = ordered.filter((r) => !r.ok);
+    if (urls.length > 1) {
+      parts.push(`링크 ${urls.length}개 중 <b>${good.length}개</b>에서 본문을 가져와 합쳤어요${failed.length ? ` (${failed.length}개는 건너뜀)` : ''}.`);
     }
-    if (found.length > imgs.length && imgs.length) {
-      parts.push(`본문 사진 ${found.length}장 중 앞·중간·끝을 골고루 <b>${imgs.length}장</b> 가져왔어요. 목록에서 <b>X</b>로 빼고 남은 사진만 쓸 수 있어요.`);
+    const moved = good[0].resolvedUrl && good[0].resolvedUrl !== urls[0];
+    const thin = E.charLen(P.source.linkText) < 120;
+    if (good[0].via === 'naver-rss') {
+      parts.push('블로그 최근 목록(RSS)에서 이 글을 찾아 가져왔어요. 본문이 짧으면 원문을 복사해 <b>메모·대본</b> 칸에 붙여넣으세요.');
+    } else if (urls.length === 1) {
+      if (moved) parts.push(`단축 링크를 원래 주소로 열었어요 → <b>${esc(shortUrl(good[0].resolvedUrl))}</b>`);
+    }
+    if (thin) parts.push(`사진 위주 글이라 글자가 적어요(${E.charLen(P.source.linkText)}자). <b>메모·대본</b> 칸에 한두 줄만 더 넣으면 자막이 풍성해져요.`);
+    const found = counts.reduce((a, b) => a + b, 0);
+    if (found > slots.length && slots.length) {
+      parts.push(`글마다 사진을 골고루 골라 <b>${slots.length}장</b> 가져왔어요(전체 ${found}장). 목록에서 <b>X</b>로 빼고 남은 사진만 쓸 수 있어요.`);
     }
     if (parts.length) linkNotice(parts.join('<br/>'), 'soft');
     if (!quiet) toast(ok ? `본문과 사진 ${ok}장을 가져왔어요.` : '본문을 가져왔어요.', 'ok');
     changed();
     return true;
   } catch (e) {
-    linkNotice(fetchFailHtml(url, e), 'err');
+    linkNotice(fetchFailHtml(urls[0] || '', e), 'err');
     showMakeState('');
     return false;
   } finally {
@@ -757,7 +880,7 @@ async function importFiles(files) {
     resolveImageSource(P);
     renderPhotos(); changed();
     toast(`사진 ${added.length}장을 추가했어요.`, 'ok');
-    if ('FaceDetector' in window && P.face.mode !== 'none') added.forEach((ph) => autoDetect(ph, true));
+    if (P.face.mode !== 'none') detectFaces(added, true);
   }
   return added;
 }
@@ -819,8 +942,8 @@ async function prepareAndNext() {
   S.busy = true;
   showMakeState('');
   try {
-    const url = P.source.linkUrl.trim();
-    if (url && !P.source.linkText.trim() && P.source.fetchedUrl !== url) await runFetch(true);
+    const urls = linkUrls();
+    if (urls.length && !P.source.linkText.trim() && P.source.fetchedSig !== urls.join('|')) await runFetch(true);
     if (!sourceText().trim() && !P.photos.length) {
       showMakeState('링크 · 메모 · 사진 중 하나는 넣어 주세요.', 'err');
       toast('재료가 하나도 없어요.', 'err');
@@ -859,6 +982,7 @@ function renderDesign() {
   renderBgm();
   updateVoiceNote();
   updateDesignNotes();
+  renderFaceUI();
   scheduleThumbs(true);
 }
 function setSpeed(v) {
@@ -936,7 +1060,7 @@ function scheduleThumbs(now) { clearTimeout(thumbTimer); thumbTimer = setTimeout
 function renderThumbs() {
   if (!P || !stepIs(2)) return;
   const pool = getPool(P);
-  A.faceMode = P.face.mode;
+  A.faceMode = P.face.mode; A.faceSticker = P.face.sticker;
   $$('[data-setthumb]').forEach((c) => {
     const set = E.setOf(c.dataset.setthumb);
     const Pc = { ...P, design: { ...P.design, layout: set.layout, preset: set.preset, font: set.font, intro: false } };
@@ -1053,7 +1177,7 @@ function renderEdit() {
     return `<option value="${id}">${esc(b.name)}</option>`;
   }).join('');
   $('#bgmSel').value = (P.bgm.id && P.bgm.id !== 'none') ? P.bgm.id : (P.bgmLast || 'brightPiano');
-  $('#faceSwitch').checked = P.face.mode !== 'none';
+  renderFaceUI();
   S.tlSig = '';
   renderTimeline();
   renderSceneProp();
@@ -1143,32 +1267,124 @@ function renderSceneProp() {
   renderFaceEditor();
 }
 
-/* 얼굴 보호 */
+/* ── 얼굴 가리기 · 워터마크 (2·3단계 공용) ── */
 function facePhoto() { const ts = curScene(); return ts ? findPhoto(P, ts.photoId) : null; }
 function defaultFaceRect() { return { x: 0.5 - 0.19, y: 0.32 - 0.16, w: 0.38, h: 0.32 }; }
-async function autoDetect(ph, quiet) {
-  if (!('FaceDetector' in window)) { if (!quiet) toast('이 브라우저는 얼굴 자동 감지를 지원하지 않아요. 아래 사진에서 가릴 곳을 눌러 주세요.'); return; }
+const FACE_LABEL = { none: '원본 그대로', sticker: '스티커', blur: '블러' };
+let detecting = false;
+
+/** 스티커 5종 버튼 — 캔버스에 실제 엔진과 같은 그림을 그려 보여 준다 */
+function stickerButtonsHtml() {
+  return E.STICKERS.map((s) => `<button type="button" role="radio" data-sticker="${s.id}" aria-checked="false" aria-label="${s.name} 스티커" title="${s.name}"><canvas width="84" height="84" data-stk="${s.id}" aria-hidden="true"></canvas></button>`).join('');
+}
+function paintStickerButtons() {
+  $$('[data-stk]').forEach((c) => {
+    const ctx = c.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    E.drawSticker(ctx, c.dataset.stk, c.width / 2, c.height / 2, c.width * 0.84);
+  });
+}
+const faceCount = () => getPool(P).all.filter((ph) => (P.faces[ph.id] || []).length).length;
+/** 2단계·3단계 얼굴 가리기 / 워터마크 상태를 한 번에 맞춘다 */
+function renderFaceUI() {
+  const mode = P.face.mode || 'none';
+  $$('#faceSeg2 [data-face], #faceSeg3 [data-face]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.face === mode)));
+  ['#stickerRow2', '#stickerRow3'].forEach((sel) => {
+    const box = $(sel);
+    if (!box) return;
+    if (!box.dataset.ready) { box.innerHTML = stickerButtonsHtml(); box.dataset.ready = '1'; }
+    box.hidden = mode !== 'sticker';
+  });
+  $$('.sticker-row [data-sticker]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.sticker === P.face.sticker)));
+  paintStickerButtons();
+  $$('#wmSeg [data-wm]').forEach((b) => b.setAttribute('aria-checked', String(!!P.design.watermark === (b.dataset.wm === 'on'))));
+  const win = $('#wmText');
+  if (win) { win.hidden = !P.design.watermark; if (win.value !== (P.design.watermarkText || '')) win.value = P.design.watermarkText || ''; }
+  const wn = $('#wmNote');
+  if (wn) {
+    wn.innerHTML = P.design.watermark
+      ? `오른쪽 아래 모서리에 작고 은은하게 들어가요.${(P.design.watermarkText || '').trim() ? '' : ' 문구를 비우면 <b>쇼츠픽 Pro</b>가 들어갑니다.'}`
+      : '넣지 않으면 영상에 아무 표시도 남지 않아요.';
+  }
+  setFaceNote();
+}
+/** 진행·결과 안내 문구 (2·3단계 두 곳에 같이) */
+function setFaceNote(msg) {
+  const mode = P.face.mode || 'none';
+  let t = msg;
+  if (!t) {
+    if (mode === 'none') t = '원본 그대로예요. 얼굴을 가리려면 스티커나 블러를 고르세요.';
+    else if (detecting) t = '얼굴 찾는 중…';
+    else if (faceCount()) t = `사진 ${getPool(P).all.length}장 중 ${faceCount()}장에서 얼굴을 찾아 ${FACE_LABEL[mode]}로 가렸어요. 얼굴보다 조금 작게 덮어요.`;
+    else t = '얼굴을 찾지 못했어요. 편집 단계에서 사진을 눌러 가릴 곳을 직접 정할 수 있어요.';
+  }
+  const a = $('#faceNote2'); if (a) a.textContent = t;
+  const b = $('#faceHint');
+  if (b) b.textContent = t + (mode !== 'none' && !detecting ? ' 아래 사진을 누르면 가릴 곳을 직접 추가할 수 있어요.' : '');
+}
+/** 스티커·블러를 골랐을 때 사진마다 얼굴을 한 번만 찾아 좌표를 저장한다(미리보기·영상은 저장된 좌표만 그린다) */
+async function detectFaces(photos, quiet) {
+  if (detecting) return;
+  const list = (photos || getPool(P).all).filter((ph) => ph && ph.origin !== 'sample');
+  const todo = list.filter((ph) => !(P.faces[ph.id] || []).length);
+  if (!todo.length) { setFaceNote(); S.dirty = true; return; }
+  detecting = true;
+  setFaceNote('얼굴 감지 준비 중… (처음 한 번만 모델을 받아요)');
   try {
-    const img = photoImg(ph);
-    if (img.decode) await img.decode().catch(() => null);
-    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
-    const res = await new window.FaceDetector({ fastMode: true, maxDetectedFaces: 10 }).detect(img);
-    const faces = res.map((f) => { const b = f.boundingBox; return { x: clamp((b.x - b.width * 0.1) / iw, 0, 1), y: clamp((b.y - b.height * 0.15) / ih, 0, 1), w: clamp(b.width * 1.2 / iw, 0, 1), h: clamp(b.height * 1.3 / ih, 0, 1) }; });
-    if (faces.length) { P.faces[ph.id] = faces; changed(); renderFaceEditor(); }
-    if (!quiet) toast(faces.length ? `얼굴 ${faces.length}개를 찾았어요.` : '얼굴을 찾지 못했어요. 사진에서 가릴 곳을 눌러 주세요.', faces.length ? 'ok' : '');
-  } catch (e) { if (!quiet) toast('자동 감지에 실패했어요. 사진에서 가릴 곳을 눌러 주세요.', 'err'); }
+    await F.ensure();
+    let found = 0;
+    for (let i = 0; i < todo.length; i++) {
+      const ph = todo[i];
+      setFaceNote(`얼굴 찾는 중… ${i + 1}/${todo.length}`);
+      try {
+        const img = (await photoReady(ph)) || photoImg(ph);
+        if (!img) continue;
+        const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+        if (!iw || !ih) continue;
+        const boxes = await F.detectFaces(img);
+        if (boxes.length) {
+          P.faces[ph.id] = boxes.map((b) => ({
+            x: clamp(b.x / iw, 0, 1), y: clamp(b.y / ih, 0, 1),
+            w: clamp(b.w / iw, 0.02, 1), h: clamp(b.h / ih, 0.02, 1),
+          }));
+          found++;
+        }
+      } catch (e) { /* 한 장 실패는 건너뛰고 계속 */ }
+      if (i % 2 === 1) await new Promise((r) => setTimeout(r, 0));   // 화면이 멈추지 않게
+    }
+    S.dirty = true; changed();
+    window.__lastFace = { photos: todo.length, found, covered: Object.keys(P.faces).length, boxes: JSON.parse(JSON.stringify(P.faces)) };
+    if (!quiet) toast(found ? `사진 ${found}장에서 얼굴을 찾아 가렸어요.` : '얼굴을 찾지 못했어요. 사진을 눌러 직접 지정할 수 있어요.', found ? 'ok' : '');
+  } catch (e) {
+    toast('얼굴 자동 감지를 불러오지 못했어요. 사진을 눌러 가릴 곳을 직접 정해 주세요.', 'err');
+  } finally {
+    detecting = false;
+    setFaceNote(); renderFaceEditor(); S.dirty = true;
+  }
+}
+function setFaceMode(mode) {
+  const m = ['none', 'sticker', 'blur'].includes(mode) ? mode : 'none';
+  if (P.face.mode === m) return;
+  P.face.mode = m;
+  S.tlSig = '';
+  renderFaceUI(); renderFaceEditor(); changed(); S.dirty = true;
+  if (m !== 'none') detectFaces();
+}
+function setWatermark(on) {
+  P.design.watermark = !!on;
+  renderFaceUI(); changed(); S.dirty = true;
+  scheduleThumbs(true);
+  if (P.design.watermark) toast('오른쪽 아래에 워터마크를 넣어요. 문구를 비우면 “쇼츠픽 Pro”가 들어갑니다.', 'ok');
 }
 function renderFaceEditor() {
   const wrap = $('#faceTapWrap');
+  if (!wrap) return;
   const on = P.face.mode !== 'none';
   wrap.hidden = !on;
   $('#faceClear').hidden = !on;
-  if (!on) { $('#faceHint').textContent = '켜면 사진 속 얼굴에 스티커가 붙어요.'; return; }
+  if (!on) return;
   const ph = facePhoto();
-  const has = ph ? (P.faces[ph.id] || []).length : 0;
-  $('#faceHint').textContent = has
-    ? `이 장면 사진에 얼굴 ${has}곳을 가리고 있어요. 다른 곳은 사진을 눌러 추가하세요.`
-    : '아래 사진에서 가릴 얼굴을 눌러 주세요. 자동 감지가 되는 브라우저면 알아서 잡아 줍니다.';
   const c = $('#faceCanvas');
   const ctx = c.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1180,9 +1396,18 @@ function renderFaceEditor() {
   const k = Math.min(c.width / iw, c.height / ih), dw = iw * k, dh = ih * k, dx = (c.width - dw) / 2, dy = (c.height - dh) / 2;
   c._fit = { dx, dy, dw, dh };
   ctx.drawImage(img, dx, dy, dw, dh);
-  ctx.lineWidth = 2; ctx.strokeStyle = '#C8F751'; ctx.setLineDash([6, 4]);
-  (P.faces[ph.id] || []).forEach((f) => ctx.strokeRect(dx + f.x * dw, dy + f.y * dh, f.w * dw, f.h * dh));
-  ctx.setLineDash([]);
+  // 실제로 가려지는 모양(얼굴 박스의 80%)을 그대로 보여 준다
+  ctx.save();
+  (P.faces[ph.id] || []).forEach((f) => {
+    const fx = dx + f.x * dw, fy = dy + f.y * dh, fw = f.w * dw, fh = f.h * dh;
+    ctx.strokeStyle = 'rgba(200,247,81,.9)'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+    ctx.strokeRect(fx, fy, fw, fh);
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(6,195,154,.95)'; ctx.lineWidth = 2;
+    if (P.face.mode === 'blur') { ctx.beginPath(); ctx.ellipse(fx + fw / 2, fy + fh / 2, fw * 0.4, fh * 0.4, 0, 0, Math.PI * 2); ctx.stroke(); }
+    else { ctx.beginPath(); ctx.arc(fx + fw / 2, fy + fh / 2, (Math.min(fw, fh) * 0.8) / 2, 0, Math.PI * 2); ctx.stroke(); }
+  });
+  ctx.restore();
 }
 function faceTap(e) {
   const c = $('#faceCanvas'); const f = c._fit;
@@ -1241,7 +1466,7 @@ function renderTo(canvas, t) {
   const ctx = ctxOf(canvas);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.setTransform(canvas.width / E.W, 0, 0, canvas.height / E.H, 0, 0);
-  A.faceMode = P.face.mode;
+  A.faceMode = P.face.mode; A.faceSticker = P.face.sticker;
   E.renderFrame(ctx, P, tl(), clamp(t, 0, tl().total), A);
 }
 function loop() {
@@ -1538,6 +1763,8 @@ function renderExportInfo() {
   $('#exportInfo').innerHTML = `<dt>길이</dt><dd>${fmtT(T.total)} (${T.scenes.length}장면${T.intro ? ' + 인트로 3초' : ''}${T.photoCount ? ` · 사진 ${T.photoCount}장` : ''})</dd>
     <dt>디자인</dt><dd>${esc(set.name)}</dd>
     <dt>목소리</dt><dd>${voice}${speedTxt}</dd>${tone}<dt>배경음악</dt><dd>${esc(bgmName)}</dd>
+    <dt>얼굴 가리기</dt><dd>${P.face.mode === 'none' ? '원본 그대로' : P.face.mode === 'blur' ? '블러 (얼굴보다 작게)' : `스티커 · ${esc(E.stickerOf(P.face.sticker).name)} (얼굴보다 작게)`}</dd>
+    <dt>워터마크</dt><dd>${P.design.watermark ? `넣기 · ${esc((P.design.watermarkText || '').trim() || '쇼츠픽 Pro')}` : '없음'}</dd>
     <dt>형식</dt><dd>${fmt}${fmtNote} · ${ES.w}×${ES.h} · ${ES.fps}fps (${Math.round(ES.vbps / 1e6)}Mbps)</dd>`;
   if (ES.mobile) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>아이폰·모바일에서는 녹화가 끊기지 않도록 720×1280으로 저장해요. PC에서는 1080×1920이에요.</dd>');
   // 목소리를 아직 안 만들었으면 4단계 상단 박스에 '목소리 만들기' 버튼과 속도 조절을 보여 준다
@@ -1552,7 +1779,7 @@ function renderExportInfo() {
 }
 function renderOGCard() {
   const c = $('#ogCanvas'); const ctx = c.getContext('2d');
-  A.faceMode = P.face.mode;
+  A.faceMode = P.face.mode; A.faceSticker = P.face.sticker;
   const pool = getPool(P);
   E.renderOG(ctx, P, A, P.design.introPhotoId || (tl().scenes[0] || {}).photoId || (pool[0] || {}).id);
 }
@@ -1923,19 +2150,39 @@ function bind() {
   $('#projName').addEventListener('input', (e) => { P.name = e.target.value.trim() || '이름 없는 쇼츠'; changed(); });
   $('#openSettings').addEventListener('click', openSettings);
 
-  // ── 1단계
-  $('#linkUrl').addEventListener('input', (e) => { P.source.linkUrl = e.target.value; updateLinkDetect(); changed(); });
-  $('#linkUrl').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runFetch(); } });
-  $('#linkFetch').addEventListener('click', () => runFetch());
-  $('#linkResult').addEventListener('click', (e) => {
+  // ── 1단계 (링크 칸은 1~3개로 늘어나므로 묶어서 받는다)
+  $('#linkRows').addEventListener('input', (e) => {
+    const inp = e.target.closest('.link-inp'); if (!inp) return;
+    const i = +inp.dataset.i;
+    P.source.linkUrls[i] = inp.value;
+    P.source.linkUrl = linkUrls()[0] || '';
+    updateLinkDetect(); changed();
+  });
+  $('#linkRows').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.closest('.link-inp')) return;
+    e.preventDefault(); runFetch();
+  });
+  $('#linkRows').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-del]'); if (!b) return;
+    P.source.linkUrls.splice(+b.dataset.del, 1);
+    if (!P.source.linkUrls.length) P.source.linkUrls = [''];
+    P.source.linkUrl = linkUrls()[0] || '';
+    renderLinkRows(); changed();
+  });
+  $('#linkAdd').addEventListener('click', () => {
+    if (P.source.linkUrls.length >= MAX_LINKS) return;
+    P.source.linkUrls.push('');
+    renderLinkRows(true); changed();
+  });
+  $('#linkFetch').addEventListener('click', () => runFetch());  $('#linkResult').addEventListener('click', (e) => {
     if (e.target.closest('#linkPreviewToggle')) {
       const full = $('#linkFull'); full.hidden = !full.hidden;
       $('#linkPreviewToggle').textContent = full.hidden ? '본문 전체 보기' : '접기';
     }
     if (e.target.closest('#linkClear')) {
-      P.source.linkText = ''; P.source.fetchedUrl = '';
+      P.source.linkText = ''; P.source.fetchedUrl = ''; P.source.fetchedSig = ''; P.source.linkState = [];
       P.photos = P.photos.filter((p) => p.origin !== 'source');
-      renderPhotos(); renderLinkResult(); changed(); toast('가져온 글과 사진을 지웠어요.');
+      renderPhotos(); renderLinkResult(); renderLinkPer([]); changed(); toast('가져온 글과 사진을 지웠어요.');
     }
   });
   $('#srcText').addEventListener('input', (e) => { P.source.script = e.target.value; updateSrcCount(); changed(); });
@@ -2030,6 +2277,25 @@ function bind() {
     previewBgm(b.dataset.bgm);
   });
 
+  // 2·3단계 공용 — 얼굴 가리기(원본·스티커·블러)·스티커 모양·워터마크
+  $('#editor').addEventListener('click', (e) => {
+    const fb = e.target.closest('#faceSeg2 [data-face], #faceSeg3 [data-face]');
+    if (fb) { setFaceMode(fb.dataset.face); return; }
+    const sb = e.target.closest('.sticker-row [data-sticker]');
+    if (sb) {
+      P.face.sticker = sb.dataset.sticker;
+      renderFaceUI(); changed(); S.dirty = true;
+      return;
+    }
+    const wb = e.target.closest('#wmSeg [data-wm]');
+    if (wb) setWatermark(wb.dataset.wm === 'on');
+  });
+  $('#wmText').addEventListener('input', (e) => {
+    P.design.watermarkText = e.target.value.replace(/\s+/g, ' ').slice(0, 30);
+    changed(); S.dirty = true;
+    if (stepIs(2)) scheduleThumbs(true);
+  });
+
   // ── 3단계
   $('#playBtn').addEventListener('click', play);
   const tlBox = $('#timeline');
@@ -2096,18 +2362,10 @@ function bind() {
     P.bgm.id = id; P.bgmLast = id; $('#bgmSwitch3').checked = true;
     previewBgm(id);
   });
-  $('#faceSwitch').addEventListener('change', (e) => {
-    P.face.mode = e.target.checked ? 'sticker' : 'none';
-    changed(); renderFaceEditor();
-    if (e.target.checked && 'FaceDetector' in window) {
-      getPool(P).forEach((ph) => { if (!(P.faces[ph.id] || []).length) autoDetect(ph, true); });
-      setTimeout(() => { S.dirty = true; renderFaceEditor(); }, 600);
-    }
-  });
   $('#faceCanvas').addEventListener('click', faceTap);
   $('#faceClear').addEventListener('click', () => {
     const ph = facePhoto(); if (!ph) return;
-    delete P.faces[ph.id]; changed(); renderFaceEditor();
+    delete P.faces[ph.id]; changed(); renderFaceEditor(); S.dirty = true;
   });
 
   // ── 4단계

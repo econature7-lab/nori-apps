@@ -483,37 +483,131 @@ export function rr(ctx, x, y, w, h, r) {
 }
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 let _tiny = null;
+/** 얼굴 블러 — 감지된 얼굴 박스보다 조금 작은 타원(가로·세로 80%)만 가린다.
+ *  박스에 꽉 차게 가리면 머리카락·배경까지 뭉개져 티가 나므로 80%로 줄여 얼굴 안쪽만 처리하고,
+ *  사진을 아주 작게 줄였다가 두 번에 걸쳐 다시 늘리는 모자이크 블러 — 이목구비를 알아볼 수 없게 한다. */
+let _mid = null;
 function blurRegion(ctx, img, f, iw, ih, fx, fy, fw, fh) {
   _tiny = _tiny || document.createElement('canvas');
-  const tw = Math.max(3, Math.round(fw / 16)), th = Math.max(3, Math.round(fh / 16));
+  _mid = _mid || document.createElement('canvas');
+  const tw = Math.max(3, Math.round(fw / 48)), th = Math.max(3, Math.round(fh / 48));
   _tiny.width = tw; _tiny.height = th;
   const t = _tiny.getContext('2d');
   t.imageSmoothingEnabled = true;
   t.drawImage(img, f.x * iw, f.y * ih, Math.max(1, f.w * iw), Math.max(1, f.h * ih), 0, 0, tw, th);
+  // 한 번 중간 크기로 늘렸다가 다시 늘리면 픽셀 사각거림이 사라지고 남작한 덩어리만 남는다
+  const mw = Math.max(5, Math.round(tw * 2.4)), mh = Math.max(5, Math.round(th * 2.4));
+  _mid.width = mw; _mid.height = mh;
+  const t2 = _mid.getContext('2d');
+  t2.imageSmoothingEnabled = true;
+  t2.drawImage(_tiny, 0, 0, tw, th, 0, 0, mw, mh);
   ctx.save();
   ctx.beginPath();
-  ctx.ellipse(fx + fw / 2, fy + fh / 2, fw * 0.55, fh * 0.55, 0, 0, Math.PI * 2);
+  ctx.ellipse(fx + fw / 2, fy + fh / 2, fw * 0.4, fh * 0.4, 0, 0, Math.PI * 2);
   ctx.clip();
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(_tiny, 0, 0, tw, th, fx - fw * 0.08, fy - fh * 0.08, fw * 1.16, fh * 1.16);
+  ctx.drawImage(_mid, 0, 0, mw, mh, fx + fw * 0.1, fy + fh * 0.1, fw * 0.8, fh * 0.8);
   ctx.restore();
 }
-/** 미니멀 스티커: 얼굴 윤곽보다 작게(지름 ≈ 72%), 이목구비만 가림 */
-function faceSticker(ctx, fx, fy, fw, fh) {
-  const r = Math.min(fw, fh) * 0.36, cx = fx + fw / 2, cy = fy + fh * 0.52;
+/** 얼굴 가리기 스티커 5종 — 이모지 대신 캔버스 도형으로 그린다.
+ *  (기기마다 이모지 모양·색이 달라지거나 아예 안 그려지는 경우가 있어 영상 결과가 달라진다) */
+export const STICKERS = [
+  { id: 'smile', name: '웃는 얼굴' },
+  { id: 'rabbit', name: '토끼' },
+  { id: 'bear', name: '곰' },
+  { id: 'star', name: '별' },
+  { id: 'flower', name: '꽃' },
+];
+export const stickerOf = (id) => STICKERS.find((s) => s.id === id) || STICKERS[0];
+
+/** 스티커 한 개 — (cx, cy) 중심에 지름 size 로 그린다 */
+export function drawSticker(ctx, id, cx, cy, size) {
+  const r = Math.max(4, size / 2);
+  const k = id || 'smile';
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = r * 0.25;
-  ctx.fillStyle = '#FFE08A';
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-  ctx.shadowColor = 'transparent';
-  ctx.lineWidth = Math.max(2, r * 0.07); ctx.strokeStyle = '#fff'; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,140,150,.55)';
-  [-1, 1].forEach((s) => { ctx.beginPath(); ctx.arc(cx + s * r * 0.55, cy + r * 0.15, r * 0.13, 0, Math.PI * 2); ctx.fill(); });
-  ctx.fillStyle = '#2A2118';
-  [-1, 1].forEach((s) => { ctx.beginPath(); ctx.ellipse(cx + s * r * 0.34, cy - r * 0.16, r * 0.09, r * 0.13, 0, 0, Math.PI * 2); ctx.fill(); });
-  ctx.strokeStyle = '#2A2118'; ctx.lineWidth = Math.max(2, r * 0.08); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(cx, cy + r * 0.04, r * 0.3, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+  ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = r * 0.22; ctx.shadowOffsetY = r * 0.05;
+  if (k === 'rabbit') {
+    // 귀 두 개 + 동그란 얼굴
+    ctx.fillStyle = '#FFF7F2';
+    ctx.strokeStyle = '#E4C7BE'; ctx.lineWidth = Math.max(1.5, r * 0.05);
+    [-1, 1].forEach((s) => {
+      ctx.beginPath();
+      ctx.ellipse(cx + s * r * 0.42, cy - r * 0.86, r * 0.24, r * 0.52, s * 0.16, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#F8C3CF';
+      ctx.beginPath();
+      ctx.ellipse(cx + s * r * 0.42, cy - r * 0.86, r * 0.11, r * 0.3, s * 0.16, 0, Math.PI * 2);
+      ctx.fill(); ctx.fillStyle = '#FFF7F2';
+    });
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.92, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3B2C28';
+    [-1, 1].forEach((s) => { ctx.beginPath(); ctx.ellipse(cx + s * r * 0.34, cy - r * 0.12, r * 0.09, r * 0.12, 0, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = '#F2859A';
+    ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.2, r * 0.11, r * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(59,44,40,.7)'; ctx.lineWidth = Math.max(1.2, r * 0.04); ctx.lineCap = 'round';
+    [-1, 1].forEach((s) => {
+      ctx.beginPath(); ctx.moveTo(cx + s * r * 0.16, cy + r * 0.34); ctx.quadraticCurveTo(cx + s * r * 0.34, cy + r * 0.42, cx + s * r * 0.46, cy + r * 0.3); ctx.stroke();
+    });
+  } else if (k === 'bear') {
+    ctx.fillStyle = '#B4805A';
+    [-1, 1].forEach((s) => { ctx.beginPath(); ctx.arc(cx + s * r * 0.72, cy - r * 0.72, r * 0.3, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = '#C99570';
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.92, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#F0D9BF';
+    [-1, 1].forEach((s) => { ctx.beginPath(); ctx.arc(cx + s * r * 0.72, cy - r * 0.72, r * 0.15, 0, Math.PI * 2); ctx.fill(); });
+    ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.34, r * 0.44, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3B2C28';
+    [-1, 1].forEach((s) => { ctx.beginPath(); ctx.arc(cx + s * r * 0.3, cy - r * 0.16, r * 0.1, 0, Math.PI * 2); ctx.fill(); });
+    ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.22, r * 0.15, r * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3B2C28'; ctx.lineWidth = Math.max(1.2, r * 0.05); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, cy + r * 0.32); ctx.lineTo(cx, cy + r * 0.44); ctx.stroke();
+    [-1, 1].forEach((s) => { ctx.beginPath(); ctx.arc(cx + s * r * 0.14, cy + r * 0.44, r * 0.14, s > 0 ? 0 : Math.PI, s > 0 ? Math.PI : 0); ctx.stroke(); });
+  } else if (k === 'star') {
+    ctx.fillStyle = '#FFD34E';
+    ctx.strokeStyle = '#FFF3C4'; ctx.lineWidth = Math.max(1.5, r * 0.07); ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rr2 = i % 2 ? r * 0.46 : r;
+      const x = cx + Math.cos(a) * rr2, y = cy + Math.sin(a) * rr2;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(59,44,40,.75)';
+    [-1, 1].forEach((s) => { ctx.beginPath(); ctx.arc(cx + s * r * 0.2, cy + r * 0.02, r * 0.06, 0, Math.PI * 2); ctx.fill(); });
+  } else if (k === 'flower') {
+    ctx.fillStyle = '#F9B7CB';
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+      ctx.beginPath();
+      ctx.ellipse(cx + Math.cos(a) * r * 0.52, cy + Math.sin(a) * r * 0.52, r * 0.42, r * 0.3, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#FFE08A';
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(200,120,60,.6)';
+    for (let i = 0; i < 5; i++) {
+      const a = (i * Math.PI * 2) / 5;
+      ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r * 0.13, cy + Math.sin(a) * r * 0.13, r * 0.04, 0, Math.PI * 2); ctx.fill();
+    }
+  } else { // smile
+    ctx.fillStyle = '#FFE08A';
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.94, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = Math.max(1.5, r * 0.07); ctx.strokeStyle = '#FFF6D8'; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,140,150,.5)';
+    [-1, 1].forEach((s) => { ctx.beginPath(); ctx.arc(cx + s * r * 0.55, cy + r * 0.16, r * 0.14, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = '#3B2C28';
+    [-1, 1].forEach((s) => { ctx.beginPath(); ctx.ellipse(cx + s * r * 0.33, cy - r * 0.14, r * 0.085, r * 0.12, 0, 0, Math.PI * 2); ctx.fill(); });
+    ctx.strokeStyle = '#3B2C28'; ctx.lineWidth = Math.max(1.5, r * 0.075); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(cx, cy + r * 0.06, r * 0.3, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+  }
   ctx.restore();
+}
+/** 사진 위 한 얼굴 가리기 — 스티커는 얼굴 박스의 80% 크기, 블러는 80% 타원 */
+function coverFace(ctx, mode, sticker, img, f, iw, ih, fx, fy, fw, fh) {
+  if (mode === 'blur' || mode === 'ai') { blurRegion(ctx, img, f, iw, ih, fx, fy, fw, fh); return; }
+  drawSticker(ctx, sticker, fx + fw / 2, fy + fh / 2, Math.min(fw, fh) * 0.8);
 }
 function drawPhoto(ctx, A, s, x, y, w, h, scale = 1, alpha = 1) {
   const ph = s && s.photoId ? A.get(s.photoId) : null;
@@ -537,11 +631,28 @@ function drawPhoto(ctx, A, s, x, y, w, h, scale = 1, alpha = 1) {
   if (mode && mode !== 'none' && ph.faces && ph.faces.length && !(mode === 'ai' && ph.ai)) {
     for (const f of ph.faces) {
       const fx = dx + f.x * dw, fy = dy + f.y * dh, fw = f.w * dw, fh = f.h * dh;
-      if (mode === 'blur' || mode === 'ai') blurRegion(ctx, img, f, iw, ih, fx, fy, fw, fh);
-      else faceSticker(ctx, fx, fy, fw, fh);
+      if (mode === 'blur' || mode === 'ai') { blurRegion(ctx, img, f, iw, ih, fx, fy, fw, fh); continue; }
+      // 스티커는 위치·크기를 지금 변형(페이드·슬라이드·켠번즈)에 맞춰 기억해 두었다가
+      // 레이아웃의 어두운 그라데이션 위에 다시 그린다 — 그래야 스티커 색이 축늘게 죽지 않는다.
+      if (A.deferCovers) {
+        (A.covers ||= []).push({ m: ctx.getTransform(), a: ctx.globalAlpha, sticker: A.faceSticker, img, f, iw, ih, fx, fy, fw, fh });
+      } else coverFace(ctx, mode, A.faceSticker, img, f, iw, ih, fx, fy, fw, fh);
     }
   }
   ctx.restore();
+}
+/** 대기해 둔 스티커를 원래 변형 그대로 다시 그린다 (그라데이션·사진 위, 자막·제목 아래) */
+function flushCovers(ctx, A) {
+  const list = A.covers;
+  if (!list || !list.length) return;
+  for (const c of list) {
+    ctx.save();
+    ctx.setTransform(c.m);
+    if (c.a !== 1) ctx.globalAlpha = c.a;
+    coverFace(ctx, 'sticker', c.sticker, c.img, c.f, c.iw, c.ih, c.fx, c.fy, c.fw, c.fh);
+    ctx.restore();
+  }
+  list.length = 0;
 }
 const kenBurns = (s, local) => (s.transition === 'zoom' ? 1 + 0.06 * clamp(local / s.dur, 0, 1) : 1);
 function drawPhotoArea(ctx, fr, x, y, w, h, r) {
@@ -803,11 +914,17 @@ function drawIntro(ctx, P, tl, t, A) {
   const first = tl.scenes[0];
   // 인트로(첫 화면·썸네일) 배경 = 사용자가 고른 대표 사진, 없으면 첫 장면 사진
   const introId = (P.design && P.design.introPhotoId) || (first && first.photoId);
-  if (introId) drawPhoto(ctx, A, { photoId: introId }, 0, 0, W, H, 1.1 - 0.04 * clamp(t / Math.max(0.1, tl.intro), 0, 1));
+  A.covers = [];
+  if (introId) {
+    A.deferCovers = true;
+    drawPhoto(ctx, A, { photoId: introId }, 0, 0, W, H, 1.1 - 0.04 * clamp(t / Math.max(0.1, tl.intro), 0, 1));
+    A.deferCovers = false;
+  }
   ctx.fillStyle = 'rgba(8,10,14,.6)'; ctx.fillRect(0, 0, W, H);
   const rg = ctx.createRadialGradient(540, 900, 0, 540, 900, 820);
   rg.addColorStop(0, 'rgba(6,195,154,.28)'); rg.addColorStop(1, 'rgba(6,195,154,0)');
   ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  flushCovers(ctx, A);       // 어둡게 깔린 인트로 배경 위에서도 스티커는 제 색으로
   const e = easeOut(clamp(t / 0.45, 0, 1));
   ctx.save();
   ctx.globalAlpha *= e;
@@ -832,12 +949,16 @@ function drawIntro(ctx, P, tl, t, A) {
 function drawMain(ctx, P, tl, t, A) {
   const idx = sceneIndexAt(tl, t);
   const L = LAYOUT_FN[P.design.layout] || layoutFull;
+  A.covers = [];
   if (idx < 0) {
     const fr = { sc: { dur: 1, transition: 'cut', photoId: null }, prev: null, local: 0, idx: 0, tl: { scenes: [1] }, A };
     const th = L(ctx, fr); drawTitle(ctx, P, th); return th;
   }
+  A.deferCovers = true;
   const fr = frameAt(tl, idx, t - tl.scenes[idx].start, A);
   const th = L(ctx, fr);
+  flushCovers(ctx, A);          // 사진·그라데이션 위에 스티커를 제 색으로 다시 그린다
+  A.deferCovers = false;
   drawTitle(ctx, P, th);
   const local = t - tl.scenes[idx].start; // 자막 큐는 장면 기준 시간
   const cue = fr.sc.cues.find((c) => local >= c.start && local < c.end);
@@ -861,17 +982,33 @@ function frameAt(tl, idx, local, A) {
   const sub = { ...sc, photoId: cur.id, dur: cur.dur, transition: cur.i > 0 || same ? 'cut' : sc.transition };
   return { sc: sub, prev, local: cur.local, sceneLocal: local, sceneDur: sc.dur, idx, tl, A };
 }
-function drawWatermark(ctx, th) {
+export const WM_LAST_X = 1032, WM_LAST_Y = 1842;
+/** 워터마크 — 오른쪽 아래 모서리에 작고 은은하게. 자막(1560)·상단 제목과 겹치지 않고,
+ *  문구가 길면 글자를 줄여 화면 폭을 넘지 않게 한다. 넣지 않으면 아무것도 그리지 않는다. */
+function drawWatermark(ctx, th, text) {
+  const t = String(text || '').trim().slice(0, 30) || '쇼츠픽 Pro';
+  const light = !!(th && th.light);
   ctx.save();
-  ctx.font = fontCss(FONTS[0], 30); setLS(ctx, 30);
+  let fs = 30;
+  ctx.font = fontCss(FONTS[0], fs); setLS(ctx, fs);
+  let mw = ctx.measureText(t).width;
+  if (mw > 520) {
+    fs = Math.max(18, Math.floor((fs * 520) / mw));
+    ctx.font = fontCss(FONTS[0], fs); setLS(ctx, fs);
+    mw = ctx.measureText(t).width;
+  }
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = th && th.light ? 'rgba(17,20,24,.42)' : 'rgba(255,255,255,.55)';
-  ctx.fillText('쇼츠픽 Pro', 1040, 1860);
+  ctx.shadowColor = light ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.45)';
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = light ? 'rgba(17,20,24,.45)' : 'rgba(255,255,255,.62)';
+  ctx.fillText(t, WM_LAST_X, WM_LAST_Y);
   ctx.restore();
 }
 /** 프레임 1장 렌더 — ctx 좌표계는 호출자가 1080×1920으로 맞춰야 함 */
 export function renderFrame(ctx, P, tl, t, A) {
   ctx.save();
+  A.deferCovers = false;
+  A.covers = [];
   // 프레임마다 그리기 상태를 초기화한다 — 자막 페이드(globalAlpha *= a)나 그림자가
   // 다음 프레임에 남아 사진이 통째로 사라지는 문제를 막는다.
   ctx.globalAlpha = 1;
@@ -887,7 +1024,7 @@ export function renderFrame(ctx, P, tl, t, A) {
       ctx.save(); ctx.globalAlpha = clamp((I - t) / 0.25, 0, 1); drawIntro(ctx, P, tl, t, A); ctx.restore();
     } else drawIntro(ctx, P, tl, t, A);
   } else th = drawMain(ctx, P, tl, t, A);
-  if (P.design.watermark) drawWatermark(ctx, th);
+  if (P.design.watermark) drawWatermark(ctx, th, P.design.watermarkText);
   ctx.restore();
 }
 
@@ -895,6 +1032,8 @@ export function renderFrame(ctx, P, tl, t, A) {
    대표 사진을 꽉 채우고 그 위에 2줄 제목만 올린다. 앱 로고나 홍보 문구는 넣지 않는다. */
 export function renderOG(ctx, P, A, photoId) {
   const d = P.design;
+  A.deferCovers = false;
+  A.covers = [];
   ctx.save();
   ctx.globalAlpha = 1;
   ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;

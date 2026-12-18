@@ -572,3 +572,30 @@ button.voice.loading span.d { color: #7AF3D6; font-weight: 700; }
 /* 목소리를 만드는 동안 만들기 버튼이 살아 있음을 보여 준다 */
 #voicePrepTop:disabled { animation: makePulse 1.1s ease-in-out infinite; }
 @keyframes makePulse { 0%, 100% { opacity: 1; } 50% { opacity: .62; } }
+
+/* ── 20261218e · 링크 3개 · 워터마크 · 얼굴 스티커/블러 ── */
+.link-rows { display: grid; gap: 8px; }
+.link-rows .link-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.link-rows .link-inp { flex: 1; min-width: 0; }
+.link-del { flex: none; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--ed-line); background: #0E1219; color: var(--ed-mute); display: grid; place-items: center; padding: 0; touch-action: manipulation; }
+.link-del svg { width: 14px; height: 14px; }
+.link-del:hover { color: #FF8A8C; border-color: rgba(255,138,140,.4); }
+.src-card .row.between.mt8 { margin-top: 8px; }
+.link-per { display: grid; gap: 6px; margin-top: 10px; }
+.link-per .lp { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.45; background: #0E1219; border: 1px solid var(--ed-line); border-radius: 12px; padding: 9px 11px; color: #B7BFCB; }
+.link-per .lp b { color: #fff; font-weight: 800; display: block; margin-bottom: 1px; }
+.link-per .lp.ok { border-color: rgba(6,195,154,.34); }
+.link-per .lp.bad { border-color: rgba(255,138,140,.32); }
+.link-per .lp svg { width: 15px; height: 15px; flex: none; margin-top: 2px; color: #5BE8C5; }
+.link-per .lp.bad svg { color: #FF8A8C; }
+.link-per .lp .u { display: block; font-size: 11px; color: #6C7583; word-break: break-all; margin-top: 2px; }
+
+.seg.seg3 { grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; }
+.seg.seg3 button { font-size: 12.5px; padding: 8px 2px; letter-spacing: -.02em; white-space: nowrap; }
+@media (max-width: 420px) { .seg.seg3 button { font-size: 11.5px; } }
+.sticker-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.sticker-row button { width: 54px; height: 54px; padding: 0; border-radius: 16px; border: 1.5px solid var(--ed-line); background: #0E1219; display: grid; place-items: center; touch-action: manipulation; }
+.sticker-row canvas { width: 40px; height: 40px; display: block; }
+.sticker-row button[aria-checked="true"] { border-color: var(--mint); background: rgba(6,195,154,.12); }
+#wmText { margin-top: 8px; }
+#faceNote2, #wmNote, #faceHint { margin: 8px 0 0; }

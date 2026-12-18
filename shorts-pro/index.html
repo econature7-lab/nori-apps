@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gowun+Dodum&family=Jua&family=Nanum+Brush+Script&family=Nanum+Myeongjo:wght@800&family=Nanum+Pen+Script&display=swap" />
-  <link rel="stylesheet" href="css/app.css?v=20261218d" />
+  <link rel="stylesheet" href="css/app.css?v=20261218e" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4573835949367886" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -113,12 +113,12 @@
     <section class="wrap" id="features" aria-labelledby="featTitle">
       <div class="sec-head"><span class="kicker">FEATURES</span><h2 id="featTitle">넣을 건 하나, 나머지는 알아서</h2></div>
       <div class="feat-grid">
-        <article class="feat"><span class="ic"><svg><use href="#i-link"/></svg></span><h3>링크 자동 수집</h3><p>블로그·카페·상품 링크를 넣으면 본문과 사진을 앱이 직접 가져옵니다. 복사·붙여넣기 안 해도 돼요.</p></article>
+        <article class="feat"><span class="ic"><svg><use href="#i-link"/></svg></span><h3>링크 자동 수집</h3><p>블로그·카페·상품 링크를 넣으면 본문과 사진을 앱이 직접 가져옵니다. 링크 3개까지 한 번에 넣고 잘 나오는 글 사진으로 합칩니다.</p></article>
         <article class="feat"><span class="ic"><svg><use href="#i-pen"/></svg></span><h3>AI가 말투까지 정리</h3><p>내용과 키워드에 맞춰 기획 유형·말투를 AI가 알아서 고르고, 두 줄 제목도 미리 채워 둡니다.</p></article>
         <article class="feat"><span class="ic"><svg><use href="#i-type"/></svg></span><h3>한 줄 9~15자 자막</h3><p>어절을 자르지 않는 한 줄 자막, 화면 81% 위치 고정. 디자인 세트를 고르면 자막·폰트까지 한 번에.</p></article>
         <article class="feat"><span class="ic"><svg><use href="#i-mic"/></svg></span><h3>목소리 6종 + 자막만</h3><p>남성 3·여성 3 목소리를 카드 터치로 바로 미리듣고 말하기 속도까지. 키가 없으면 자막+음악 영상도 그대로 무료예요.</p></article>
         <article class="feat"><span class="ic"><svg><use href="#i-music"/></svg></span><h3>추천 BGM 10곡</h3><p>밝은 피아노·우쿨렐레·여행 브이로그·카페 재즈·로파이·따뜻한 기타·잔잔한 피아노·시네마틱·신나는 팝·힐링 앰비언트. 자막만 골라도 음악은 기본으로 깔립니다.</p></article>
-        <article class="feat"><span class="ic"><svg><use href="#i-shield"/></svg></span><h3>얼굴 보호 스위치</h3><p>스위치 하나로 사진 속 얼굴을 가립니다. 자동 감지가 되는 브라우저면 한 번에.</p></article>
+        <article class="feat"><span class="ic"><svg><use href="#i-shield"/></svg></span><h3>얼굴 가리기</h3><p>사진 속 얼굴을 자동으로 찾아 스티커·블러로 가립니다. 얼굴보다 조금 작게 덮어 사진 티가 덜 나요.</p></article>
       </div>
     </section>
 
@@ -136,7 +136,7 @@
             <tr><th scope="row">가격</th><td>월 구독</td><td class="me">무료</td></tr>
             <tr><th scope="row">회원가입</th><td>필수</td><td class="me">없음</td></tr>
             <tr><th scope="row">내 자료 업로드</th><td>서버로 전송</td><td class="me">내 기기 안에서만 처리</td></tr>
-            <tr><th scope="row">워터마크</th><td>무료 플랜은 강제</td><td class="me">켜고 끄기 자유</td></tr>
+            <tr><th scope="row">워터마크</th><td>무료 플랜은 강제</td><td class="me">없음 / 내 문구로 넣기</td></tr>
             <tr><th scope="row">AI 목소리</th><td>크레딧 차감</td><td class="me">내 Gemini 키로 생성</td></tr>
             <tr><th scope="row">만드는 순서</th><td>기획부터 단계별 설정</td><td class="me">소스 → 디자인 → 편집 → 저장</td></tr>
           </tbody>
@@ -199,12 +199,14 @@
         <div class="step-head"><h2 id="s1t">재료만 넣으면 나머지는 알아서</h2><p>링크 · 메모 · 사진 중 하나만 있어도 됩니다.</p></div>
 
         <div class="src-card">
-          <label class="lbl" for="linkUrl">① 링크 <span class="muted">— 블로그·카페·상품·일반 웹페이지 · 사진 최대 50장 (선택)</span></label>
-          <div class="row link-row">
-            <input class="inp" id="linkUrl" type="url" inputmode="url" placeholder="https://m.blog.naver.com/…" autocomplete="off" />
-            <button class="btn btn-soft" type="button" id="linkFetch">가져오기</button>
+          <label class="lbl" for="linkUrl0">① 링크 <span class="muted">— 블로그·카페·상품·일반 웹페이지 · 최대 3개 · 사진 최대 50장 (선택)</span></label>
+          <div class="link-rows" id="linkRows"></div>
+          <div class="row between mt8">
+            <button class="btn btn-soft btn-sm" type="button" id="linkAdd"><svg><use href="#i-plus"/></svg>링크 추가</button>
+            <button class="btn btn-grad" type="button" id="linkFetch">가져오기</button>
           </div>
           <div class="detect" id="linkDetect" aria-live="polite"></div>
+          <div class="link-per" id="linkPer" hidden></div>
           <div class="link-result" id="linkResult" hidden></div>
           <div class="notice" id="linkNotice" hidden></div>
         </div>
@@ -274,6 +276,23 @@
             <h3 class="h3">배경음악</h3>
             <label class="switch"><input type="checkbox" id="bgmSwitch" /><span></span>음악 넣기</label>
             <div class="bgm-list mt12" id="bgmList" role="radiogroup" aria-label="배경음악"></div>
+
+            <h3 class="h3">얼굴 가리기</h3>
+            <div class="seg seg3" id="faceSeg2" role="radiogroup" aria-label="얼굴 가리기">
+              <button type="button" data-face="none" role="radio">원본 그대로</button>
+              <button type="button" data-face="sticker" role="radio">스티커</button>
+              <button type="button" data-face="blur" role="radio">블러</button>
+            </div>
+            <div class="sticker-row" id="stickerRow2" role="radiogroup" aria-label="스티커 모양" hidden></div>
+            <p class="muted small" id="faceNote2"></p>
+
+            <h3 class="h3">워터마크</h3>
+            <div class="seg seg2" id="wmSeg" role="radiogroup" aria-label="워터마크">
+              <button type="button" data-wm="none" role="radio">없음</button>
+              <button type="button" data-wm="on" role="radio">넣기</button>
+            </div>
+            <input class="inp mt8" id="wmText" type="text" maxlength="30" autocomplete="off" placeholder="넣을 문구 (예: @norizzang)" hidden />
+            <p class="muted small" id="wmNote"></p>
           </div>
           <div class="design-prev">
             <div class="prev-frame"><canvas id="designCanvas" width="540" height="960" aria-label="디자인 미리보기"></canvas></div>
@@ -321,10 +340,15 @@
               </div>
             </details>
 
-            <details class="prop" open><summary><svg><use href="#i-shield"/></svg>얼굴 보호</summary>
+            <details class="prop" open><summary><svg><use href="#i-shield"/></svg>얼굴 가리기</summary>
               <div class="prop-body">
-                <label class="switch"><input type="checkbox" id="faceSwitch" /><span></span>얼굴 가리기</label>
-                <p class="muted small" id="faceHint">켜면 사진 속 얼굴에 스티커가 붙어요.</p>
+                <div class="seg seg3" id="faceSeg3" role="radiogroup" aria-label="얼굴 가리기">
+                  <button type="button" data-face="none" role="radio">원본 그대로</button>
+                  <button type="button" data-face="sticker" role="radio">스티커</button>
+                  <button type="button" data-face="blur" role="radio">블러</button>
+                </div>
+                <div class="sticker-row" id="stickerRow3" role="radiogroup" aria-label="스티커 모양" hidden></div>
+                <p class="muted small" id="faceHint">원본 그대로면 사진을 손대지 않고, 스티커·블러를 고르면 얼굴을 찾아 얼굴보다 조금 작게 가려요.</p>
                 <div class="face-tap" id="faceTapWrap" hidden>
                   <canvas id="faceCanvas" width="240" height="320" aria-label="얼굴 위치 지정: 가릴 곳을 누르세요"></canvas>
                   <button class="link-btn" type="button" id="faceClear">가린 곳 지우기</button>
@@ -446,6 +470,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script type="module" src="js/app.js?v=20261218d"></script>
+<script type="module" src="js/app.js?v=20261218e"></script>
 </body>
 </html>
