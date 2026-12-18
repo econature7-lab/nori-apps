@@ -1392,5 +1392,79 @@
   "autoAddedAt": "2026-12-14 06:55 KST",
   "prunedAt": "2026-12-18 06:55 KST",
   "pruneReason": "투찰·개찰 일정 모두 지남"
+ },
+ {
+  "no": "R26BK01828933",
+  "title": "신공덕동 161-1 일대 고지대 이동약자 편의시설 설치 기본 및 실시설계 용역",
+  "org": "서울특별시 마포구",
+  "category": "이동약자 편의시설 설계(PQ 후 가격입찰)",
+  "base": 347460000,
+  "est": 315872727,
+  "rate": 86.745,
+  "ev": "예비가격 -3% ~ +3%",
+  "deadline": "2026-12-18T10:00",
+  "regClose": "12/17(목) 18:00 (지남)",
+  "jv": "분담이행(3개사 이내)",
+  "regions": [
+   "서울특별시"
+  ],
+  "groups": [
+   {
+    "g": "A",
+    "codes": []
+   }
+  ],
+  "groupSource": "나라장터 업종제한",
+  "method": "적격심사제",
+  "contract": "총액계약",
+  "pq": true,
+  "note": "업종제한 없음 · PQ(사업수행능력) 90점 이상(제출 15개사 미만이면 60점)만 가격입찰 · 마포구 발주",
+  "hold": null,
+  "seq": "000",
+  "link": "https://work.00data.kr/projects/R26BK01828933",
+  "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01828933&bidPbancOrd=000",
+  "methodKind": "price",
+  "rec": {
+   "ep": 348328650,
+   "low": 302157687,
+   "rec": 302227179,
+   "bidRate": 86.9819
+  },
+  "baseDerived": false,
+  "force": null,
+  "forceLabel": null,
+  "sched": [
+   {
+    "k": "pq",
+    "label": "PQ심사 신청",
+    "at": "2026-11-24T18:00",
+    "mode": "수기",
+    "note": "발주기관 별도 접수(공고서 참조)"
+   },
+   {
+    "k": "reg",
+    "label": "입찰참가자격 등록",
+    "at": "2026-12-17T18:00"
+   },
+   {
+    "k": "jv",
+    "label": "공동수급협정서 제출",
+    "at": "2026-12-17T18:00",
+    "mode": "전자"
+   },
+   {
+    "k": "submit",
+    "label": "입찰서 제출",
+    "from": "2026-12-11T10:00",
+    "to": "2026-12-18T10:00"
+   },
+   {
+    "k": "open",
+    "label": "개찰",
+    "at": "2026-12-18T11:00"
+   }
+  ],
+  "prunedAt": "2026-12-19 06:55 KST",
+  "pruneReason": "투찰·개찰 일정 모두 지남"
  }
 ]
