@@ -44,8 +44,11 @@ const px = (b) => ({
   h: Number(b.height || 0),
 });
 
-/** 사진 한 장 → 얼굴 박스 배열 [{x,y,w,h}] (사진 픽셀 기준) */
+/** 사진 한 장 → 얼굴 배열 [{x,y,w,h,eyes?}] (사진 픽셀 기준)
+ *  eyes: MediaPipe 키포인트 0·1번(오른쪽 눈·왼쪽 눈)을 사진 픽셀 좌표로 담는다 — 가면을 눈 위치·기울기에 맞춰 그리는 데 쓴다. */
 export async function detectFaces(source) {
+  const sw = Number(source.naturalWidth || source.videoWidth || source.width || 0);
+  const sh = Number(source.naturalHeight || source.videoHeight || source.height || 0);
   try {
     const d = await ensure();
     const r = await d.detect(source);
@@ -55,7 +58,13 @@ export async function detectFaces(source) {
       const b = it.boundingBox || it.locationData && it.locationData.relativeBoundingBox;
       if (!b) continue;
       const box = px(b);
-      if (box.w > 0 && box.h > 0) out.push(box);
+      if (!(box.w > 0 && box.h > 0)) continue;
+      const kp = Array.isArray(it.keypoints) ? it.keypoints : [];
+      const eyes = kp.slice(0, 2).filter((k) => k && Number.isFinite(k.x) && Number.isFinite(k.y));
+      if (eyes.length === 2 && sw > 0 && sh > 0) {
+        box.eyes = eyes.map((k) => ({ x: k.x * sw, y: k.y * sh }));
+      }
+      out.push(box);
     }
     if (out.length) return out;
   } catch (e) {
@@ -66,7 +75,13 @@ export async function detectFaces(source) {
     try {
       const det = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 10 });
       const res = await det.detect(source);
-      return res.map((f) => px(f.boundingBox)).filter((b) => b.w > 0 && b.h > 0);
+      return res.map((f) => {
+        const box = px(f.boundingBox);
+        const lm = Array.isArray(f.landmarks) ? f.landmarks : [];
+        const e = lm.filter((l) => l && l.type === 'eye' && l.locations && l.locations[0]).map((l) => ({ x: l.locations[0].x, y: l.locations[0].y }));
+        if (e.length === 2) box.eyes = e;
+        return box;
+      }).filter((b) => b.w > 0 && b.h > 0);
     } catch (e) { lastErr = String((e && e.message) || e); }
   }
   if (lastErr) throw new Error(lastErr);

@@ -483,14 +483,14 @@ export function rr(ctx, x, y, w, h, r) {
 }
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 let _tiny = null;
-/** 얼굴 블러 — 감지된 얼굴 박스보다 조금 작은 타원(가로·세로 80%)만 가린다.
- *  박스에 꽉 차게 가리면 머리카락·배경까지 뭉개져 티가 나므로 80%로 줄여 얼굴 안쪽만 처리하고,
+/** 얼굴 블러 — 감지된 얼굴 박스 전체(가로·세로 100% 타원)를 가린다.
+ *  이전 버전은 80%만 가려 얼굴 가장자리가 비쳐 보였다.
  *  사진을 아주 작게 줄였다가 두 번에 걸쳐 다시 늘리는 모자이크 블러 — 이목구비를 알아볼 수 없게 한다. */
 let _mid = null;
 function blurRegion(ctx, img, f, iw, ih, fx, fy, fw, fh) {
   _tiny = _tiny || document.createElement('canvas');
   _mid = _mid || document.createElement('canvas');
-  const tw = Math.max(3, Math.round(fw / 48)), th = Math.max(3, Math.round(fh / 48));
+  const tw = Math.max(3, Math.round(fw / 80)), th = Math.max(3, Math.round(fh / 80));
   _tiny.width = tw; _tiny.height = th;
   const t = _tiny.getContext('2d');
   t.imageSmoothingEnabled = true;
@@ -503,27 +503,467 @@ function blurRegion(ctx, img, f, iw, ih, fx, fy, fw, fh) {
   t2.drawImage(_tiny, 0, 0, tw, th, 0, 0, mw, mh);
   ctx.save();
   ctx.beginPath();
-  ctx.ellipse(fx + fw / 2, fy + fh / 2, fw * 0.4, fh * 0.4, 0, 0, Math.PI * 2);
+  ctx.ellipse(fx + fw / 2, fy + fh / 2, fw / 2, fh / 2, 0, 0, Math.PI * 2);
   ctx.clip();
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(_mid, 0, 0, mw, mh, fx + fw * 0.1, fy + fh * 0.1, fw * 0.8, fh * 0.8);
+  ctx.drawImage(_mid, 0, 0, mw, mh, fx, fy, fw, fh);
   ctx.restore();
 }
-/** 얼굴 가리기 스티커 5종 — 이모지 대신 캔버스 도형으로 그린다.
- *  (기기마다 이모지 모양·색이 달라지거나 아예 안 그려지는 경우가 있어 영상 결과가 달라진다) */
-export const STICKERS = [
-  { id: 'smile', name: '웃는 얼굴' },
-  { id: 'rabbit', name: '토끼' },
-  { id: 'bear', name: '곰' },
-  { id: 'star', name: '별' },
-  { id: 'flower', name: '꽃' },
+/** 얼굴 가리기 스티커 — 가면 10종(눈만 가려 입·미소는 살린다) + 얼굴 전체 스티커 5종.
+ *  이모지 대신 캔버스 도형으로 그린다. (기기마다 이모지 모양·색이 달라지거나 아예 안 그려지는 경우가 있어 영상 결과가 달라진다) */
+export const MASK_STICKERS = [
+  { id: 'venetian', name: '베네치아 골드 가면', short: '베네치아' },
+  { id: 'navy', name: '로열 네이비 가면', short: '네이비' },
+  { id: 'rose', name: '로즈 깃털 가면', short: '로즈' },
+  { id: 'fox', name: '숲속 여우 가면', short: '여우' },
+  { id: 'owl', name: '지혜 부엉이 가면', short: '부엉이' },
+  { id: 'butterfly', name: '봄나비 가면', short: '나비' },
+  { id: 'leaf', name: '나뭇잎 요정 가면', short: '나뭇잎' },
+  { id: 'cat', name: '고양이·치타 가면', short: '고양이' },
+  { id: 'hero', name: '히어로 블랙 가면', short: '히어로' },
+  { id: 'starlight', name: '별빛 파티 가면', short: '별빛' },
 ];
-export const stickerOf = (id) => STICKERS.find((s) => s.id === id) || STICKERS[0];
+export const FACE_STICKERS = [
+  { id: 'smile', name: '웃는 얼굴', short: '웃는얼굴' },
+  { id: 'rabbit', name: '토끼', short: '토끼' },
+  { id: 'bear', name: '곰', short: '곰' },
+  { id: 'star', name: '별', short: '별' },
+  { id: 'flower', name: '꽃', short: '꽃' },
+];
+export const STICKERS = [...MASK_STICKERS, ...FACE_STICKERS];
+export const isMaskSticker = (id) => MASK_STICKERS.some((s) => s.id === id);
+export const stickerOf = (id) => STICKERS.find((s) => s.id === id) || FACE_STICKERS[0];
+/** 얼굴 박스 대비 스티커 지름 — 얼굴 앞면이 전혀 비치지 않게 박스에 꽉 차게 덮는다 (별은 눈 위치에 맞춰 따로 계산) */
+const STICKER_SCALE = { smile: 1.07, rabbit: 1.08, bear: 1.08, flower: 1.08 };
 
-/** 스티커 한 개 — (cx, cy) 중심에 지름 size 로 그린다 */
-export function drawSticker(ctx, id, cx, cy, size) {
-  const r = Math.max(4, size / 2);
+/** 가면 10종 — 눈·눈썹·눈꼬리를 빈틈없이 덮는다. 눈구멍은 뚫지 않고(뚫으면 실제 눈이 보인다)
+ *  속눈썹·반짝임·무늬로 채워 장식한다. (cx, cy) 중심에 가로 w·세로 h·기울기 rot 로 그린다.
+ *  아래 가운데는 콧등만큼 파여 코끝과 입·미소는 그대로 보인다. */
+function drawEyeMask(ctx, id, cx, cy, w, h, rot) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (rot) ctx.rotate(rot);
+  const X = (v) => v * w, Y = (v) => v * h;
+  const ex = 0.205;   // 눈 중심 가로 위치(가면 중심 기준, 얼굴 박스 폭 단위)
+  const ey = 0.04;    // 눈 중심 세로 위치(가면 높이 단위)
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0,0,0,.32)'; ctx.shadowBlur = h * 0.16; ctx.shadowOffsetY = h * 0.05;
+
+  // 속눈썹 장식 — 눈 위로 3가닥씩 (눈구멍 대신 가면에 채워 넣는 장식)
+  const lashes = (color, lw = 0.03, top = -0.10) => {
+    ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.1, h * lw);
+    [-1, 1].forEach((s) => {
+      for (let i = -1; i <= 1; i++) {
+        const bx = X(s * ex) + i * w * 0.055;
+        ctx.beginPath(); ctx.moveTo(bx, Y(0.14)); ctx.quadraticCurveTo(bx + s * w * 0.02, Y(-0.02), bx + s * w * 0.055, Y(top)); ctx.stroke();
+      }
+    });
+  };
+  // 반짝임 별 (네 갈래)
+  const sparkle = (sx, sy, r, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - r); ctx.quadraticCurveTo(sx, sy, sx + r, sy); ctx.quadraticCurveTo(sx, sy, sx, sy + r);
+    ctx.quadraticCurveTo(sx, sy, sx - r, sy); ctx.quadraticCurveTo(sx, sy, sx, sy - r);
+    ctx.closePath(); ctx.fill();
+  };
+  // 서양 무도회 가면(베네치아형) 공통 몸통
+  const wingShape = () => {
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(-0.24));
+    ctx.bezierCurveTo(X(0.08), Y(-0.30), X(0.14), Y(-0.36), X(0.19), Y(-0.44));
+    ctx.bezierCurveTo(X(0.28), Y(-0.62), X(0.44), Y(-0.64), X(0.52), Y(-0.44));
+    ctx.bezierCurveTo(X(0.56), Y(-0.22), X(0.50), Y(0.02), X(0.44), Y(0.16));
+    ctx.bezierCurveTo(X(0.36), Y(0.34), X(0.24), Y(0.44), X(0.14), Y(0.34));
+    ctx.bezierCurveTo(X(0.07), Y(0.26), X(0.04), Y(0.10), X(0), Y(0.10));
+    ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.07), Y(0.26), X(-0.14), Y(0.34));
+    ctx.bezierCurveTo(X(-0.24), Y(0.44), X(-0.36), Y(0.34), X(-0.44), Y(0.16));
+    ctx.bezierCurveTo(X(-0.50), Y(0.02), X(-0.56), Y(-0.22), X(-0.52), Y(-0.44));
+    ctx.bezierCurveTo(X(-0.44), Y(-0.64), X(-0.28), Y(-0.62), X(-0.19), Y(-0.44));
+    ctx.bezierCurveTo(X(-0.14), Y(-0.36), X(-0.08), Y(-0.30), X(0), Y(-0.24));
+    ctx.closePath();
+  };
+
+  if (id === 'venetian' || id === 'navy' || id === 'rose') {
+    // ① 베네치아 골드 · ② 로열 네이비 · ③ 로즈 깃털 — 무도회 가면 (색·장식만 다르다)
+    const pal = {
+      venetian: { c0: '#FFF6DC', c1: '#F1D188', c2: '#D2A24A', line: '#A5731C', fil: 'rgba(140,92,20,.55)', lash: '#A5731C', jewel: '#D93A5E', dot: '#FFFDF2', sheen: 'rgba(255,255,255,.6)' },
+      navy: { c0: '#3552A3', c1: '#1C2F75', c2: '#0B1640', line: '#D5DEF0', fil: 'rgba(213,222,240,.5)', lash: '#E6ECF8', jewel: '#6FD0FF', dot: '#E6ECF8', sheen: 'rgba(255,255,255,.3)' },
+      rose: { c0: '#FBC7D6', c1: '#EE8CA9', c2: '#C95A7F', line: '#FFF1F5', fil: 'rgba(255,241,245,.65)', lash: '#FFF4F7', jewel: '#F6D26B', dot: '#FFF7E0', sheen: 'rgba(255,255,255,.42)' },
+    }[id];
+    if (id === 'rose') {
+      // 깃털은 가면 뒤에서 위로 솟는다 — 먼저 그린다
+      [-1, 1].forEach((s) => {
+        [[0.50, 0.17, -0.60, '#F9C3D3'], [0.58, 0.16, -0.40, '#F08BA8'], [0.44, 0.13, -0.22, '#FFE3EC']].forEach(([fx, fw2, fy2, col]) => {
+          ctx.save();
+          ctx.translate(X(s * fx), Y(-0.46));
+          ctx.rotate(s * fy2);
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.ellipse(0, -h * 0.28, w * fw2 * 0.5, h * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(184,69,104,.5)'; ctx.lineWidth = Math.max(0.8, h * 0.02);
+          ctx.beginPath(); ctx.moveTo(0, h * 0.06); ctx.lineTo(0, -h * 0.56); ctx.stroke();
+          ctx.restore();
+        });
+      });
+    }
+    wingShape();
+    const g = ctx.createLinearGradient(0, Y(-0.62), 0, Y(0.45));
+    g.addColorStop(0, pal.c0); g.addColorStop(0.55, pal.c1); g.addColorStop(1, pal.c2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = Math.max(1.2, h * 0.05); ctx.strokeStyle = pal.line; ctx.stroke();
+    // 실 장식 물결
+    ctx.strokeStyle = pal.fil; ctx.lineWidth = Math.max(1, h * 0.022);
+    [-1, 1].forEach((s) => {
+      ctx.beginPath(); ctx.moveTo(X(s * 0.42), Y(-0.20)); ctx.bezierCurveTo(X(s * 0.36), Y(-0.44), X(s * 0.20), Y(-0.46), X(s * 0.08), Y(-0.30)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(X(s * 0.20), Y(0.06)); ctx.quadraticCurveTo(X(s * 0.32), Y(0.20), X(s * 0.40), Y(0.14)); ctx.stroke();
+    });
+    lashes(pal.lash, 0.03);
+    // 이마 보석 + 테
+    ctx.fillStyle = pal.line;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(-0.44)); ctx.lineTo(X(0.07), Y(-0.26)); ctx.lineTo(X(0), Y(-0.08)); ctx.lineTo(X(-0.07), Y(-0.26)); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = pal.jewel;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(-0.37)); ctx.lineTo(X(0.042), Y(-0.26)); ctx.lineTo(X(0), Y(-0.15)); ctx.lineTo(X(-0.042), Y(-0.26)); ctx.closePath(); ctx.fill();
+    // 진주 점 장식
+    ctx.fillStyle = pal.dot;
+    [-1, 1].forEach((s) => {
+      [[0.12, -0.30], [0.22, -0.40], [0.34, -0.46], [0.44, -0.38]].forEach(([px, py]) => { ctx.beginPath(); ctx.arc(X(s * px), Y(py), w * 0.011, 0, Math.PI * 2); ctx.fill(); });
+    });
+    ctx.strokeStyle = pal.sheen; ctx.lineWidth = Math.max(1, h * 0.03);
+    ctx.beginPath(); ctx.moveTo(X(-0.46), Y(-0.30)); ctx.quadraticCurveTo(X(-0.40), Y(-0.48), X(-0.26), Y(-0.52)); ctx.stroke();
+  } else if (id === 'fox') {
+    // ④ 숲속 여우 — 따뜻한 주황빛 얼굴, 뾰족한 귀, 복슬복슬한 볼 털과 크림빛 얼굴 무늬
+    const shape = () => {
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(-0.20));
+      ctx.bezierCurveTo(X(0.06), Y(-0.28), X(0.13), Y(-0.32), X(0.19), Y(-0.38));
+      ctx.lineTo(X(0.32), Y(-0.86));
+      ctx.lineTo(X(0.43), Y(-0.42));
+      ctx.bezierCurveTo(X(0.50), Y(-0.24), X(0.52), Y(-0.06), X(0.54), Y(0.06));
+      ctx.lineTo(X(0.60), Y(0.14)); ctx.lineTo(X(0.50), Y(0.18)); ctx.lineTo(X(0.55), Y(0.30)); ctx.lineTo(X(0.42), Y(0.28));
+      ctx.bezierCurveTo(X(0.32), Y(0.42), X(0.18), Y(0.44), X(0.11), Y(0.32));
+      ctx.bezierCurveTo(X(0.05), Y(0.24), X(0.04), Y(0.10), X(0), Y(0.10));
+      ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.05), Y(0.24), X(-0.11), Y(0.32));
+      ctx.bezierCurveTo(X(-0.18), Y(0.44), X(-0.32), Y(0.42), X(-0.42), Y(0.28));
+      ctx.lineTo(X(-0.55), Y(0.30)); ctx.lineTo(X(-0.50), Y(0.18)); ctx.lineTo(X(-0.60), Y(0.14)); ctx.lineTo(X(-0.54), Y(0.06));
+      ctx.bezierCurveTo(X(-0.52), Y(-0.06), X(-0.50), Y(-0.24), X(-0.43), Y(-0.42));
+      ctx.lineTo(X(-0.32), Y(-0.86));
+      ctx.lineTo(X(-0.19), Y(-0.38));
+      ctx.bezierCurveTo(X(-0.13), Y(-0.32), X(-0.06), Y(-0.28), X(0), Y(-0.20));
+      ctx.closePath();
+    };
+    shape();
+    const g = ctx.createLinearGradient(0, Y(-0.7), 0, Y(0.45));
+    g.addColorStop(0, '#F7A254'); g.addColorStop(0.6, '#EC7D2D'); g.addColorStop(1, '#C95F1E');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = Math.max(1.4, h * 0.045); ctx.strokeStyle = '#6E3A17'; ctx.stroke();
+    // 안쪽 귀(크림빛)
+    ctx.fillStyle = '#FFE6CC';
+    [-1, 1].forEach((s) => {
+      ctx.beginPath();
+      ctx.moveTo(X(s * 0.27), Y(-0.46)); ctx.lineTo(X(s * 0.315), Y(-0.75)); ctx.lineTo(X(s * 0.39), Y(-0.44));
+      ctx.closePath(); ctx.fill();
+    });
+    // 크림빛 얼굴 무늬 — 눈 아래 콧등 쪽과 볼 (몸통 안에만 칠한다)
+    ctx.save(); shape(); ctx.clip();
+    ctx.fillStyle = '#FFF1DC';
+    ctx.beginPath(); ctx.ellipse(X(0), Y(0.42), w * 0.20, h * 0.30, 0, 0, Math.PI * 2); ctx.fill();
+    [-1, 1].forEach((s) => {
+      ctx.beginPath(); ctx.ellipse(X(s * 0.30), Y(0.36), w * 0.15, h * 0.16, s * 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFE2C2';
+      ctx.beginPath(); ctx.ellipse(X(s * ex), Y(-0.18), w * 0.085, h * 0.06, s * 0.25, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFF1DC';
+    });
+    ctx.restore();
+    // 여우 코 — 콧등 위, 진짜 코끝은 아래에 그대로 보인다
+    ctx.fillStyle = '#3B2113';
+    ctx.beginPath(); ctx.moveTo(X(-0.055), Y(0.10)); ctx.quadraticCurveTo(X(0), Y(0.06), X(0.055), Y(0.10)); ctx.quadraticCurveTo(X(0.03), Y(0.18), X(0), Y(0.19)); ctx.quadraticCurveTo(X(-0.03), Y(0.18), X(-0.055), Y(0.10)); ctx.closePath(); ctx.fill();
+    lashes('#FFF4E4', 0.034);
+    ctx.strokeStyle = 'rgba(255,244,228,.9)'; ctx.lineWidth = Math.max(1, h * 0.03); ctx.lineCap = 'round';
+    [-1, 1].forEach((s) => {
+      [-0.02, 0.12].forEach((dy) => {
+        ctx.beginPath(); ctx.moveTo(X(s * 0.44), Y(dy)); ctx.quadraticCurveTo(X(s * 0.55), Y(dy - 0.02), X(s * 0.64), Y(dy + 0.03)); ctx.stroke();
+      });
+    });
+  } else if (id === 'owl') {
+    // ⑤ 지혜로운 부엉이 — 큰 깃털 얼굴 원판 두 개, 둥근 금테 안경, 주황 부리, 귀깃
+    const shape = () => {
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(-0.20));
+      ctx.bezierCurveTo(X(0.10), Y(-0.34), X(0.22), Y(-0.40), X(0.34), Y(-0.40));
+      ctx.lineTo(X(0.40), Y(-0.84));
+      ctx.lineTo(X(0.48), Y(-0.34));
+      ctx.bezierCurveTo(X(0.56), Y(-0.12), X(0.55), Y(0.10), X(0.46), Y(0.24));
+      ctx.bezierCurveTo(X(0.36), Y(0.40), X(0.20), Y(0.46), X(0.10), Y(0.32));
+      ctx.bezierCurveTo(X(0.05), Y(0.24), X(0.04), Y(0.10), X(0), Y(0.10));
+      ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.05), Y(0.24), X(-0.10), Y(0.32));
+      ctx.bezierCurveTo(X(-0.20), Y(0.46), X(-0.36), Y(0.40), X(-0.46), Y(0.24));
+      ctx.bezierCurveTo(X(-0.55), Y(0.10), X(-0.56), Y(-0.12), X(-0.48), Y(-0.34));
+      ctx.lineTo(X(-0.40), Y(-0.84));
+      ctx.lineTo(X(-0.34), Y(-0.40));
+      ctx.bezierCurveTo(X(-0.22), Y(-0.40), X(-0.10), Y(-0.34), X(0), Y(-0.20));
+      ctx.closePath();
+    };
+    shape();
+    const g = ctx.createLinearGradient(0, Y(-0.7), 0, Y(0.45));
+    g.addColorStop(0, '#A87644'); g.addColorStop(0.55, '#7D4F26'); g.addColorStop(1, '#59330F');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = Math.max(1.4, h * 0.045); ctx.strokeStyle = '#3F2410'; ctx.stroke();
+    // 큰 얼굴 원판(밝은 베이지) — 눈을 통째로 덮는다
+    ctx.save(); shape(); ctx.clip();
+    const R = w * 0.225;
+    [-1, 1].forEach((s) => {
+      ctx.fillStyle = '#EDCB98';
+      ctx.beginPath(); ctx.arc(X(s * ex), Y(ey), R, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#B8874F'; ctx.lineWidth = Math.max(1.2, h * 0.035);
+      ctx.beginPath(); ctx.arc(X(s * ex), Y(ey), R * 0.66, 0, Math.PI * 2); ctx.stroke();
+    });
+    ctx.restore();
+    // 귀깃 안쪽
+    ctx.fillStyle = '#EDCB98';
+    [-1, 1].forEach((s) => {
+      ctx.beginPath(); ctx.moveTo(X(s * 0.345), Y(-0.48)); ctx.lineTo(X(s * 0.385), Y(-0.74)); ctx.lineTo(X(s * 0.44), Y(-0.42)); ctx.closePath(); ctx.fill();
+    });
+    // 지혜의 둥근 금테 안경
+    ctx.strokeStyle = '#F3CF86'; ctx.lineWidth = Math.max(1.3, h * 0.04);
+    [-1, 1].forEach((s) => { ctx.beginPath(); ctx.arc(X(s * ex), Y(ey), R * 0.80, 0, Math.PI * 2); ctx.stroke(); });
+    ctx.beginPath(); ctx.moveTo(X(-ex + 0.05), Y(ey - 0.01)); ctx.quadraticCurveTo(X(0), Y(ey - 0.09), X(ex - 0.05), Y(ey - 0.01)); ctx.stroke();
+    lashes('#4A2A12', 0.035, -0.09);
+    // 부리 (주황) — 콧등 위
+    ctx.fillStyle = '#F2A23C'; ctx.strokeStyle = '#8A5416'; ctx.lineWidth = Math.max(1, h * 0.03);
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(0.02)); ctx.quadraticCurveTo(X(0.075), Y(0.16), X(0), Y(0.30)); ctx.quadraticCurveTo(X(-0.075), Y(0.16), X(0), Y(0.02));
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // 깃털 무늬
+    ctx.strokeStyle = 'rgba(63,36,16,.45)'; ctx.lineWidth = Math.max(1, h * 0.025);
+    [[-0.30, -0.28], [0.30, -0.28], [-0.22, -0.34], [0.22, -0.34]].forEach(([px, py]) => {
+      ctx.beginPath(); ctx.arc(X(px), Y(py), w * 0.035, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    });
+  } else if (id === 'butterfly') {
+    // ⑥ 봄나비 — 라일락·핑크빛 봄 날개, 잎맥 무늬, 더듬이
+    const shape = () => {
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(-0.30));
+      ctx.bezierCurveTo(X(0.10), Y(-0.54), X(0.30), Y(-0.70), X(0.50), Y(-0.58));
+      ctx.bezierCurveTo(X(0.61), Y(-0.36), X(0.57), Y(-0.06), X(0.46), Y(0.08));
+      ctx.bezierCurveTo(X(0.52), Y(0.24), X(0.43), Y(0.42), X(0.28), Y(0.44));
+      ctx.bezierCurveTo(X(0.16), Y(0.44), X(0.10), Y(0.34), X(0.08), Y(0.22));
+      ctx.bezierCurveTo(X(0.05), Y(0.14), X(0.04), Y(0.10), X(0), Y(0.10));
+      ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.05), Y(0.14), X(-0.08), Y(0.22));
+      ctx.bezierCurveTo(X(-0.10), Y(0.34), X(-0.16), Y(0.44), X(-0.28), Y(0.44));
+      ctx.bezierCurveTo(X(-0.43), Y(0.42), X(-0.52), Y(0.24), X(-0.46), Y(0.08));
+      ctx.bezierCurveTo(X(-0.57), Y(-0.06), X(-0.61), Y(-0.36), X(-0.50), Y(-0.58));
+      ctx.bezierCurveTo(X(-0.30), Y(-0.70), X(-0.10), Y(-0.54), X(0), Y(-0.30));
+      ctx.closePath();
+    };
+    shape();
+    const g = ctx.createLinearGradient(X(-0.5), Y(-0.6), X(0.5), Y(0.45));
+    g.addColorStop(0, '#FFD3EA'); g.addColorStop(0.45, '#D3B0F5'); g.addColorStop(1, '#8E9FF0');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = Math.max(1.4, h * 0.045); ctx.strokeStyle = '#6E55A8'; ctx.stroke();
+    // 날개 잎맥 무늬와 점 (몸통 안에만)
+    ctx.save(); shape(); ctx.clip();
+    ctx.strokeStyle = 'rgba(110,85,168,.5)'; ctx.lineWidth = Math.max(1, h * 0.03); ctx.lineCap = 'round';
+    [-1, 1].forEach((s) => {
+      ctx.beginPath(); ctx.moveTo(X(s * 0.12), Y(-0.16)); ctx.quadraticCurveTo(X(s * 0.32), Y(-0.44), X(s * 0.50), Y(-0.50)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(X(s * 0.12), Y(0.02)); ctx.quadraticCurveTo(X(s * 0.30), Y(0.14), X(s * 0.42), Y(0.30)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(X(s * 0.24), Y(-0.30)); ctx.lineTo(X(s * 0.30), Y(-0.44)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(X(s * 0.34), Y(-0.40)); ctx.lineTo(X(s * 0.46), Y(-0.34)); ctx.stroke();
+      ctx.fillStyle = '#FFF2B8';
+      [[0.36, -0.36], [0.44, -0.20], [0.34, 0.22]].forEach(([px, py]) => { ctx.beginPath(); ctx.arc(X(s * px), Y(py), w * 0.028, 0, Math.PI * 2); ctx.fill(); });
+    });
+    ctx.restore();
+    // 더듬이 두 개
+    ctx.strokeStyle = '#6E55A8'; ctx.lineWidth = Math.max(1.2, h * 0.035); ctx.lineCap = 'round';
+    [-1, 1].forEach((s) => {
+      ctx.beginPath(); ctx.moveTo(X(s * 0.04), Y(-0.28)); ctx.quadraticCurveTo(X(s * 0.10), Y(-0.58), X(s * 0.22), Y(-0.64)); ctx.stroke();
+      ctx.fillStyle = '#FFF2B8'; ctx.beginPath(); ctx.arc(X(s * 0.22), Y(-0.64), w * 0.025, 0, Math.PI * 2); ctx.fill();
+    });
+    lashes('rgba(255,255,255,.92)', 0.032);
+  } else if (id === 'leaf') {
+    // ⑦ 초록 나뭇잎 요정 — 가로로 길게 뻗은 잎 모양, 잎맥과 새순 잎 두 장
+    const shape = () => {
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(-0.42));
+      ctx.bezierCurveTo(X(0.14), Y(-0.48), X(0.34), Y(-0.36), X(0.54), Y(-0.04));
+      ctx.bezierCurveTo(X(0.56), Y(0.06), X(0.50), Y(0.16), X(0.42), Y(0.24));
+      ctx.bezierCurveTo(X(0.32), Y(0.40), X(0.18), Y(0.42), X(0.11), Y(0.30));
+      ctx.bezierCurveTo(X(0.05), Y(0.22), X(0.04), Y(0.10), X(0), Y(0.10));
+      ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.05), Y(0.22), X(-0.11), Y(0.30));
+      ctx.bezierCurveTo(X(-0.18), Y(0.42), X(-0.32), Y(0.40), X(-0.42), Y(0.24));
+      ctx.bezierCurveTo(X(-0.50), Y(0.16), X(-0.56), Y(0.06), X(-0.54), Y(-0.04));
+      ctx.bezierCurveTo(X(-0.34), Y(-0.36), X(-0.14), Y(-0.48), X(0), Y(-0.42));
+      ctx.closePath();
+    };
+    // 새순 잎 두 장 (위쪽 양옆에서 돋는다)
+    const sprout = (s) => {
+      ctx.save();
+      ctx.translate(X(s * 0.26), Y(-0.36));
+      ctx.rotate(s * 0.75);
+      ctx.fillStyle = '#B9E88C'; ctx.strokeStyle = '#2A6B3F'; ctx.lineWidth = Math.max(1.2, h * 0.035);
+      ctx.beginPath(); ctx.ellipse(0, -h * 0.28, w * 0.075, h * 0.30, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(42,107,63,.55)'; ctx.lineWidth = Math.max(0.9, h * 0.022);
+      ctx.beginPath(); ctx.moveTo(0, h * 0.0); ctx.lineTo(0, -h * 0.50); ctx.stroke();
+      ctx.restore();
+    };
+    sprout(-1); sprout(1);
+    shape();
+    const g = ctx.createLinearGradient(X(-0.5), Y(-0.5), X(0.5), Y(0.4));
+    g.addColorStop(0, '#D2F29C'); g.addColorStop(0.45, '#7DCB6E'); g.addColorStop(1, '#3C9A56');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = Math.max(1.4, h * 0.045); ctx.strokeStyle = '#256B3D'; ctx.stroke();
+    // 잎맥
+    ctx.save(); shape(); ctx.clip();
+    ctx.strokeStyle = 'rgba(37,107,61,.55)'; ctx.lineWidth = Math.max(1.1, h * 0.032); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(X(0), Y(-0.40)); ctx.lineTo(X(0), Y(0.08)); ctx.stroke();
+    [-1, 1].forEach((s) => {
+      ctx.beginPath(); ctx.moveTo(X(0), Y(-0.22)); ctx.quadraticCurveTo(X(s * 0.18), Y(-0.30), X(s * 0.40), Y(-0.26)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(X(0), Y(-0.06)); ctx.quadraticCurveTo(X(s * 0.22), Y(0.02), X(s * 0.44), Y(0.06)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(X(0), Y(0.06)); ctx.quadraticCurveTo(X(s * 0.18), Y(0.20), X(s * 0.30), Y(0.30)); ctx.stroke();
+      ctx.fillStyle = '#FFF6C8';
+      [[0.20, -0.36], [0.34, -0.24], [0.26, 0.16], [0.38, 0.14]].forEach(([px, py]) => { ctx.beginPath(); ctx.arc(X(s * px), Y(py), w * 0.02, 0, Math.PI * 2); ctx.fill(); });
+    });
+    ctx.restore();
+    lashes('#F6FFE4', 0.034);
+  } else if (id === 'cat') {
+    // ⑧ 고양이·치타 — 금빛 재규어 털에 갈색 점박이, 뾰족한 귀와 수염
+    const shape = () => {
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(-0.24));
+      ctx.bezierCurveTo(X(0.06), Y(-0.32), X(0.15), Y(-0.36), X(0.22), Y(-0.40));
+      ctx.lineTo(X(0.31), Y(-0.86));
+      ctx.bezierCurveTo(X(0.41), Y(-0.62), X(0.45), Y(-0.36), X(0.48), Y(-0.15));
+      ctx.bezierCurveTo(X(0.54), Y(0.03), X(0.50), Y(0.20), X(0.40), Y(0.28));
+      ctx.bezierCurveTo(X(0.30), Y(0.42), X(0.16), Y(0.44), X(0.10), Y(0.30));
+      ctx.bezierCurveTo(X(0.05), Y(0.22), X(0.04), Y(0.08), X(0), Y(0.10));
+      ctx.bezierCurveTo(X(-0.04), Y(0.08), X(-0.05), Y(0.22), X(-0.10), Y(0.30));
+      ctx.bezierCurveTo(X(-0.16), Y(0.44), X(-0.30), Y(0.42), X(-0.40), Y(0.28));
+      ctx.bezierCurveTo(X(-0.50), Y(0.20), X(-0.54), Y(0.03), X(-0.48), Y(-0.15));
+      ctx.bezierCurveTo(X(-0.45), Y(-0.36), X(-0.41), Y(-0.62), X(-0.31), Y(-0.86));
+      ctx.lineTo(X(-0.22), Y(-0.40));
+      ctx.bezierCurveTo(X(-0.15), Y(-0.36), X(-0.06), Y(-0.32), X(0), Y(-0.24));
+      ctx.closePath();
+    };
+    shape();
+    const g = ctx.createLinearGradient(0, Y(-0.7), 0, Y(0.45));
+    g.addColorStop(0, '#F8CC7A'); g.addColorStop(0.55, '#E7A043'); g.addColorStop(1, '#BE7728');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = Math.max(1.4, h * 0.045); ctx.strokeStyle = '#5E3413'; ctx.stroke();
+    // 갈색 점박이 (몸통 안에만)
+    ctx.save(); shape(); ctx.clip();
+    ctx.fillStyle = 'rgba(74,42,16,.85)';
+    [[-0.38, -0.26, 0.032], [-0.30, -0.12, 0.026], [-0.42, 0.08, 0.028], [-0.26, -0.34, 0.022], [-0.12, -0.36, 0.018],
+     [0.38, -0.26, 0.032], [0.30, -0.12, 0.026], [0.42, 0.08, 0.028], [0.26, -0.34, 0.022], [0.12, -0.36, 0.018],
+     [-0.34, 0.22, 0.022], [0.34, 0.22, 0.022]].forEach(([px, py, pr]) => {
+      ctx.beginPath(); ctx.ellipse(X(px), Y(py), w * pr, w * pr * 0.8, 0.3, 0, Math.PI * 2); ctx.fill();
+    });
+    // 크림빛 입가 무늬
+    ctx.fillStyle = '#FFF3DC';
+    ctx.beginPath(); ctx.ellipse(X(0), Y(0.42), w * 0.19, h * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // 안쪽 귀
+    ctx.fillStyle = '#F7A9A0';
+    [-1, 1].forEach((s) => {
+      ctx.beginPath();
+      ctx.moveTo(X(s * 0.255), Y(-0.47)); ctx.lineTo(X(s * 0.305), Y(-0.76)); ctx.lineTo(X(s * 0.39), Y(-0.44));
+      ctx.closePath(); ctx.fill();
+    });
+    lashes('#3B2113', 0.035);
+    // 고양이 코
+    ctx.fillStyle = '#5E3413';
+    ctx.beginPath(); ctx.moveTo(X(-0.04), Y(0.11)); ctx.lineTo(X(0.04), Y(0.11)); ctx.lineTo(X(0), Y(0.165)); ctx.closePath(); ctx.fill();
+    // 수염
+    ctx.strokeStyle = 'rgba(255,248,232,.9)'; ctx.lineWidth = Math.max(1, h * 0.032); ctx.lineCap = 'round';
+    [-1, 1].forEach((s) => {
+      [-0.04, 0.10, 0.24].forEach((dy) => {
+        ctx.beginPath(); ctx.moveTo(X(s * 0.42), Y(dy)); ctx.quadraticCurveTo(X(s * 0.54), Y(dy - 0.03), X(s * 0.64), Y(dy + (dy > 0.15 ? 0.06 : -0.02))); ctx.stroke();
+      });
+    });
+  } else if (id === 'hero') {
+    // ⑨ 히어로 블랙 — 각진 날개, 검정 가죽에 라임빛 테두리
+    const shape = () => {
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(-0.26));
+      ctx.bezierCurveTo(X(0.08), Y(-0.36), X(0.16), Y(-0.40), X(0.24), Y(-0.46));
+      ctx.bezierCurveTo(X(0.34), Y(-0.53), X(0.46), Y(-0.50), X(0.55), Y(-0.38));
+      ctx.bezierCurveTo(X(0.49), Y(-0.22), X(0.49), Y(-0.02), X(0.44), Y(0.14));
+      ctx.bezierCurveTo(X(0.36), Y(0.34), X(0.22), Y(0.42), X(0.12), Y(0.30));
+      ctx.bezierCurveTo(X(0.05), Y(0.22), X(0.04), Y(0.10), X(0), Y(0.10));
+      ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.05), Y(0.22), X(-0.12), Y(0.30));
+      ctx.bezierCurveTo(X(-0.22), Y(0.42), X(-0.36), Y(0.34), X(-0.44), Y(0.14));
+      ctx.bezierCurveTo(X(-0.49), Y(-0.02), X(-0.49), Y(-0.22), X(-0.55), Y(-0.38));
+      ctx.bezierCurveTo(X(-0.46), Y(-0.50), X(-0.34), Y(-0.53), X(-0.24), Y(-0.46));
+      ctx.bezierCurveTo(X(-0.16), Y(-0.40), X(-0.08), Y(-0.36), X(0), Y(-0.26));
+      ctx.closePath();
+    };
+    shape();
+    const g = ctx.createLinearGradient(0, Y(-0.55), 0, Y(0.45));
+    g.addColorStop(0, '#3A4152'); g.addColorStop(0.5, '#1B1E28'); g.addColorStop(1, '#08090D');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = Math.max(1.4, h * 0.05); ctx.strokeStyle = '#C8F751'; ctx.stroke();
+    // 날카로운 포인트 라인
+    ctx.strokeStyle = 'rgba(200,247,81,.55)'; ctx.lineWidth = Math.max(1, h * 0.026); ctx.lineCap = 'round';
+    [-1, 1].forEach((s) => {
+      ctx.beginPath(); ctx.moveTo(X(s * 0.10), Y(-0.22)); ctx.lineTo(X(s * 0.34), Y(-0.34)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(X(s * 0.42), Y(-0.28)); ctx.lineTo(X(s * 0.47), Y(-0.36)); ctx.stroke();
+    });
+    // 이마 엠블럼 (번개)
+    ctx.fillStyle = '#C8F751';
+    ctx.beginPath(); ctx.moveTo(X(0.015), Y(-0.40)); ctx.lineTo(X(-0.045), Y(-0.24)); ctx.lineTo(X(0.0), Y(-0.24)); ctx.lineTo(X(-0.02), Y(-0.10)); ctx.lineTo(X(0.05), Y(-0.27)); ctx.lineTo(X(0.005), Y(-0.27)); ctx.closePath(); ctx.fill();
+    lashes('#C8F751', 0.032);
+    ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = Math.max(1, h * 0.032);
+    ctx.beginPath(); ctx.moveTo(X(-0.34), Y(-0.28)); ctx.lineTo(X(-0.16), Y(-0.42)); ctx.stroke();
+  } else {
+    // ⑩ 별빛 파티 — 밤하늘 보랏빛 가면에 반짝이는 별과 금빛 테두리
+    const shape = () => {
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(-0.28));
+      ctx.bezierCurveTo(X(0.10), Y(-0.42), X(0.30), Y(-0.54), X(0.54), Y(-0.50));
+      ctx.bezierCurveTo(X(0.48), Y(-0.30), X(0.50), Y(-0.04), X(0.42), Y(0.16));
+      ctx.bezierCurveTo(X(0.34), Y(0.34), X(0.20), Y(0.44), X(0.11), Y(0.32));
+      ctx.bezierCurveTo(X(0.05), Y(0.24), X(0.04), Y(0.10), X(0), Y(0.10));
+      ctx.bezierCurveTo(X(-0.04), Y(0.10), X(-0.05), Y(0.24), X(-0.11), Y(0.32));
+      ctx.bezierCurveTo(X(-0.20), Y(0.44), X(-0.34), Y(0.34), X(-0.42), Y(0.16));
+      ctx.bezierCurveTo(X(-0.50), Y(-0.04), X(-0.48), Y(-0.30), X(-0.54), Y(-0.50));
+      ctx.bezierCurveTo(X(-0.30), Y(-0.54), X(-0.10), Y(-0.42), X(0), Y(-0.28));
+      ctx.closePath();
+    };
+    shape();
+    const g = ctx.createLinearGradient(0, Y(-0.55), 0, Y(0.45));
+    g.addColorStop(0, '#4E54C8'); g.addColorStop(0.5, '#252C82'); g.addColorStop(1, '#0D1136');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = Math.max(1.4, h * 0.045); ctx.strokeStyle = '#F3D98B'; ctx.stroke();
+    // 별빛 점들 (몸통 안에만)
+    ctx.save(); shape(); ctx.clip();
+    [[-0.34, -0.34, 0.032, '#FFF6D0'], [-0.24, -0.18, 0.018, '#FFE9A8'], [0.34, -0.34, 0.030, '#FFF6D0'], [0.24, -0.18, 0.016, '#FFE9A8'],
+     [-0.42, 0.10, 0.022, '#FFF6D0'], [0.42, 0.10, 0.022, '#FFF6D0'], [-0.16, 0.20, 0.016, '#FFFFFF'], [0.16, 0.20, 0.016, '#FFFFFF']].forEach(([px, py, pr, col]) => sparkle(X(px), Y(py), w * pr, col));
+    ctx.restore();
+    // 이마 별
+    sparkle(X(0), Y(-0.26), w * 0.05, '#FFE28A');
+    lashes('#FFF3C4', 0.032);
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = Math.max(1, h * 0.03);
+    ctx.beginPath(); ctx.moveTo(X(-0.44), Y(-0.34)); ctx.quadraticCurveTo(X(-0.36), Y(-0.46), X(-0.22), Y(-0.48)); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** 스티커 한 개 — (cx, cy) 중심에 지름 size 로 그린다. 가면은 opt={w,h,rot} 로 가로·세로·기울기를 따로 받는다(없으면 미리보기용 비율) */
+export function drawSticker(ctx, id, cx, cy, size, opt) {
   const k = id || 'smile';
+  if (isMaskSticker(k)) {
+    const w = opt && opt.w ? opt.w : Math.max(8, size);
+    const h = opt && opt.h ? opt.h : w * 0.5;
+    drawEyeMask(ctx, k, cx, cy, w, h, (opt && opt.rot) || 0);
+    return;
+  }
+  const r = Math.max(4, size / 2);
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = r * 0.22; ctx.shadowOffsetY = r * 0.05;
   if (k === 'rabbit') {
@@ -577,11 +1017,12 @@ export function drawSticker(ctx, id, cx, cy, size) {
     [-1, 1].forEach((s) => { ctx.beginPath(); ctx.arc(cx + s * r * 0.2, cy + r * 0.02, r * 0.06, 0, Math.PI * 2); ctx.fill(); });
   } else if (k === 'flower') {
     ctx.fillStyle = '#F9B7CB';
-    // 꽃잎이 서로 닿게 그려 얼굴을 빈틈없이 덮는다 (꽃잎 사이로 이목구비가 비치지 않게)
+    // 꽃잎을 크게 겹쳐 그려 꽃잎 사이(눈꼬리 쪽)로 이목구비가 비치지 않게 덮는다 + 가운데 빈틈 방지 바탕
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2); ctx.fill();
     for (let i = 0; i < 5; i++) {
       const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
       ctx.beginPath();
-      ctx.ellipse(cx + Math.cos(a) * r * 0.47, cy + Math.sin(a) * r * 0.47, r * 0.5, r * 0.4, a, 0, Math.PI * 2);
+      ctx.ellipse(cx + Math.cos(a) * r * 0.38, cy + Math.sin(a) * r * 0.38, r * 0.68, r * 0.55, a, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.fillStyle = '#FFE08A';
@@ -605,10 +1046,50 @@ export function drawSticker(ctx, id, cx, cy, size) {
   }
   ctx.restore();
 }
-/** 사진 위 한 얼굴 가리기 — 스티커는 얼굴 박스의 80% 크기, 블러는 80% 타원 */
+/** 얼굴 하나의 양쪽 눈 위치와 기울기 — 저장된 눈 좌표(f.eyes)를 쓰고, 없으면(예전 캐시·손으로 지정한 곳) 얼굴 박스 높이의 38% 지점으로 추정한다. 좌표는 캔버스 px. */
+export function faceEyeLine(f, fx, fy, fw, fh) {
+  let e0, e1;
+  const es = f && f.eyes;
+  if (Array.isArray(es) && es.length === 2 && es.every((e) => e && Number.isFinite(e.x) && Number.isFinite(e.y))) {
+    e0 = { x: fx + ((es[0].x - f.x) / f.w) * fw, y: fy + ((es[0].y - f.y) / f.h) * fh };
+    e1 = { x: fx + ((es[1].x - f.x) / f.w) * fw, y: fy + ((es[1].y - f.y) / f.h) * fh };
+  } else {
+    e0 = { x: fx + fw * 0.32, y: fy + fh * 0.38 };
+    e1 = { x: fx + fw * 0.68, y: fy + fh * 0.38 };
+  }
+  if (e0.x > e1.x) { const t = e0; e0 = e1; e1 = t; }
+  return { cx: (e0.x + e1.x) / 2, cy: (e0.y + e1.y) / 2, rot: Math.atan2(e1.y - e0.y, e1.x - e0.x) };
+}
+
+/** 얼굴 하나에 스티커를 그릴 자리(캔버스 px).
+ *  가면은 양쪽 눈 위치·기울기에 맞춰(눈썹·눈꼬리까지 덮게 넉넉한 폭·높이), 별은 눈 선을 가운데로 크게,
+ *  나머지 동그란 스티커는 얼굴 박스 가운데에 박스에 꽉 차게 그린다. */
+export function stickerPlace(f, fx, fy, fw, fh, id) {
+  const k = id || 'smile';
+  const mn = Math.min(fw, fh);
+  if (isMaskSticker(k)) {
+    const e = faceEyeLine(f, fx, fy, fw, fh);
+    return { cx: e.cx, cy: e.cy - fh * 0.02, rot: e.rot, w: fw * 1.0, h: fh * 0.48, size: 0 };
+  }
+  if (k === 'star') {
+    const e = faceEyeLine(f, fx, fy, fw, fh);
+    return { cx: e.cx, cy: e.cy + fh * 0.12, rot: 0, w: 0, h: 0, size: mn * 1.44 };
+  }
+  return { cx: fx + fw / 2, cy: fy + fh / 2, rot: 0, w: 0, h: 0, size: mn * (STICKER_SCALE[k] || 1.07) };
+}
+
+/** 사진 위 한 얼굴 가리기 — 스티커는 얼굴 박스에 꽉 차게(가면은 눈에 맞춰), 블러는 얼굴 박스 전체 타원 */
 function coverFace(ctx, mode, sticker, img, f, iw, ih, fx, fy, fw, fh) {
   if (mode === 'blur' || mode === 'ai') { blurRegion(ctx, img, f, iw, ih, fx, fy, fw, fh); return; }
-  drawSticker(ctx, sticker, fx + fw / 2, fy + fh / 2, Math.min(fw, fh) * 0.8);
+  const id = sticker || 'smile';
+  const p = stickerPlace(f, fx, fy, fw, fh, id);
+  if (isMaskSticker(id)) drawSticker(ctx, id, p.cx, p.cy, 0, { w: p.w, h: p.h, rot: p.rot });
+  else drawSticker(ctx, id, p.cx, p.cy, p.size);
+}
+/** 비교 시트·검사용 — 사진 좌표(캔버스 px)로 얼굴 하나를 바로 가린다 */
+export function drawFaceCover(ctx, mode, sticker, img, f, fx, fy, fw, fh) {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  coverFace(ctx, mode, sticker, img, f, iw, ih, fx, fy, fw, fh);
 }
 function drawPhoto(ctx, A, s, x, y, w, h, scale = 1, alpha = 1) {
   const ph = s && s.photoId ? A.get(s.photoId) : null;

@@ -1,9 +1,9 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js?v=20261218e';
-import * as M from './media.js?v=20261218e';
-import * as L from './link.js?v=20261218e';
-import * as F from './face.js?v=20261218e';
-import { initAds, refreshAds } from './ads.js?v=20261218e';
+import * as E from './engine.js?v=20261218f';
+import * as M from './media.js?v=20261218f';
+import * as L from './link.js?v=20261218f';
+import * as F from './face.js?v=20261218f';
+import { initAds, refreshAds } from './ads.js?v=20261218f';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
@@ -166,7 +166,7 @@ function newProject(name) {
     plan: { length: 30, type: 'auto', tone: 'auto' },
     scenes: [], scriptSig: '',
     design: { ...DEFAULT_DESIGN },
-    face: { mode: 'none', sticker: 'smile' },
+    face: { mode: 'none', sticker: 'smile', mask: 'venetian' },
     bgm: { id: 'brightPiano', db: -13, fade: true },
     voice: { db: 0 },
     speech: { tone: '' }, // 글 분위기에 맞춰 자동으로 정해지는 말하기 톤
@@ -185,8 +185,9 @@ function normalizeProject(p) {
   out.plan = { ...d.plan, ...(p.plan || {}) };
   out.design = { ...d.design, ...(p.design || {}) };
   out.face = { ...d.face, ...(p.face || {}) };
-  if (!E.STICKERS.some((s) => s.id === out.face.sticker)) out.face.sticker = 'smile';
-  if (!['none', 'sticker', 'blur'].includes(out.face.mode)) out.face.mode = out.face.mode && out.face.mode !== 'none' ? 'sticker' : 'none';
+  if (!E.FACE_STICKERS.some((s) => s.id === out.face.sticker)) out.face.sticker = 'smile';
+  if (!E.MASK_STICKERS.some((s) => s.id === out.face.mask)) out.face.mask = 'venetian';
+  if (!['none', 'sticker', 'mask', 'blur'].includes(out.face.mode)) out.face.mode = out.face.mode && out.face.mode !== 'none' ? 'sticker' : 'none';
   out.bgm = { ...d.bgm, ...(p.bgm || {}) };
   out.voice = { ...d.voice, ...(p.voice || {}) };
   out.speech = { ...d.speech, ...(p.speech || {}) };
@@ -409,7 +410,7 @@ function projectThumb() {
     const c = document.createElement('canvas'); c.width = 135; c.height = 240;
     const ctx = c.getContext('2d'); ctx.setTransform(135 / E.W, 0, 0, 240 / E.H, 0, 0);
     const T = tl(); const sc = T.scenes[0];
-    A.faceMode = P.face.mode; A.faceSticker = P.face.sticker;
+    A.faceMode = P.face.mode; A.faceSticker = faceStickerId();
     E.renderFrame(ctx, P, T, sc ? sc.start + 0.5 : 0, A);
     return c.toDataURL('image/jpeg', 0.7);
   } catch (e) { return ''; }
@@ -1060,7 +1061,7 @@ function scheduleThumbs(now) { clearTimeout(thumbTimer); thumbTimer = setTimeout
 function renderThumbs() {
   if (!P || !stepIs(2)) return;
   const pool = getPool(P);
-  A.faceMode = P.face.mode; A.faceSticker = P.face.sticker;
+  A.faceMode = P.face.mode; A.faceSticker = faceStickerId();
   $$('[data-setthumb]').forEach((c) => {
     const set = E.setOf(c.dataset.setthumb);
     const Pc = { ...P, design: { ...P.design, layout: set.layout, preset: set.preset, font: set.font, intro: false } };
@@ -1270,19 +1271,25 @@ function renderSceneProp() {
 /* ── 얼굴 가리기 · 워터마크 (2·3단계 공용) ── */
 function facePhoto() { const ts = curScene(); return ts ? findPhoto(P, ts.photoId) : null; }
 function defaultFaceRect() { return { x: 0.5 - 0.19, y: 0.32 - 0.16, w: 0.38, h: 0.32 }; }
-const FACE_LABEL = { none: '원본 그대로', sticker: '스티커', blur: '블러' };
+const FACE_LABEL = { none: '원본 그대로', sticker: '스티커', mask: '가면', blur: '블러' };
+const faceStickerId = () => (P.face.mode === 'mask' ? P.face.mask : P.face.sticker);
 let detecting = false;
 
 /** 스티커 5종 버튼 — 캔버스에 실제 엔진과 같은 그림을 그려 보여 준다 */
 function stickerButtonsHtml() {
-  return E.STICKERS.map((s) => `<button type="button" role="radio" data-sticker="${s.id}" aria-checked="false" aria-label="${s.name} 스티커" title="${s.name}"><canvas width="84" height="84" data-stk="${s.id}" aria-hidden="true"></canvas></button>`).join('');
+  return E.FACE_STICKERS.map((s) => `<button type="button" role="radio" data-sticker="${s.id}" aria-checked="false" aria-label="${s.name} 스티커" title="${s.name}"><canvas width="84" height="84" data-stk="${s.id}" aria-hidden="true"></canvas><span class="stk-name">${esc(s.short || s.name)}</span></button>`).join('');
+}
+/** 가면 10종 버튼 — 모바일에서도 5열 2줄로 보기 좋게 */
+function maskButtonsHtml() {
+  return E.MASK_STICKERS.map((s) => `<button type="button" role="radio" data-mask="${s.id}" aria-checked="false" aria-label="${s.name}" title="${s.name}"><canvas width="96" height="96" data-stk="${s.id}" aria-hidden="true"></canvas><span class="stk-name">${esc(s.short || s.name)}</span></button>`).join('');
 }
 function paintStickerButtons() {
   $$('[data-stk]').forEach((c) => {
     const ctx = c.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
-    E.drawSticker(ctx, c.dataset.stk, c.width / 2, c.height / 2, c.width * 0.84);
+    const id = c.dataset.stk;
+    E.drawSticker(ctx, id, c.width / 2, c.height / 2, c.width * (E.isMaskSticker(id) ? 0.68 : 0.8));
   });
 }
 const faceCount = () => getPool(P).all.filter((ph) => (P.faces[ph.id] || []).length).length;
@@ -1296,7 +1303,14 @@ function renderFaceUI() {
     if (!box.dataset.ready) { box.innerHTML = stickerButtonsHtml(); box.dataset.ready = '1'; }
     box.hidden = mode !== 'sticker';
   });
+  ['#maskRow2', '#maskRow3'].forEach((sel) => {
+    const box = $(sel);
+    if (!box) return;
+    if (!box.dataset.ready) { box.innerHTML = maskButtonsHtml(); box.dataset.ready = '1'; }
+    box.hidden = mode !== 'mask';
+  });
   $$('.sticker-row [data-sticker]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.sticker === P.face.sticker)));
+  $$('.mask-row [data-mask]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mask === P.face.mask)));
   paintStickerButtons();
   $$('#wmSeg [data-wm]').forEach((b) => b.setAttribute('aria-checked', String(!!P.design.watermark === (b.dataset.wm === 'on'))));
   const win = $('#wmText');
@@ -1314,9 +1328,14 @@ function setFaceNote(msg) {
   const mode = P.face.mode || 'none';
   let t = msg;
   if (!t) {
-    if (mode === 'none') t = '원본 그대로예요. 얼굴을 가리려면 스티커나 블러를 고르세요.';
+    if (mode === 'none') t = '원본 그대로예요. 얼굴을 가리려면 가면·스티커·블러를 고르세요.';
     else if (detecting) t = '얼굴 찾는 중…';
-    else if (faceCount()) t = `사진 ${getPool(P).all.length}장 중 ${faceCount()}장에서 얼굴을 찾아 ${FACE_LABEL[mode]}로 가렸어요. 얼굴보다 조금 작게 덮어요.`;
+    else if (faceCount()) {
+      const n = getPool(P).all.length, cc = faceCount();
+      if (mode === 'blur') t = `사진 ${n}장 중 ${cc}장에서 얼굴을 찾아 블러로 가렸어요. 얼굴 전체를 빈틈없이 가려요.`;
+      else if (mode === 'mask') t = `사진 ${n}장 중 ${cc}장에서 얼굴을 찾아 ${E.stickerOf(P.face.mask).name}으로 가렸어요. 눈·눈썹은 빈틈없이 가리고 입·미소는 살려요.`;
+      else t = `사진 ${n}장 중 ${cc}장에서 얼굴을 찾아 ${E.stickerOf(P.face.sticker).name} 스티커로 가렸어요. 얼굴 전체를 빈틈없이 덮어요.`;
+    }
     else t = '얼굴을 찾지 못했어요. 편집 단계에서 사진을 눌러 가릴 곳을 직접 정할 수 있어요.';
   }
   const a = $('#faceNote2'); if (a) a.textContent = t;
@@ -1344,10 +1363,16 @@ async function detectFaces(photos, quiet) {
         if (!iw || !ih) continue;
         const boxes = await F.detectFaces(img);
         if (boxes.length) {
-          P.faces[ph.id] = boxes.map((b) => ({
-            x: clamp(b.x / iw, 0, 1), y: clamp(b.y / ih, 0, 1),
-            w: clamp(b.w / iw, 0.02, 1), h: clamp(b.h / ih, 0.02, 1),
-          }));
+          P.faces[ph.id] = boxes.map((b) => {
+            const o = {
+              x: clamp(b.x / iw, 0, 1), y: clamp(b.y / ih, 0, 1),
+              w: clamp(b.w / iw, 0.02, 1), h: clamp(b.h / ih, 0.02, 1),
+            };
+            if (Array.isArray(b.eyes) && b.eyes.length === 2) {
+              o.eyes = b.eyes.map((e) => ({ x: clamp(e.x / iw, 0, 1), y: clamp(e.y / ih, 0, 1) }));
+            }
+            return o;
+          });
           found++;
         }
       } catch (e) { /* 한 장 실패는 건너뛰고 계속 */ }
@@ -1364,7 +1389,7 @@ async function detectFaces(photos, quiet) {
   }
 }
 function setFaceMode(mode) {
-  const m = ['none', 'sticker', 'blur'].includes(mode) ? mode : 'none';
+  const m = ['none', 'sticker', 'mask', 'blur'].includes(mode) ? mode : 'none';
   if (P.face.mode === m) return;
   P.face.mode = m;
   S.tlSig = '';
@@ -1396,16 +1421,26 @@ function renderFaceEditor() {
   const k = Math.min(c.width / iw, c.height / ih), dw = iw * k, dh = ih * k, dx = (c.width - dw) / 2, dy = (c.height - dh) / 2;
   c._fit = { dx, dy, dw, dh };
   ctx.drawImage(img, dx, dy, dw, dh);
-  // 실제로 가려지는 모양(얼굴 박스의 80%)을 그대로 보여 준다
+  // 실제로 가려지는 모양·크기(가면은 눈 위치·기울기, 스티커는 박스에 꽉 차게)를 그대로 보여 준다
   ctx.save();
+  const st = faceStickerId();
   (P.faces[ph.id] || []).forEach((f) => {
     const fx = dx + f.x * dw, fy = dy + f.y * dh, fw = f.w * dw, fh = f.h * dh;
     ctx.strokeStyle = 'rgba(200,247,81,.9)'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
     ctx.strokeRect(fx, fy, fw, fh);
     ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(6,195,154,.95)'; ctx.lineWidth = 2;
-    if (P.face.mode === 'blur') { ctx.beginPath(); ctx.ellipse(fx + fw / 2, fy + fh / 2, fw * 0.4, fh * 0.4, 0, 0, Math.PI * 2); ctx.stroke(); }
-    else { ctx.beginPath(); ctx.arc(fx + fw / 2, fy + fh / 2, (Math.min(fw, fh) * 0.8) / 2, 0, Math.PI * 2); ctx.stroke(); }
+    if (P.face.mode === 'blur') {
+      ctx.strokeStyle = 'rgba(6,195,154,.95)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(fx + fw / 2, fy + fh / 2, fw / 2, fh / 2, 0, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      const pl = E.stickerPlace(f, fx, fy, fw, fh, st);
+      ctx.globalAlpha = 0.45;
+      if (E.isMaskSticker(st)) E.drawSticker(ctx, st, pl.cx, pl.cy, 0, { w: pl.w, h: pl.h, rot: pl.rot });
+      else E.drawSticker(ctx, st, pl.cx, pl.cy, pl.size);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = 'rgba(6,195,154,.95)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(pl.cx, pl.cy, 4, 0, Math.PI * 2); ctx.stroke();
+    }
   });
   ctx.restore();
 }
@@ -1466,7 +1501,7 @@ function renderTo(canvas, t) {
   const ctx = ctxOf(canvas);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.setTransform(canvas.width / E.W, 0, 0, canvas.height / E.H, 0, 0);
-  A.faceMode = P.face.mode; A.faceSticker = P.face.sticker;
+  A.faceMode = P.face.mode; A.faceSticker = faceStickerId();
   E.renderFrame(ctx, P, tl(), clamp(t, 0, tl().total), A);
 }
 function loop() {
@@ -1763,7 +1798,7 @@ function renderExportInfo() {
   $('#exportInfo').innerHTML = `<dt>길이</dt><dd>${fmtT(T.total)} (${T.scenes.length}장면${T.intro ? ' + 인트로 3초' : ''}${T.photoCount ? ` · 사진 ${T.photoCount}장` : ''})</dd>
     <dt>디자인</dt><dd>${esc(set.name)}</dd>
     <dt>목소리</dt><dd>${voice}${speedTxt}</dd>${tone}<dt>배경음악</dt><dd>${esc(bgmName)}</dd>
-    <dt>얼굴 가리기</dt><dd>${P.face.mode === 'none' ? '원본 그대로' : P.face.mode === 'blur' ? '블러 (얼굴보다 작게)' : `스티커 · ${esc(E.stickerOf(P.face.sticker).name)} (얼굴보다 작게)`}</dd>
+    <dt>얼굴 가리기</dt><dd>${P.face.mode === 'none' ? '원본 그대로' : P.face.mode === 'blur' ? '블러 · 얼굴 전체' : P.face.mode === 'mask' ? `가면 · ${esc(E.stickerOf(P.face.mask).name)}` : `스티커 · ${esc(E.stickerOf(P.face.sticker).name)}`}</dd>
     <dt>워터마크</dt><dd>${P.design.watermark ? `넣기 · ${esc((P.design.watermarkText || '').trim() || '쇼츠픽 Pro')}` : '없음'}</dd>
     <dt>형식</dt><dd>${fmt}${fmtNote} · ${ES.w}×${ES.h} · ${ES.fps}fps (${Math.round(ES.vbps / 1e6)}Mbps)</dd>`;
   if (ES.mobile) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd>아이폰·모바일에서는 녹화가 끊기지 않도록 720×1280으로 저장해요. PC에서는 1080×1920이에요.</dd>');
@@ -1779,7 +1814,7 @@ function renderExportInfo() {
 }
 function renderOGCard() {
   const c = $('#ogCanvas'); const ctx = c.getContext('2d');
-  A.faceMode = P.face.mode; A.faceSticker = P.face.sticker;
+  A.faceMode = P.face.mode; A.faceSticker = faceStickerId();
   const pool = getPool(P);
   E.renderOG(ctx, P, A, P.design.introPhotoId || (tl().scenes[0] || {}).photoId || (pool[0] || {}).id);
 }
@@ -2284,7 +2319,13 @@ function bind() {
     const sb = e.target.closest('.sticker-row [data-sticker]');
     if (sb) {
       P.face.sticker = sb.dataset.sticker;
-      renderFaceUI(); changed(); S.dirty = true;
+      renderFaceUI(); renderFaceEditor(); changed(); S.dirty = true;
+      return;
+    }
+    const mb = e.target.closest('.mask-row [data-mask]');
+    if (mb) {
+      P.face.mask = mb.dataset.mask;
+      renderFaceUI(); renderFaceEditor(); changed(); S.dirty = true;
       return;
     }
     const wb = e.target.closest('#wmSeg [data-wm]');

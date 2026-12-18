@@ -593,9 +593,16 @@ button.voice.loading span.d { color: #7AF3D6; font-weight: 700; }
 .seg.seg3 { grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; }
 .seg.seg3 button { font-size: 12.5px; padding: 8px 2px; letter-spacing: -.02em; white-space: nowrap; }
 @media (max-width: 420px) { .seg.seg3 button { font-size: 11.5px; } }
-.sticker-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.sticker-row button { width: 54px; height: 54px; padding: 0; border-radius: 16px; border: 1.5px solid var(--ed-line); background: #0E1219; display: grid; place-items: center; touch-action: manipulation; }
-.sticker-row canvas { width: 40px; height: 40px; display: block; }
+/* ── 20261218f · 얼굴 가리기: 원본/가면(10종)/스티커(5종)/블러 ── */
+.seg.seg4 { gap: 3px; padding: 3px; }
+.seg.seg4 button { font-size: 12.5px; padding: 8px 2px; letter-spacing: -.02em; white-space: nowrap; }
+@media (max-width: 420px) { .seg.seg4 button { font-size: 11px; padding: 8px 1px; } }
+/* 스티커 5종·가면 10종 — 모바일(390px)에서 5열(가면은 2줄)로 가지런히 */
+.sticker-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; max-width: 340px; }
+.sticker-row button { width: 100%; aspect-ratio: 1 / 1; padding: 2px 0 3px; border-radius: 14px; border: 1.5px solid var(--ed-line); background: #0E1219; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; touch-action: manipulation; }
+.sticker-row canvas { width: 42px; height: 42px; max-width: 84%; display: block; }
+.sticker-row .stk-name { font-size: 9px; line-height: 1.1; letter-spacing: -.03em; color: var(--ed-mute); white-space: nowrap; }
 .sticker-row button[aria-checked="true"] { border-color: var(--mint); background: rgba(6,195,154,.12); }
+.sticker-row button[aria-checked="true"] .stk-name { color: #fff; font-weight: 700; }
 #wmText { margin-top: 8px; }
 #faceNote2, #wmNote, #faceHint { margin: 8px 0 0; }
