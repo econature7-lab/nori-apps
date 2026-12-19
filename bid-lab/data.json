@@ -1,17 +1,17 @@
 {
  "meta": {
-  "asOf": "2026-12-19",
-  "collectedAt": "2026-12-19 06:55 KST",
+  "asOf": "2026-12-20",
+  "collectedAt": "2026-12-20 06:56 KST",
   "source": "나라장터 공개 공고·입찰진행정보 — 공공일감(work.00data.kr) 공개 목록/상세에서 자동 수집(유료 API·인증키 미사용) · 진행 일정(PQ심사·공동수급협정서·자격등록·설명회·입찰서·개찰) 포함 · 협정사: 하우재_건축협정사_정리 시트(2026-11-20)",
-  "count": 32,
-  "updatedAt": "2026-12-19 06:55 KST",
+  "count": 34,
+  "updatedAt": "2026-12-20 06:56 KST",
   "updater": "bid-lab/update_bids.py (GitHub Actions, 매일 07:00 KST)",
   "auto": {
-   "newThisRun": 3,
+   "newThisRun": 2,
    "updatedThisRun": 0,
-   "prunedThisRun": 1,
-   "autoBids": 21,
-   "scanned": 293,
+   "prunedThisRun": 0,
+   "autoBids": 23,
+   "scanned": 294,
    "scanCodes": [
     "svc-arch"
    ]
@@ -2007,6 +2007,126 @@
    ],
    "source": "auto",
    "autoAddedAt": "2026-12-19 06:55 KST"
+  },
+  {
+   "no": "R26BK01910827",
+   "title": "한국전통문화대학교 전통조경학과 온실 개축공사 설계 용역",
+   "org": "국가유산청 한국전통문화대학교",
+   "category": "건축설계",
+   "base": 76000000,
+   "est": 69090909,
+   "rate": 89.745,
+   "ev": "예비가격 -2% ~ +2%",
+   "deadline": "2026-12-29T10:00",
+   "regClose": "12/28(월) 18:00",
+   "jv": "분담이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": [
+      "1105",
+      "4817",
+      "1106"
+     ]
+    }
+   ],
+   "groupSource": "나라장터 업종제한",
+   "method": "적격심사제",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 설계업(종합설계),건축사사무소,건축사사무소,설계업(전문설계1종) · 적격심사제 · 복수 업종은 공고문 허용업종 표 확인",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01910827",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01910827&bidPbancOrd=000",
+   "methodKind": "price",
+   "rec": {
+    "ep": 76190000,
+    "low": 68376716,
+    "rec": 68391916,
+    "bidRate": 89.9894
+   },
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "reg",
+     "label": "입찰참가자격 등록",
+     "at": "2026-12-28T18:00"
+    },
+    {
+     "k": "jv",
+     "label": "공동수급협정서 제출",
+     "at": "2026-12-28T18:00"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2026-12-29T10:00"
+    },
+    {
+     "k": "open",
+     "label": "개찰",
+     "at": "2026-12-29T11:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-20 06:56 KST"
+  },
+  {
+   "no": "R26BK01908486",
+   "title": "(PQ)태화강국가정원 인근 공영주차장 조성공사 기본 및 실시설계용역",
+   "org": "울산광역시 중구",
+   "category": "건축설계 · 원거리",
+   "base": 308947000,
+   "est": 280860909,
+   "rate": 86.745,
+   "ev": null,
+   "deadline": "2026-12-29T18:00",
+   "regClose": "-",
+   "jv": "분담이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": []
+    }
+   ],
+   "groupSource": "업종제한 없음",
+   "method": "적격심사제",
+   "contract": "총액계약",
+   "pq": true,
+   "note": "자동 수집 · 업종제한 없음 · 적격심사제 · PQ(사업수행능력) 평가",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01908486",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01908486&bidPbancOrd=000",
+   "methodKind": "price",
+   "rec": {
+    "ep": 309719368,
+    "low": 268666065,
+    "rec": 268727855,
+    "bidRate": 86.9819
+   },
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "pq",
+     "label": "PQ심사 신청",
+     "at": "2026-12-29T18:00"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2026-12-29T18:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-20 06:56 KST"
   },
   {
    "no": "R26BK01888925",
