@@ -1,16 +1,16 @@
 {
  "meta": {
-  "asOf": "2026-12-20",
-  "collectedAt": "2026-12-20 06:56 KST",
+  "asOf": "2026-12-21",
+  "collectedAt": "2026-12-21 06:55 KST",
   "source": "나라장터 공개 공고·입찰진행정보 — 공공일감(work.00data.kr) 공개 목록/상세에서 자동 수집(유료 API·인증키 미사용) · 진행 일정(PQ심사·공동수급협정서·자격등록·설명회·입찰서·개찰) 포함 · 협정사: 하우재_건축협정사_정리 시트(2026-11-20)",
-  "count": 34,
-  "updatedAt": "2026-12-20 06:56 KST",
+  "count": 36,
+  "updatedAt": "2026-12-21 06:55 KST",
   "updater": "bid-lab/update_bids.py (GitHub Actions, 매일 07:00 KST)",
   "auto": {
    "newThisRun": 2,
-   "updatedThisRun": 0,
+   "updatedThisRun": 4,
    "prunedThisRun": 0,
-   "autoBids": 23,
+   "autoBids": 25,
    "scanned": 294,
    "scanCodes": [
     "svc-arch"
@@ -421,7 +421,7 @@
    "rate": 84.95,
    "ev": "예비가격 -3% ~ +3%",
    "deadline": "2026-12-21T10:00",
-   "regClose": "12/20(일) 18:00",
+   "regClose": "12/20(일) 18:00 (지남)",
    "jv": "공동수급불허",
    "regions": [],
    "groups": [
@@ -479,7 +479,7 @@
    "rate": 88.0,
    "ev": null,
    "deadline": "2026-12-21T10:00",
-   "regClose": "12/20(일) 18:00",
+   "regClose": "12/20(일) 18:00 (지남)",
    "jv": "공동수급불허",
    "regions": [],
    "groups": [
@@ -538,7 +538,7 @@
    "rate": null,
    "ev": "예비가격 -2% ~ +2%",
    "deadline": "2026-12-21T10:00",
-   "regClose": "12/20(일) 18:00",
+   "regClose": "12/20(일) 18:00 (지남)",
    "jv": "공동이행 또는 분담이행",
    "regions": [],
    "groups": [
@@ -1156,7 +1156,7 @@
    "rate": 86.745,
    "ev": "예비가격 -3% ~ +3%",
    "deadline": "2026-12-21T10:00",
-   "regClose": "12/20(일) 18:00",
+   "regClose": "12/20(일) 18:00 (지남)",
    "jv": "공동이행",
    "regions": [],
    "groups": [
@@ -2127,6 +2127,113 @@
    ],
    "source": "auto",
    "autoAddedAt": "2026-12-20 06:56 KST"
+  },
+  {
+   "no": "R26BK01914789",
+   "title": "공공주택 수열에너지 기본계획 수립 및 타당성 검토 용역",
+   "org": "경기주택도시공사",
+   "category": "건축설계",
+   "base": 109516000,
+   "est": 99560000,
+   "rate": null,
+   "ev": null,
+   "deadline": "2027-01-04T16:00",
+   "regClose": "1/03(일) 18:00",
+   "jv": "공동이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": []
+    }
+   ],
+   "groupSource": "업종제한 없음",
+   "method": "협상에의한계약",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 없음 · 협상에의한계약",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01914789",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01914789&bidPbancOrd=000",
+   "methodKind": "no-price",
+   "rec": null,
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "reg",
+     "label": "입찰참가자격 등록",
+     "at": "2027-01-03T18:00"
+    },
+    {
+     "k": "jv",
+     "label": "공동수급협정서 제출",
+     "at": "2027-01-03T18:00"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2027-01-04T16:00"
+    },
+    {
+     "k": "open",
+     "label": "개찰",
+     "at": "2027-01-14T14:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-21 06:55 KST"
+  },
+  {
+   "no": "R26BK01875325",
+   "title": "진주역세권 공영주차타워 조성사업 설계공모(제안공모)",
+   "org": "경상남도 진주시",
+   "category": "건축설계(설계공모)",
+   "base": 512800000,
+   "est": 466181818,
+   "rate": null,
+   "ev": null,
+   "deadline": "2027-01-05T16:00",
+   "regClose": "-",
+   "jv": "공동이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": []
+    }
+   ],
+   "groupSource": "업종제한 없음",
+   "method": "설계공모",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 없음 · 설계공모",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01875325",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01875325&bidPbancOrd=000",
+   "methodKind": "no-price",
+   "rec": null,
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "participate",
+     "label": "설계공모 참가신청",
+     "at": null,
+     "note": "나라장터 진행정보에 없음 — 공고문 확인"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2027-01-05T16:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-21 06:55 KST"
   },
   {
    "no": "R26BK01888925",
