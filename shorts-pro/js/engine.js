@@ -1230,27 +1230,18 @@ function layoutMint(ctx, fr) {
   drawPhotoArea(ctx, fr, 90, 460, 900, 1200, 20);
   return { c1: '#FFFFFF', c2: '#2EF2C0', kw: '#2EF2C0', titleShadow: false, subDefault: 'strip', light: false };
 }
-function sceneCounter(ctx, fr, color, y) {
-  const total = fr.tl.scenes.length;
-  ctx.save();
-  ctx.font = fontCss(FONTS[0], 30); ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(`${String(fr.idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`, W / 2, y);
-  ctx.restore();
-}
 function layoutInfo(ctx, fr) {
   ctx.fillStyle = '#F7F2E8'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#111418'; ctx.fillRect(470, 120, 140, 6);
   ctx.save(); ctx.shadowColor = 'rgba(17,20,24,.14)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16;
   ctx.fillStyle = '#fff'; rr(ctx, 60, 470, 960, 960, 28); ctx.fill(); ctx.restore();
   drawPhotoArea(ctx, fr, 60, 470, 960, 960, 28);
-  sceneCounter(ctx, fr, 'rgba(17,20,24,.45)', 1720);
   return { c1: '#111418', c2: '#04A784', kw: '#04A784', titleShadow: false, subDefault: 'ink', light: true };
 }
 function layoutDark(ctx, fr) {
   ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, W, H);
   drawPhotoArea(ctx, fr, 60, 470, 960, 960, 28);
   ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 2; rr(ctx, 60, 470, 960, 960, 28); ctx.stroke(); ctx.restore();
-  sceneCounter(ctx, fr, 'rgba(255,255,255,.4)', 1720);
   return { c1: '#FFFFFF', c2: '#C8F751', kw: '#C8F751', titleShadow: false, subDefault: 'pill', light: false };
 }
 function layoutCard(ctx, fr) {
@@ -1261,18 +1252,8 @@ function layoutCard(ctx, fr) {
   blob(900, 250, 420, 'rgba(200,247,81,.35)'); blob(150, 1700, 480, 'rgba(6,195,154,.22)');
   ctx.save(); ctx.shadowColor = 'rgba(17,20,24,.18)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 24;
   ctx.fillStyle = '#FFFFFF'; rr(ctx, 60, 450, 960, 1270, 48); ctx.fill(); ctx.restore();
-  // 작은 카드 라벨
-  ctx.save();
-  ctx.font = fontCss(FONTS[0], 28); setLS(ctx, 28);
-  const label = `CARD ${String(fr.idx + 1).padStart(2, '0')}`;
-  const lw = ctx.measureText(label).width + 44;
-  ctx.fillStyle = '#111418'; rr(ctx, 110, 488, lw, 52, 26); ctx.fill();
-  ctx.fillStyle = '#C8F751'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(label, 132, 515);
-  ctx.restore();
-  drawPhotoArea(ctx, fr, 110, 566, 860, 860, 32);
-  const p = clamp((fr.sceneLocal ?? fr.local) / (fr.sceneDur || fr.sc.dur), 0, 1);
-  ctx.fillStyle = '#EEF0F3'; rr(ctx, 110, 1648, 860, 10, 5); ctx.fill();
-  ctx.fillStyle = '#06C39A'; rr(ctx, 110, 1648, Math.max(10, 860 * p), 10, 5); ctx.fill();
+  // 라벨·진행 바 없이 사진 520~1380 · 자막 영역(1404~1576)과 겹치지 않게 위쪽 여백 70px로 맞춘다
+  drawPhotoArea(ctx, fr, 110, 520, 860, 860, 32);
   return { c1: '#111418', c2: '#04A784', kw: '#04A784', titleShadow: false, subDefault: 'ink', light: true, subMaxW: 840 };
 }
 const LAYOUT_FN = { full: layoutFull, mint: layoutMint, info: layoutInfo, dark: layoutDark, card: layoutCard };

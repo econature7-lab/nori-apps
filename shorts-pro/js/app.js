@@ -1,9 +1,9 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js?v=20261221c';
-import * as M from './media.js?v=20261221c';
-import * as L from './link.js?v=20261221c';
-import * as F from './face.js?v=20261221c';
-import { initAds, refreshAds } from './ads.js?v=20261221c';
+import * as E from './engine.js?v=20261221d';
+import * as M from './media.js?v=20261221d';
+import * as L from './link.js?v=20261221d';
+import * as F from './face.js?v=20261221d';
+import { initAds, refreshAds } from './ads.js?v=20261221d';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
