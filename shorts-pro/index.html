@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gowun+Dodum&family=Jua&family=Nanum+Brush+Script&family=Nanum+Myeongjo:wght@800&family=Nanum+Pen+Script&display=swap" />
-  <link rel="stylesheet" href="css/app.css?v=20261221d" />
+  <link rel="stylesheet" href="css/app.css?v=20261221e" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4573835949367886" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -289,11 +289,12 @@
             <div class="sticker-row" id="stickerRow2" role="radiogroup" aria-label="스티커 모양 (5종)" hidden></div>
             <div class="face-applied" id="faceApplied2" aria-live="polite" hidden></div>
             <div class="row between face-note-row"><p class="muted small" id="faceNote2"></p><button class="link-btn face-redetect" type="button" id="faceRedetect">얼굴 다시 찾기</button></div>
+            <div class="face-prog" id="faceProg" hidden><i id="faceProgBar"></i></div>
             <div class="face-apply-row">
               <button class="btn btn-apply block" type="button" id="faceApply2"><svg><use href="#i-check"/></svg>얼굴 가리기 적용</button>
               <button class="link-btn face-go3" type="button" id="faceGo3">3단계에서 가면 위치 살펴보기 →</button>
             </div>
-            <h3 class="h3 face-strip-title">장면(사진)별 얼굴 가리기 <span class="h3-note">· 사진을 누르면 그 사진만 따로 바꿀 수 있어요</span></h3>
+            <h3 class="h3 face-strip-title" id="faceStripTitle">장면(사진)별 얼굴 가리기 <span class="h3-note">· 사진을 누르면 그 사진만 따로 바꿀 수 있어요</span></h3>
             <div class="face-strip" id="faceStrip2" aria-label="사진별 얼굴 가리기 미리보기"></div>
 
             <h3 class="h3">워터마크</h3>
@@ -372,6 +373,18 @@
                 </div>
                 <button class="btn btn-apply block mt8" type="button" id="faceApply3"><svg><use href="#i-check"/></svg>이 장면에 적용</button>
                 <button class="link-btn face-go2" type="button" id="faceGo2">전체 얼굴 가리기 설정 바꾸기 → 2단계</button>
+              </div>
+            </details>
+
+            <details class="prop" id="wmProp3">
+              <summary><svg><use href="#i-check"/></svg>워터마크 · 영상 오른쪽 아래</summary>
+              <div class="prop-body">
+                <div class="seg seg2" id="wmSeg3" role="radiogroup" aria-label="워터마크">
+                  <button type="button" data-wm="none" role="radio">없음</button>
+                  <button type="button" data-wm="on" role="radio">넣기</button>
+                </div>
+                <input class="inp mt8" id="wmText3" type="text" maxlength="30" autocomplete="off" placeholder="넣을 문구 (예: @norizzang)" hidden />
+                <p class="muted small" id="wmNote3"></p>
               </div>
             </details>
 
@@ -465,6 +478,15 @@
           </div>
           <div class="export-side">
             <dl class="summary" id="exportInfo"></dl>
+            <div class="wm-box" id="wmBox4">
+              <h3 class="h3">워터마크 <span class="h3-note">· 영상 오른쪽 아래에 작게 들어가요</span></h3>
+              <div class="seg seg2" id="wmSeg4" role="radiogroup" aria-label="워터마크">
+                <button type="button" data-wm="none" role="radio">없음</button>
+                <button type="button" data-wm="on" role="radio">넣기</button>
+              </div>
+              <input class="inp mt8" id="wmText4" type="text" maxlength="30" autocomplete="off" placeholder="넣을 문구 (예: @norizzang)" hidden />
+              <p class="muted small" id="wmNote4"></p>
+            </div>
             <div class="export-actions" id="exportIdle">
               <button class="btn btn-grad btn-lg block" type="button" id="exportBtn"><svg><use href="#i-down"/></svg>영상 만들기</button>
             </div>
@@ -524,6 +546,11 @@
       <button class="icon-btn" type="button" id="facePosX" aria-label="닫기"><svg><use href="#i-x"/></svg></button>
     </div>
     <p class="fpm-sub" id="facePosSub">사진을 끌면 고른 가린 곳이 옮겨지고, 빈 곳을 한 번 누르면 가릴 곳이 추가돼요.</p>
+    <div class="fpm-nav" role="group" aria-label="사진 이동">
+      <button type="button" id="facePosPrev">◀ 이전 사진</button>
+      <span class="fpm-count" id="facePosCount">1 / 1</span>
+      <button type="button" id="facePosNext">다음 사진 ▶</button>
+    </div>
     <div class="fpm-modes">
       <div class="seg face-seg5 fpm-mode-seg" id="feModeSeg" role="radiogroup" aria-label="이 사진 가리기 방식">
         <button type="button" data-femode="inherit" role="radio">2단계 전체</button>
@@ -556,13 +583,13 @@
     </div>
     <div class="fpm-foot">
       <button class="btn btn-soft" type="button" id="facePosCancel">취소</button>
-      <button class="btn btn-apply" type="button" id="facePosApply"><svg><use href="#i-check"/></svg>이 장면에 적용</button>
+      <button class="btn btn-apply" type="button" id="facePosApply"><svg><use href="#i-check"/></svg>이 사진에 적용</button>
     </div>
   </div>
 </dialog>
 
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script type="module" src="js/app.js?v=20261221d"></script>
+<script type="module" src="js/app.js?v=20261221e"></script>
 </body>
 </html>

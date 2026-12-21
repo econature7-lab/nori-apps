@@ -112,11 +112,13 @@ function mergeDetections(raw) {
 export async function detectFaces(source) {
   const sw = Number(source.naturalWidth || source.videoWidth || source.width || 0);
   const sh = Number(source.naturalHeight || source.videoHeight || source.height || 0);
+  lastErr = '';   // 한 장에서 난 오류가 다음 사진으로 번지지 않게 매번 초기화한다
   try {
     const d = await ensure();
     const raw = [];
     const grab = (canvas, ox, oy, tileKey, cutEdge) => {
-      const r = d.detect(canvas);
+      let r;
+      try { r = d.detect(canvas); } catch (e) { return; }   // 타일 한 개가 실패해도 나머지 타일은 계속 본다
       const list = (r && r.detections) || [];
       const cw = canvas.width, ch = canvas.height;
       for (const it of list) {
@@ -157,7 +159,10 @@ export async function detectFaces(source) {
         tctx.drawImage(full, x, y, winW, winH, 0, 0, winW, winH);
         grab(tile, x, y, `t${ti++}`, true);
       }
+      // 아이폰 사파리 메모리 압박을 줄이려고 큰 캔버스의 백스토어를 바로 놓아 준다
+      tile.width = 0; tile.height = 0;
     }
+    full.width = 0; full.height = 0;
     let boxes = mergeDetections(raw);
     if (!boxes.length) throw new Error('no_face');
     // 가면 크기 계산에 맞게 눈 중심 기준으로 상자를 살짝 넓힌다
