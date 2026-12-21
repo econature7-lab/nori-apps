@@ -1466,5 +1466,324 @@
   ],
   "prunedAt": "2026-12-19 06:55 KST",
   "pruneReason": "투찰·개찰 일정 모두 지남"
+ },
+ {
+  "no": "R26BK01892276",
+  "title": "주택건설공사 감리자(건축) 모집 입찰(보광연립 소규모재건축사업)",
+  "org": "서울특별시 강북구",
+  "category": "주택건설 감리자(건축)",
+  "base": 1050196333,
+  "est": 1082676632,
+  "rate": 84.95,
+  "ev": "예비가격 -3% ~ +3%",
+  "deadline": "2026-12-21T10:00",
+  "regClose": "12/20(일) 18:00 (지남)",
+  "jv": "공동수급불허",
+  "regions": [],
+  "groups": [
+   {
+    "g": "A",
+    "codes": []
+   }
+  ],
+  "groupSource": "나라장터 업종제한",
+  "method": "제한적최저가(낙찰하한율)",
+  "contract": "총액계약",
+  "pq": false,
+  "note": "141세대(지하2/지상7층) 감리자 · 공사기간 24개월 상주 · 감리대가 1,082,676,632원(기초금액 1,050,196,333원) · 하한율은 사업수행능력 배점별 표(종합 85점 기준)",
+  "hold": null,
+  "seq": "001",
+  "link": "https://work.00data.kr/projects/R26BK01892276",
+  "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01892276&bidPbancOrd=001",
+  "methodKind": "price",
+  "rec": {
+   "ep": 1052821824,
+   "low": 894372139,
+   "rec": 894582179,
+   "bidRate": 85.1824
+  },
+  "baseDerived": false,
+  "force": null,
+  "forceLabel": null,
+  "sched": [
+   {
+    "k": "reg",
+    "label": "입찰참가자격 등록",
+    "at": "2026-12-20T18:00"
+   },
+   {
+    "k": "submit",
+    "label": "입찰서 제출",
+    "from": "2026-12-17T10:00",
+    "to": "2026-12-21T10:00"
+   },
+   {
+    "k": "open",
+    "label": "개찰",
+    "at": "2026-12-21T11:00"
+   }
+  ],
+  "srcNote": "소스(공공일감) 기초금액 1,155,215,966원 — 앱 값 1,050,196,333원과 다릅니다. 추천가는 앱 값(공고문 확인값) 기준입니다. 원문에서 확인하세요.",
+  "prunedAt": "2026-12-22 06:55 KST",
+  "pruneReason": "투찰·개찰 일정 모두 지남"
+ },
+ {
+  "no": "R26BK01886915",
+  "title": "필수의료 특성화센터 증축 관련 마스터플랜 수립 용역",
+  "org": "전남광주통합특별시 순천의료원",
+  "category": "건축 마스터플랜(연구)",
+  "base": 50000000,
+  "est": 45454545,
+  "rate": 88.0,
+  "ev": "예비가격 -3% ~ +3%",
+  "deadline": "2026-12-21T10:00",
+  "regClose": "12/20(일) 18:00 (지남)",
+  "jv": "공동수급불허",
+  "regions": [],
+  "groups": [
+   {
+    "g": "A",
+    "codes": [
+     "1169"
+    ]
+   }
+  ],
+  "groupSource": "나라장터 업종제한",
+  "method": "규격가격동시입찰(제안서 85점 이상)",
+  "contract": "총액계약",
+  "pq": false,
+  "note": "1169(학술·연구용역) 등록 + 책임연구원(건축학 박사/석사+경력 5년) 요건 · 낙찰하한율 88%",
+  "hold": "1169(학술·연구용역) 나라장터 등록이 아직 송신 전이라 참여할 수 없습니다.",
+  "force": "r",
+  "forceLabel": "비추천 · 1169 미등록",
+  "seq": "000",
+  "link": "https://work.00data.kr/projects/R26BK01886915",
+  "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01886915&bidPbancOrd=000",
+  "methodKind": "price",
+  "rec": {
+   "ep": 50125000,
+   "low": 44110000,
+   "rec": 44120000,
+   "bidRate": 88.24
+  },
+  "baseDerived": false,
+  "sched": [
+   {
+    "k": "reg",
+    "label": "입찰참가자격 등록",
+    "at": "2026-12-20T18:00"
+   },
+   {
+    "k": "submit",
+    "label": "입찰서 제출",
+    "from": "2026-12-08T11:00",
+    "to": "2026-12-21T10:00"
+   },
+   {
+    "k": "open",
+    "label": "개찰",
+    "at": "2026-12-21T11:00"
+   }
+  ],
+  "prunedAt": "2026-12-22 06:55 KST",
+  "pruneReason": "투찰·개찰 일정 모두 지남"
+ },
+ {
+  "no": "R26BK01896061",
+  "title": "2026 대중음악체험시설 조성사업 건설사업관리(CM) 용역",
+  "org": "국제방송교류재단",
+  "category": "건축 CM",
+  "base": 251900000,
+  "est": 229000000,
+  "rate": null,
+  "ev": "예비가격 -2% ~ +2%",
+  "deadline": "2026-12-21T10:00",
+  "regClose": "12/20(일) 18:00 (지남)",
+  "jv": "공동이행 또는 분담이행",
+  "regions": [],
+  "groups": [
+   {
+    "g": "A",
+    "codes": [
+     "4966"
+    ]
+   },
+   {
+    "g": "B",
+    "codes": [
+     "4967"
+    ]
+   },
+   {
+    "g": "C",
+    "codes": [
+     "4969"
+    ]
+   },
+   {
+    "g": "D",
+    "codes": [
+     "4817"
+    ]
+   }
+  ],
+  "groupSource": "나라장터 업종제한",
+  "method": "협상에의한계약 · 기술 90 : 가격 10",
+  "contract": "총액계약",
+  "pq": false,
+  "note": "4817로 참여 가능(업종 중 하나) · 가격은 10점 배점 — 추천 입찰가 대상 아님(비예가 협상)",
+  "hold": null,
+  "seq": "000",
+  "link": "https://work.00data.kr/projects/R26BK01896061",
+  "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01896061&bidPbancOrd=000",
+  "methodKind": "no-price",
+  "rec": null,
+  "baseDerived": false,
+  "force": null,
+  "forceLabel": null,
+  "sched": [
+   {
+    "k": "reg",
+    "label": "입찰참가자격 등록",
+    "at": "2026-12-20T18:00"
+   },
+   {
+    "k": "jv",
+    "label": "공동수급협정서 제출",
+    "at": "2026-12-21T10:00",
+    "mode": "전자"
+   },
+   {
+    "k": "submit",
+    "label": "입찰서·제안서 제출",
+    "from": "2026-12-10T18:00",
+    "to": "2026-12-21T10:00"
+   },
+   {
+    "k": "open",
+    "label": "개찰",
+    "at": "2026-12-21T11:00"
+   }
+  ],
+  "prunedAt": "2026-12-22 06:55 KST",
+  "pruneReason": "투찰·개찰 일정 모두 지남"
+ },
+ {
+  "no": "R26BK01903007",
+  "title": "보령 문화테마파크 조성사업 건축 상주감리용역",
+  "org": "충청남도 보령시",
+  "category": "건축감리(상주)",
+  "base": 377515000,
+  "est": 343195454,
+  "rate": 86.745,
+  "ev": "예비가격 -3% ~ +3%",
+  "deadline": "2026-12-21T10:00",
+  "regClose": "12/20(일) 18:00 (지남)",
+  "jv": "공동이행",
+  "regions": [],
+  "groups": [
+   {
+    "g": "A",
+    "codes": [
+     "4817"
+    ]
+   }
+  ],
+  "groupSource": "나라장터 업종제한",
+  "method": "적격심사제",
+  "contract": "총액계약",
+  "pq": false,
+  "note": "자동 수집 · 업종제한 건축사사무소 · 적격심사제",
+  "hold": null,
+  "seq": "000",
+  "link": "https://work.00data.kr/projects/R26BK01903007",
+  "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01903007&bidPbancOrd=000",
+  "methodKind": "price",
+  "rec": {
+   "ep": 378458788,
+   "low": 328294075,
+   "rec": 328369578,
+   "bidRate": 86.9819
+  },
+  "baseDerived": false,
+  "force": null,
+  "forceLabel": null,
+  "sched": [
+   {
+    "k": "reg",
+    "label": "입찰참가자격 등록",
+    "at": "2026-12-20T18:00"
+   },
+   {
+    "k": "jv",
+    "label": "공동수급협정서 제출",
+    "at": "2026-12-20T18:00"
+   },
+   {
+    "k": "submit",
+    "label": "입찰서 제출",
+    "to": "2026-12-21T10:00"
+   },
+   {
+    "k": "open",
+    "label": "개찰",
+    "at": "2026-12-21T11:00"
+   }
+  ],
+  "source": "auto",
+  "autoAddedAt": "2026-12-15 06:55 KST",
+  "prunedAt": "2026-12-22 06:55 KST",
+  "pruneReason": "투찰·개찰 일정 모두 지남"
+ },
+ {
+  "no": "R26BK01857395",
+  "title": "[설계공모] 공주시 유용미생물 배양실 스마트 기반 구축사업 건축설계공모",
+  "org": "충청남도 공주시",
+  "category": "건축설계(설계공모)",
+  "base": 199150000,
+  "est": 181045455,
+  "rate": null,
+  "ev": null,
+  "deadline": "2026-12-21T18:00",
+  "regClose": "-",
+  "jv": "공동이행",
+  "regions": [],
+  "groups": [
+   {
+    "g": "A",
+    "codes": []
+   }
+  ],
+  "groupSource": "업종제한 없음",
+  "method": "설계공모",
+  "contract": "총액계약",
+  "pq": false,
+  "note": "자동 수집 · 업종제한 없음 · 설계공모",
+  "hold": null,
+  "seq": "000",
+  "link": "https://work.00data.kr/projects/R26BK01857395",
+  "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01857395&bidPbancOrd=000",
+  "methodKind": "no-price",
+  "rec": null,
+  "baseDerived": false,
+  "force": null,
+  "forceLabel": null,
+  "sched": [
+   {
+    "k": "participate",
+    "label": "설계공모 참가신청",
+    "at": null,
+    "note": "나라장터 진행정보에 없음 — 공고문 확인"
+   },
+   {
+    "k": "submit",
+    "label": "입찰서 제출",
+    "to": "2026-12-21T18:00"
+   }
+  ],
+  "source": "auto",
+  "autoAddedAt": "2026-12-15 06:55 KST",
+  "prunedAt": "2026-12-22 06:55 KST",
+  "pruneReason": "투찰·개찰 일정 모두 지남"
  }
 ]

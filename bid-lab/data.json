@@ -1,17 +1,17 @@
 {
  "meta": {
-  "asOf": "2026-12-21",
-  "collectedAt": "2026-12-21 06:55 KST",
+  "asOf": "2026-12-22",
+  "collectedAt": "2026-12-22 06:55 KST",
   "source": "나라장터 공개 공고·입찰진행정보 — 공공일감(work.00data.kr) 공개 목록/상세에서 자동 수집(유료 API·인증키 미사용) · 진행 일정(PQ심사·공동수급협정서·자격등록·설명회·입찰서·개찰) 포함 · 협정사: 하우재_건축협정사_정리 시트(2026-11-20)",
-  "count": 36,
-  "updatedAt": "2026-12-21 06:55 KST",
+  "count": 37,
+  "updatedAt": "2026-12-22 06:55 KST",
   "updater": "bid-lab/update_bids.py (GitHub Actions, 매일 07:00 KST)",
   "auto": {
-   "newThisRun": 2,
-   "updatedThisRun": 4,
-   "prunedThisRun": 0,
-   "autoBids": 25,
-   "scanned": 294,
+   "newThisRun": 6,
+   "updatedThisRun": 1,
+   "prunedThisRun": 5,
+   "autoBids": 29,
+   "scanned": 277,
    "scanCodes": [
     "svc-arch"
    ]
@@ -411,201 +411,6 @@
   "7117": "전력시설물설계감리자"
  },
  "bids": [
-  {
-   "no": "R26BK01892276",
-   "title": "주택건설공사 감리자(건축) 모집 입찰(보광연립 소규모재건축사업)",
-   "org": "서울특별시 강북구",
-   "category": "주택건설 감리자(건축)",
-   "base": 1050196333,
-   "est": 1082676632,
-   "rate": 84.95,
-   "ev": "예비가격 -3% ~ +3%",
-   "deadline": "2026-12-21T10:00",
-   "regClose": "12/20(일) 18:00 (지남)",
-   "jv": "공동수급불허",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": []
-    }
-   ],
-   "groupSource": "나라장터 업종제한",
-   "method": "제한적최저가(낙찰하한율)",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "141세대(지하2/지상7층) 감리자 · 공사기간 24개월 상주 · 감리대가 1,082,676,632원(기초금액 1,050,196,333원) · 하한율은 사업수행능력 배점별 표(종합 85점 기준)",
-   "hold": null,
-   "seq": "001",
-   "link": "https://work.00data.kr/projects/R26BK01892276",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01892276&bidPbancOrd=001",
-   "methodKind": "price",
-   "rec": {
-    "ep": 1052821824,
-    "low": 894372139,
-    "rec": 894582179,
-    "bidRate": 85.1824
-   },
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "reg",
-     "label": "입찰참가자격 등록",
-     "at": "2026-12-20T18:00"
-    },
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "from": "2026-12-17T10:00",
-     "to": "2026-12-21T10:00"
-    },
-    {
-     "k": "open",
-     "label": "개찰",
-     "at": "2026-12-21T11:00"
-    }
-   ],
-   "srcNote": "소스(공공일감) 기초금액 1,155,215,966원 — 앱 값 1,050,196,333원과 다릅니다. 추천가는 앱 값(공고문 확인값) 기준입니다. 원문에서 확인하세요."
-  },
-  {
-   "no": "R26BK01886915",
-   "title": "필수의료 특성화센터 증축 관련 마스터플랜 수립 용역",
-   "org": "전남광주통합특별시 순천의료원",
-   "category": "건축 마스터플랜(연구)",
-   "base": 50000000,
-   "est": 45454545,
-   "rate": 88.0,
-   "ev": null,
-   "deadline": "2026-12-21T10:00",
-   "regClose": "12/20(일) 18:00 (지남)",
-   "jv": "공동수급불허",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": [
-      "1169"
-     ]
-    }
-   ],
-   "groupSource": "나라장터 업종제한",
-   "method": "규격가격동시입찰(제안서 85점 이상)",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "1169(학술·연구용역) 등록 + 책임연구원(건축학 박사/석사+경력 5년) 요건 · 낙찰하한율 88%",
-   "hold": "1169(학술·연구용역) 나라장터 등록이 아직 송신 전이라 참여할 수 없습니다.",
-   "force": "r",
-   "forceLabel": "비추천 · 1169 미등록",
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01886915",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01886915&bidPbancOrd=000",
-   "methodKind": "price",
-   "rec": {
-    "ep": 50125000,
-    "low": 44110000,
-    "rec": 44120000,
-    "bidRate": 88.24
-   },
-   "baseDerived": false,
-   "sched": [
-    {
-     "k": "reg",
-     "label": "입찰참가자격 등록",
-     "at": "2026-12-20T18:00"
-    },
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "from": "2026-12-08T11:00",
-     "to": "2026-12-21T10:00"
-    },
-    {
-     "k": "open",
-     "label": "개찰",
-     "at": "2026-12-21T11:00"
-    }
-   ]
-  },
-  {
-   "no": "R26BK01896061",
-   "title": "2026 대중음악체험시설 조성사업 건설사업관리(CM) 용역",
-   "org": "국제방송교류재단",
-   "category": "건축 CM",
-   "base": 251900000,
-   "est": 229000000,
-   "rate": null,
-   "ev": "예비가격 -2% ~ +2%",
-   "deadline": "2026-12-21T10:00",
-   "regClose": "12/20(일) 18:00 (지남)",
-   "jv": "공동이행 또는 분담이행",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": [
-      "4966"
-     ]
-    },
-    {
-     "g": "B",
-     "codes": [
-      "4967"
-     ]
-    },
-    {
-     "g": "C",
-     "codes": [
-      "4969"
-     ]
-    },
-    {
-     "g": "D",
-     "codes": [
-      "4817"
-     ]
-    }
-   ],
-   "groupSource": "나라장터 업종제한",
-   "method": "협상에의한계약 · 기술 90 : 가격 10",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "4817로 참여 가능(업종 중 하나) · 가격은 10점 배점 — 추천 입찰가 대상 아님(비예가 협상)",
-   "hold": null,
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01896061",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01896061&bidPbancOrd=000",
-   "methodKind": "no-price",
-   "rec": null,
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "reg",
-     "label": "입찰참가자격 등록",
-     "at": "2026-12-20T18:00"
-    },
-    {
-     "k": "jv",
-     "label": "공동수급협정서 제출",
-     "at": "2026-12-21T10:00",
-     "mode": "전자"
-    },
-    {
-     "k": "submit",
-     "label": "입찰서·제안서 제출",
-     "from": "2026-12-10T18:00",
-     "to": "2026-12-21T10:00"
-    },
-    {
-     "k": "open",
-     "label": "개찰",
-     "at": "2026-12-21T11:00"
-    }
-   ]
-  },
   {
    "no": "R26BK01851256",
    "title": "국립국악원 서산분원 건립사업 설계용역",
@@ -1147,120 +952,6 @@
    ]
   },
   {
-   "no": "R26BK01903007",
-   "title": "보령 문화테마파크 조성사업 건축 상주감리용역",
-   "org": "충청남도 보령시",
-   "category": "건축감리(상주)",
-   "base": 377515000,
-   "est": 343195454,
-   "rate": 86.745,
-   "ev": "예비가격 -3% ~ +3%",
-   "deadline": "2026-12-21T10:00",
-   "regClose": "12/20(일) 18:00 (지남)",
-   "jv": "공동이행",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": [
-      "4817"
-     ]
-    }
-   ],
-   "groupSource": "나라장터 업종제한",
-   "method": "적격심사제",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "자동 수집 · 업종제한 건축사사무소 · 적격심사제",
-   "hold": null,
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01903007",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01903007&bidPbancOrd=000",
-   "methodKind": "price",
-   "rec": {
-    "ep": 378458788,
-    "low": 328294075,
-    "rec": 328369578,
-    "bidRate": 86.9819
-   },
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "reg",
-     "label": "입찰참가자격 등록",
-     "at": "2026-12-20T18:00"
-    },
-    {
-     "k": "jv",
-     "label": "공동수급협정서 제출",
-     "at": "2026-12-20T18:00"
-    },
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "to": "2026-12-21T10:00"
-    },
-    {
-     "k": "open",
-     "label": "개찰",
-     "at": "2026-12-21T11:00"
-    }
-   ],
-   "source": "auto",
-   "autoAddedAt": "2026-12-15 06:55 KST"
-  },
-  {
-   "no": "R26BK01857395",
-   "title": "[설계공모] 공주시 유용미생물 배양실 스마트 기반 구축사업 건축설계공모",
-   "org": "충청남도 공주시",
-   "category": "건축설계(설계공모)",
-   "base": 199150000,
-   "est": 181045455,
-   "rate": null,
-   "ev": null,
-   "deadline": "2026-12-21T18:00",
-   "regClose": "-",
-   "jv": "공동이행",
-   "regions": [],
-   "groups": [
-    {
-     "g": "A",
-     "codes": []
-    }
-   ],
-   "groupSource": "업종제한 없음",
-   "method": "설계공모",
-   "contract": "총액계약",
-   "pq": false,
-   "note": "자동 수집 · 업종제한 없음 · 설계공모",
-   "hold": null,
-   "seq": "000",
-   "link": "https://work.00data.kr/projects/R26BK01857395",
-   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01857395&bidPbancOrd=000",
-   "methodKind": "no-price",
-   "rec": null,
-   "baseDerived": false,
-   "force": null,
-   "forceLabel": null,
-   "sched": [
-    {
-     "k": "participate",
-     "label": "설계공모 참가신청",
-     "at": null,
-     "note": "나라장터 진행정보에 없음 — 공고문 확인"
-    },
-    {
-     "k": "submit",
-     "label": "입찰서 제출",
-     "to": "2026-12-21T18:00"
-    }
-   ],
-   "source": "auto",
-   "autoAddedAt": "2026-12-15 06:55 KST"
-  },
-  {
    "no": "R26BK01899114",
    "title": "2027년 한옥지원센터 기술지원 용역",
    "org": "서울특별시",
@@ -1270,7 +961,7 @@
    "rate": null,
    "ev": null,
    "deadline": "2026-12-22T16:00",
-   "regClose": "12/21(월) 18:00",
+   "regClose": "12/21(월) 18:00 (지남)",
    "jv": "공동수급불허",
    "regions": [],
    "groups": [
@@ -2236,6 +1927,106 @@
    "autoAddedAt": "2026-12-21 06:55 KST"
   },
   {
+   "no": "R26BK01877792",
+   "title": "문성중학교 공간 재구조화 사업 설계 공모 안내",
+   "org": "경상북도교육청 경상북도김천교육지원청 문성중학교",
+   "category": "건축설계(설계공모)",
+   "base": 141000000,
+   "est": 128181818,
+   "rate": null,
+   "ev": null,
+   "deadline": "2027-01-05T17:00",
+   "regClose": "-",
+   "jv": "공동이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": [
+      "4817"
+     ]
+    }
+   ],
+   "groupSource": "나라장터 업종제한",
+   "method": "설계공모",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 건축사사무소 · 설계공모",
+   "hold": null,
+   "seq": "002",
+   "link": "https://work.00data.kr/projects/R26BK01877792",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01877792&bidPbancOrd=002",
+   "methodKind": "no-price",
+   "rec": null,
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "participate",
+     "label": "설계공모 참가신청",
+     "at": null,
+     "note": "나라장터 진행정보에 없음 — 공고문 확인"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2027-01-05T17:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-22 06:55 KST"
+  },
+  {
+   "no": "R26BK01892046",
+   "title": "녹동초 서편후관동 및 강당동 개축공사 설계용역 설계(간이)공모",
+   "org": "전남광주통합특별시교육청 전남광주통합특별시고흥교육지원청",
+   "category": "건축설계(설계공모) · 원거리",
+   "base": 208586000,
+   "est": 189623636,
+   "rate": null,
+   "ev": null,
+   "deadline": "2027-01-08T16:00",
+   "regClose": "-",
+   "jv": "공동이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": []
+    }
+   ],
+   "groupSource": "업종제한 없음",
+   "method": "설계공모",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 없음 · 설계공모",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01892046",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01892046&bidPbancOrd=000",
+   "methodKind": "no-price",
+   "rec": null,
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "participate",
+     "label": "설계공모 참가신청",
+     "at": null,
+     "note": "나라장터 진행정보에 없음 — 공고문 확인"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2027-01-08T16:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-22 06:55 KST"
+  },
+  {
    "no": "R26BK01888925",
    "title": "용문면 농촌중심지활성화사업 기본 및 실시설계 용역",
    "org": "한국농어촌공사 경기지역본부",
@@ -2332,6 +2123,246 @@
    ],
    "source": "auto",
    "autoAddedAt": "2026-12-12 06:55 KST"
+  },
+  {
+   "no": "R26BK01917791",
+   "title": "신속통합기획 대상지(천호동 137-1일대) 건축기획설계 및 정비계획수립지원 용역",
+   "org": "서울특별시",
+   "category": "건축 기술용역",
+   "base": 267080000,
+   "est": 242800000,
+   "rate": null,
+   "ev": null,
+   "deadline": "2027-01-14T16:00",
+   "regClose": "1/13(수) 18:00",
+   "jv": "공동이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": [
+      "4817"
+     ]
+    }
+   ],
+   "groupSource": "나라장터 업종제한",
+   "method": "협상에의한계약",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 건축사사무소 · 협상에의한계약",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01917791",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01917791&bidPbancOrd=000",
+   "methodKind": "no-price",
+   "rec": null,
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "reg",
+     "label": "입찰참가자격 등록",
+     "at": "2027-01-13T18:00"
+    },
+    {
+     "k": "jv",
+     "label": "공동수급협정서 제출",
+     "at": "2027-01-13T18:00"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2027-01-14T16:00"
+    },
+    {
+     "k": "open",
+     "label": "개찰",
+     "at": "2027-01-14T17:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-22 06:55 KST"
+  },
+  {
+   "no": "R26BK01917759",
+   "title": "신속통합기획 대상지(대림동 680 일대) 건축기획설계 및 정비계획 지원 용역",
+   "org": "서울특별시",
+   "category": "건축 기술용역",
+   "base": 326040000,
+   "est": 296400000,
+   "rate": null,
+   "ev": null,
+   "deadline": "2027-01-14T16:00",
+   "regClose": "1/13(수) 18:00",
+   "jv": "공동이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": [
+      "4817"
+     ]
+    }
+   ],
+   "groupSource": "나라장터 업종제한",
+   "method": "협상에의한계약",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 건축사사무소 · 협상에의한계약",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01917759",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01917759&bidPbancOrd=000",
+   "methodKind": "no-price",
+   "rec": null,
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "reg",
+     "label": "입찰참가자격 등록",
+     "at": "2027-01-13T18:00"
+    },
+    {
+     "k": "jv",
+     "label": "공동수급협정서 제출",
+     "at": "2027-01-13T18:00"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2027-01-14T16:00"
+    },
+    {
+     "k": "open",
+     "label": "개찰",
+     "at": "2027-01-14T17:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-22 06:55 KST"
+  },
+  {
+   "no": "R26BK01917725",
+   "title": "신속통합기획 대상지(대조동 212 일대) 건축기획설계 및 정비계획수립 지원 용역",
+   "org": "서울특별시",
+   "category": "건축 기술용역",
+   "base": 302940000,
+   "est": 275400000,
+   "rate": null,
+   "ev": null,
+   "deadline": "2027-01-14T16:00",
+   "regClose": "1/13(수) 18:00",
+   "jv": "공동이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": [
+      "4817"
+     ]
+    }
+   ],
+   "groupSource": "나라장터 업종제한",
+   "method": "협상에의한계약",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 건축사사무소 · 협상에의한계약",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01917725",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01917725&bidPbancOrd=000",
+   "methodKind": "no-price",
+   "rec": null,
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "reg",
+     "label": "입찰참가자격 등록",
+     "at": "2027-01-13T18:00"
+    },
+    {
+     "k": "jv",
+     "label": "공동수급협정서 제출",
+     "at": "2027-01-13T18:00"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2027-01-14T16:00"
+    },
+    {
+     "k": "open",
+     "label": "개찰",
+     "at": "2027-01-14T17:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-22 06:55 KST"
+  },
+  {
+   "no": "R26BK01917675",
+   "title": "신속통합기획 대상지(갈현동 510-1 일대) 건축기획설계 및 정비계획지원 용역",
+   "org": "서울특별시",
+   "category": "건축 기술용역",
+   "base": 461450000,
+   "est": 419500000,
+   "rate": null,
+   "ev": null,
+   "deadline": "2027-01-14T16:00",
+   "regClose": "1/13(수) 18:00",
+   "jv": "공동이행",
+   "regions": [],
+   "groups": [
+    {
+     "g": "A",
+     "codes": [
+      "4817"
+     ]
+    }
+   ],
+   "groupSource": "나라장터 업종제한",
+   "method": "협상에의한계약",
+   "contract": "총액계약",
+   "pq": false,
+   "note": "자동 수집 · 업종제한 건축사사무소 · 협상에의한계약",
+   "hold": null,
+   "seq": "000",
+   "link": "https://work.00data.kr/projects/R26BK01917675",
+   "g2b": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01917675&bidPbancOrd=000",
+   "methodKind": "no-price",
+   "rec": null,
+   "baseDerived": false,
+   "force": null,
+   "forceLabel": null,
+   "sched": [
+    {
+     "k": "reg",
+     "label": "입찰참가자격 등록",
+     "at": "2027-01-13T18:00"
+    },
+    {
+     "k": "jv",
+     "label": "공동수급협정서 제출",
+     "at": "2027-01-13T18:00"
+    },
+    {
+     "k": "submit",
+     "label": "입찰서 제출",
+     "to": "2027-01-14T16:00"
+    },
+    {
+     "k": "open",
+     "label": "개찰",
+     "at": "2027-01-14T17:00"
+    }
+   ],
+   "source": "auto",
+   "autoAddedAt": "2026-12-22 06:55 KST"
   },
   {
    "no": "R26BK01904386",
