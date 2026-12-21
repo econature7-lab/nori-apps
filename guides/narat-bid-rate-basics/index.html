@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나라장터 전자입찰 투찰가·하한율 계산 기본 가이드 · 에브리랩 가이드</title>
+<meta name="description" content="기초금액·예비가격 15개·예가범위·사정률·낙찰하한율·A값의 뜻과 2026년 개정 하한율을 초보자 눈높이로 정리했습니다. 투찰 전 체크리스트와 초보자 실수 3가지까지.">
+<link rel="canonical" href="https://everylab.kr/guides/narat-bid-rate-basics/">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#0B1550">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="에브리랩 EveryLab">
+<meta property="og:title" content="나라장터 전자입찰 투찰가·하한율 계산 기본 가이드">
+<meta property="og:description" content="기초금액에서 예정가격·낙찰하한가·투찰가를 구하는 순서, 2026년 낙찰하한율, A값 공식, 초보자 실수 3가지.">
+<meta property="og:url" content="https://everylab.kr/guides/narat-bid-rate-basics/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://everylab.kr/icon-512.png">
+<meta property="article:published_time" content="2026-12-22T09:00:00+09:00">
+<meta property="article:modified_time" content="2026-12-22T09:00:00+09:00">
+<meta name="apple-mobile-web-app-title" content="EveryLab">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261222">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20261222">
+<link rel="stylesheet" href="/guides/style.css?v=20261222">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"나라장터 전자입찰 투찰가·하한율 계산 기본 가이드","description":"기초금액·예비가격 15개·예가범위·사정률·낙찰하한율·A값의 뜻과 2026년 개정 하한율을 초보자 눈높이로 정리했습니다. 투찰 전 체크리스트와 초보자 실수 3가지까지.","inLanguage":"ko","datePublished":"2026-12-22","dateModified":"2026-12-22","image":"https://everylab.kr/icon-512.png","author":{"@type":"Organization","name":"에브리랩 EveryLab","url":"https://everylab.kr/"},"publisher":{"@type":"Organization","name":"에브리랩 EveryLab","url":"https://everylab.kr/"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://everylab.kr/guides/narat-bid-rate-basics/"}}
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="hwrap">
+    <a class="brand" href="/">에브리랩 <span>EveryLab</span></a>
+    <nav class="gnav" aria-label="주요 메뉴">
+      <a href="/">홈</a>
+      <a href="/guides/" class="on">가이드</a>
+      <a href="/about.html">소개</a>
+      <a href="mailto:econature7@gmail.com">문의</a>
+      <a href="/privacy.html">개인정보처리방침</a>
+      <a href="/terms.html">이용약관</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <nav class="crumbs" aria-label="위치"><a href="/">홈</a> › <a href="/guides/">가이드</a> › <span>입찰·계산</span></nav>
+
+  <article class="post">
+    <span class="cat">입찰·계산</span>
+    <h1>나라장터 전자입찰 투찰가·하한율 계산 기본 가이드</h1>
+    <p class="lead">나라장터 전자입찰은 감으로 금액을 정하는 곳이 아닙니다. <strong>기초금액</strong> 하나에서 시작해 <strong>예정가격 → 낙찰하한가 → 내 투찰가</strong> 순서로 계산하면 됩니다. 처음 준비하는 분도 따라올 수 있게, 숫자 세 개의 뜻과 2026년에 달라진 기준을 차근차근 정리했습니다.</p>
+    <p class="meta">에브리랩 가이드 · 2026.12.22 · 읽는 데 약 8분 · 기준 2026년 11월</p>
+
+    <div class="toc">
+      <b>이 글에서 다루는 것</b>
+      <ol>
+        <li><a href="#flow">전체 그림 — 네 단계</a></li>
+        <li><a href="#base">기초금액과 복수예비가격 15개</a></li>
+        <li><a href="#range">예가범위 — ±2%와 ±3%</a></li>
+        <li><a href="#rate">사정률이란</a></li>
+        <li><a href="#floor">낙찰하한율과 2026년 변경</a></li>
+        <li><a href="#aval">낙찰하한가와 A값</a></li>
+        <li><a href="#bid">투찰가 — 하한가 위 1~999원</a></li>
+        <li><a href="#mistake">초보자가 자주 하는 실수 3가지</a></li>
+        <li><a href="#tool">비드픽으로 계산하기</a></li>
+        <li><a href="#list">투찰 전 체크리스트</a></li>
+        <li><a href="#faq">자주 묻는 질문</a></li>
+      </ol>
+    </div>
+
+    <h2 class="sec" id="flow">1. 전체 그림 — 네 단계</h2>
+    <p>어려워 보이지만 순서는 네 칸입니다. 화살표를 따라가며 생각하세요.</p>
+    <ol>
+      <li><strong>기초금액 → 예정가격</strong> : 발주처가 공고에 적어 둔 기초금액을 바탕으로, 개찰 때 뽑힌 예비가격 4개의 평균이 예정가격이 됩니다.</li>
+      <li><strong>예정가격 → 낙찰하한가</strong> : 예정가격에 <strong>낙찰하한율</strong>을 곱합니다. 이 금액보다 낮게 쓰면 최저가라도 탈락입니다.</li>
+      <li><strong>낙찰하한가 → 내 투찰가</strong> : 하한가에 <strong>1~999원 사이의 끝자리</strong>를 더합니다. 다른 사람과 같은 금액이 되지 않게 하려는 것입니다.</li>
+      <li><strong>투찰가 → 결과</strong> : 예정가격 이하 최저가부터 차례로 적격심사를 해서, 통과 점수를 넘는 첫 업체가 낙찰자입니다.</li>
+    </ol>
+    <div class="callout"><span class="k">핵심</span><p>예정가격은 개찰 전까지 아무도 모릅니다. 그래서 실무에서는 "예정가격이 기초금액의 몇 %쯤일 것"이라고 <strong>가정(사정률)</strong>을 넣어 미리 계산하고, 실제 개찰 때 그 가정이 맞기를 바라는 방식으로 투찰합니다.</p></div>
+
+    <h2 class="sec" id="base">2. 기초금액과 복수예비가격 15개</h2>
+    <p><strong>기초금액</strong>은 공고문에 공개된 기준 금액입니다. 이 금액을 기준으로 발주처는 서로 다른 <strong>예비가격 15개</strong>를 만들어 두고, 개찰 당일에 이를 공개합니다. 입찰에 참여한 업체는 15개 중 <strong>번호 2개</strong>를 고르고, 가장 많이 선택된 <strong>4개 번호</strong>의 예비가격 평균이 <strong>예정가격</strong>이 됩니다.</p>
+    <ul>
+      <li>선택 횟수가 같으면 <strong>번호가 낮은 쪽</strong>이 우선입니다.</li>
+      <li>4개가 다 채워지지 않으면 시스템이 난수로 채웁니다.</li>
+      <li>평균은 소수점 첫째 자리에서 <strong>절상</strong>합니다(단가계약은 셋째 자리).</li>
+      <li>유찰되어 다시 공고하면 예비가격 15개를 새로 만듭니다.</li>
+    </ul>
+    <p>어느 4개가 뽑힐지는 개찰 전까지 알 수 없으므로, "예비가격 15개 중 2개를 골라 1,000번 돌려 보는" 시뮬레이션으로 하한 미달 위험이 얼마나 되는지 가늠해 보는 것이 실무 감각을 키우는 데 도움이 됩니다.</p>
+
+    <h2 class="sec" id="range">3. 예가범위 — ±2%와 ±3%</h2>
+    <p>예비가격 15개가 기초금액에서 얼마나 벗어날 수 있는지를 <strong>예가범위</strong>라고 합니다. 보통 두 가지 중 하나입니다.</p>
+    <ul>
+      <li><strong>기초금액 ±2%</strong> — 조달청 등 중앙조달 공고에 많습니다.</li>
+      <li><strong>기초금액 ±3%</strong> — 지방자치단체와 일부 공기업 공고에 많습니다.</li>
+    </ul>
+    <p>어느 쪽이든 <strong>공고문에 적힌 예가범위가 우선</strong>입니다. 계산기를 쓸 때도 공고문을 먼저 보고 ±2%인지 ±3%인지 고르세요. 이걸 잘못 고르면 하한가와 투찰가가 몇만 원에서 몇십만 원까지 달라집니다.</p>
+
+    <h2 class="sec" id="rate">4. 사정률이란</h2>
+    <p><strong>사정률</strong>은 예정가격이 기초금액의 몇 %인지를 나타냅니다. 계산은 <strong>예정가격 ÷ 기초금액 × 100</strong>입니다. 예를 들어 기초금액이 1억 원이고 사정률이 100.25%라면, 예정가격이 1억 25만 원쯤 될 것으로 본다는 뜻입니다.</p>
+    <p>예비가격 15개의 평균은 기초금액 근처에 몰리기 때문에 사정률은 대체로 99~101% 사이에서 움직입니다. 그래서 실무에서는 소수 둘째 자리까지 보고, <strong>같은 발주처의 최근 개찰 결과</strong>를 참고해 조금씩 조정합니다. 계산기의 기본값 100.25%는 <strong>출발점일 뿐 정답이 아닙니다.</strong></p>
+
+    <h2 class="sec" id="floor">5. 낙찰하한율과 2026년 변경</h2>
+    <p><strong>낙찰하한율</strong>은 "가격을 제외한 항목(시공경험·경영상태 등)을 만점 받았을 때, 적격심사 통과점수를 겨우 넘기는 가장 낮은 투찰 비율"입니다. 법에 숫자로 적혀 있는 값이 아니라 적격심사 점수식을 거꾸로 계산해 나온 값이라, 기준이 바뀌면 구간별로 통째로 달라집니다.</p>
+    <div class="callout warn"><span class="k">2026년에 올랐습니다</span><p>2026년에는 <strong>공사(2026년 1월 30일 이후 공고분)</strong>와 <strong>물품·용역(2026년 5월 26일 이후 공고분)</strong> 모두 구간별로 <strong>2%포인트씩 상향</strong>되었습니다. 예전 자료에 자주 나오는 87.745%는 지금 대부분의 공사 구간에서 쓰이지 않습니다. 공고일을 보고 적용 기준을 확인하세요.</p></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>구분</th><th>추정가격 구간</th><th>낙찰하한율</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="3">국가 공사<br>(조달청 적격심사)</td><td>10억 원 미만</td><td>89.745%</td></tr>
+          <tr><td>10억 ~ 50억 원</td><td>88.745%</td></tr>
+          <tr><td>50억 ~ 100억 원</td><td>87.495%</td></tr>
+          <tr><td rowspan="4">기술용역<br>(조달청 발주)</td><td>고시금액 미만</td><td>89.745%</td></tr>
+          <tr><td>고시금액 ~ 5억 원</td><td>88.745%</td></tr>
+          <tr><td>5억 ~ 10억 원</td><td>87.495%</td></tr>
+          <tr><td>10억 원 이상</td><td>81.995%</td></tr>
+          <tr><td rowspan="2">물품<br>(조달청 발주)</td><td>고시금액 미만</td><td>86.245%</td></tr>
+          <tr><td>고시금액 이상</td><td>82.495%</td></tr>
+          <tr><td>지자체 발주</td><td>공고별로 다름</td><td>79.995 ~ 89.745%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tbl-cap">2026년 11월 기준, 조달청·행정안전부 적격심사 세부기준을 참고해 정리한 값입니다. 중소기업자간 경쟁물품과 일부 소프트웨어·여객운송 용역은 89.995%가 적용됩니다. 실제 투찰 전에는 반드시 공고문에 적힌 낙찰하한율과 적용 기준을 확인하세요.</p>
+
+    <h2 class="sec" id="aval">6. 낙찰하한가와 A값</h2>
+    <p>A값이 없는 공고는 간단합니다. <strong>낙찰하한가 = 예정가격 × 낙찰하한율</strong>입니다. 문제는 <strong>A값</strong>이 있는 공사입니다. A값은 발주처가 공고문에 공개하는 재료비·노무비 등 일정 항목의 합계로, 이 부분에는 하한율이 적용되지 않습니다.</p>
+    <div class="callout"><span class="k">A값이 있는 공사의 공식</span><p><strong>낙찰하한가 = (예정가격 − A값) × 낙찰하한율 + A값</strong></p><p>A값 부분에는 하한율이 붙지 않기 때문에, 같은 예정가격이라도 하한가가 <strong>A값 × (1 − 낙찰하한율)</strong>만큼 더 높아집니다. A값이 1억 원이고 하한율이 89.745%라면 하한가가 약 1,025만 원 올라갑니다. 공고문에 A값이 적혀 있다면 이 식으로 따로 계산해야 합니다.</p></div>
+
+    <h2 class="sec" id="bid">7. 투찰가 — 하한가 위 1~999원</h2>
+    <p>낙찰하한가 이상이면서 가장 낮은 금액이 1순위가 됩니다. 그래서 실무에서는 하한가보다 아주 조금 높은 금액을 씁니다. 같은 기초금액으로 계산한 사람이 많으면 모두 같은 금액을 쓰게 되므로, 하한가 위에 <strong>1~999원 사이의 끝자리</strong>를 더해 금액이 겹치지 않게 합니다. 더하는 값이므로 하한가 아래로 내려가지 않습니다.</p>
+    <p>여기서 놓치기 쉬운 점이 몇 가지 있습니다.</p>
+    <ul>
+      <li><strong>1순위가 곧 낙찰은 아닙니다.</strong> 예정가격 이하 최저가부터 차례로 적격심사를 해서, 통과 점수를 넘는 첫 업체가 낙찰자입니다. 가격이 낮아도 실적·경영상태 점수가 모자라면 떨어집니다.</li>
+      <li><strong>하한율은 '가격 외 만점' 기준입니다.</strong> 내 실적·경영 점수가 깎이면 실제로는 하한율보다 더 높게 써야 통과할 수 있습니다.</li>
+      <li><strong>예정가격을 넘으면 무효</strong>입니다. 하한가를 넘겼더라도 예정가격을 넘으면 탈락입니다.</li>
+      <li><strong>같은 금액이 여러 곳이면 추첨</strong>으로 정합니다.</li>
+      <li><strong>마감 시각이 지나면 수정할 수 없습니다.</strong> 금액을 다시 확인할 시간을 남겨 두세요.</li>
+    </ul>
+
+    <h2 class="sec" id="mistake">8. 초보자가 자주 하는 실수 3가지</h2>
+    <h3>실수 1 — 낙찰하한가보다 낮게 쓴다</h3>
+    <p>가장 흔하고 가장 뼈아픈 실수입니다. "최저가로 쓰면 되겠지" 하고 하한가보다 낮게 쓰면, 최저가여도 <strong>1원 차이로 탈락</strong>합니다. 반대로 하한가에 딱 맞춰 쓰면 같은 금액을 쓴 다른 업체와 추첨이 됩니다. 하한가를 계산한 뒤에는 반드시 그 금액 이상으로 쓰고, 1~999원 정도의 끝자리를 더해 여유를 두세요.</p>
+    <h3>실수 2 — 예전(2025년 이전) 하한율 표를 그대로 쓴다</h3>
+    <p>인터넷에 돌아다니는 설명 중에는 87.745%·86.745%를 "공사 기본 하한율"로 적어 둔 오래된 글이 많습니다. 2026년 1월 30일 이후 공고분부터 공사 하한율이 구간별로 2%포인트 올라 지금은 10억 원 미만 공사가 89.745%입니다. <strong>공고일과 공고문의 적용 기준</strong>을 먼저 보고 계산하세요.</p>
+    <h3>실수 3 — 공고문을 안 읽고 계산기 기본값만 믿는다</h3>
+    <p>예가범위(±2%·±3%), A값 유무, 부가세 포함 여부, 지역제한, 단가계약 여부는 공고마다 다릅니다. 계산기에 기초금액만 넣고 나온 숫자를 그대로 내면, 예가범위나 A값이 공고와 다른 값으로 계산한 것이 될 수 있습니다. <strong>공고문에서 기초금액·낙찰하한율·예가범위·A값 유무를 먼저 확인</strong>하는 것이 순서입니다.</p>
+
+    <h2 class="sec" id="tool">9. 비드픽으로 계산하기</h2>
+    <p>에브리랩의 <strong>비드픽(BID PICK)</strong>(<a href="/bid-calc/">/bid-calc/</a>)은 이 계산을 무료로 해 주는 웹 도구입니다. 회원가입이 없고, 입력한 기초금액은 서버로 보내지 않습니다.</p>
+    <ol>
+      <li>공고문에서 <strong>기초금액</strong>을 확인해 넣습니다.</li>
+      <li><strong>예가범위</strong>(±2%·±3%)와 <strong>낙찰하한율</strong>을 공고문에 맞게 고릅니다. 기초금액을 넣으면 구간에 맞는 하한율이 자동으로 선택됩니다.</li>
+      <li>필요하면 <strong>예상 사정률</strong>을 조정합니다. 기본값은 100.25%입니다.</li>
+      <li>표시된 <strong>추천 투찰가</strong>에서 끝자리 <strong>[-100] [-10] [+10] [+100]</strong>으로 1~999원 사이를 더하거나 뺍니다.</li>
+      <li>금액을 복사해 투찰 화면에 붙여넣고, 복수예비가격 15개 중 2개를 고르는 연습도 같은 화면에서 해 봅니다.</li>
+    </ol>
+    <div class="callout warn"><span class="k">꼭 기억하세요</span><p>비드픽의 결과는 <strong>참고용</strong>입니다. 사정률은 가정값이고, 실제 예정가격·낙찰하한율·적격심사 기준은 공고문과 개찰 결과에 따라 달라집니다. 공고문에 적힌 낙찰하한율과 적용 기준을 먼저 확인하세요. 투찰 여부와 금액의 최종 결정, 그 결과에 대한 책임은 투찰자에게 있습니다.</p></div>
+
+    <h2 class="sec" id="list">10. 투찰 전 체크리스트</h2>
+    <ul class="check">
+      <li>공고문에서 기초금액·공고일을 확인했다</li>
+      <li>낙찰하한율이 2026년 개정 기준(공사 1월 30일·물품·용역 5월 26일 이후 공고분)에 맞는지 확인했다</li>
+      <li>예가범위(±2%·±3%)를 공고문에서 확인했다</li>
+      <li>A값이 있는 공사인지 확인했고, 있으면 (예정가격 − A값) × 하한율 + A값으로 계산했다</li>
+      <li>같은 발주처의 최근 개찰 결과로 사정률 흐름을 살펴봤다</li>
+      <li>낙찰하한가 위로 1~999원의 끝자리를 더했다(하한가 아래로 내려가지 않았다)</li>
+      <li>내 실적·경영상태 점수를 넣어 적격심사 통과 가능성을 따져 봤다</li>
+      <li>부가세 포함 여부·지역제한·마감 시각을 공고문에서 다시 확인했다</li>
+    </ul>
+
+    <h2 class="sec" id="faq">자주 묻는 질문</h2>
+    <details class="faq"><summary>예정가격을 미리 알 수는 없나요?</summary><p>알 수 없습니다. 예비가격 15개 중 4개가 개찰 때 확정되고, 그 평균이 예정가격이 됩니다. 개찰 전에는 발주처도 결과를 공개하지 않습니다. 계산기는 "예정가격이 이 정도일 것"이라고 가정을 넣어 하한가와 투찰가를 미리 계산하는 참고 도구입니다.</p></details>
+    <details class="faq"><summary>사정률 100.25%는 무슨 뜻인가요?</summary><p>예정가격이 기초금액의 100.25%가 될 것으로 본다는 뜻입니다. 기초금액이 1억 원이면 예정가격을 1억 25만 원으로 가정하고 계산합니다. 최근 개찰 결과에서 사정률이 100.4% 근처에서 형성됐다면 100.4로 바꿔 보세요.</p></details>
+    <details class="faq"><summary>A값이 있는 공사도 계산할 수 있나요?</summary><p>비드픽은 A값이 없는 공고(용역·물품, A값 미적용 공사)를 기준으로 합니다. A값이 있는 공사는 낙찰하한가를 <strong>(예정가격 − A값) × 낙찰하한율 + A값</strong>으로 따로 계산해야 하며, 같은 조건이라면 하한가가 더 높게 나옵니다.</p></details>
+    <details class="faq"><summary>계산된 금액을 그대로 써도 되나요?</summary><p>참고용으로만 쓰세요. 사정률은 가정값이고, 실제 예정가격·낙찰하한율·적격심사 기준은 공고문과 개찰 결과에 따라 달라집니다. 최종 투찰 금액의 결정과 그 결과에 대한 책임은 투찰자에게 있습니다. 투찰 전에 나라장터 공고문과 입찰 유의서를 꼭 확인하세요.</p></details>
+
+    <div class="tools">
+      <p class="k">이 글과 함께 쓰는 도구</p>
+      <a class="tool" href="/bid-calc/"><b>비드픽 BID PICK — 나라장터 투찰가 계산기</b><span>기초금액만 넣으면 낙찰하한가·추천 투찰가·끝자리 조정·복수예비가격 1,000회 시뮬레이션까지 한 화면에.</span><em>비드픽 열기 →</em></a>
+    </div>
+  </article>
+
+  <section class="related">
+    <p class="k">이어서 읽으면 좋은 가이드</p>
+    <ul>
+      <li><a href="/guides/free-everyday-tools-guide/">에브리랩 무료 웹 도구 한눈에 활용하기<span>도구 8종을 상황별로 고르는 법</span></a></li>
+      <li><a href="/guides/ai-blog-seo-basics/">검색에 잘 걸리는 정보 글 쓰기 — 제목 30자·키워드·가독성 원칙<span>공고·법령을 읽기 쉽게 정리하는 글쓰기</span></a></li>
+      <li><a href="/guides/legalize-2026-overview/">2026 특정건축물 특별조치법 핵심 정리 — 신청기간·대상·제외구역<span>건축 분야 최신 제도를 정리한 가이드</span></a></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="fl">
+    <a href="/">홈</a>
+    <a href="/guides/">가이드</a>
+    <a href="/about.html">사이트 소개</a>
+    <a href="/privacy.html">개인정보처리방침</a>
+    <a href="/terms.html">이용약관</a>
+    <a href="mailto:econature7@gmail.com">문의</a>
+  </div>
+  <div class="fr">
+    <span>© 2026 에브리랩 everylab.kr</span>
+    <span>가이드 최종 수정 2026-12-22</span>
+  </div>
+</footer>
+</body>
+</html>
