@@ -210,6 +210,34 @@
     render();
   })();
 
+  /* ---------------- 4b. 소유자 준비서류 4가지 ---------------- */
+  (function () {
+    var cbs = $$('.prep-cb');
+    var bar = $('#prepBar'), count = $('#prepCount'), msg = $('#prepMsg');
+    if (!cbs.length || !bar || !count || !msg) return;
+
+    function render() {
+      var n = 0;
+      cbs.forEach(function (cb) {
+        var row = cb.closest('.check-row');
+        if (row) row.classList.toggle('on', cb.checked);
+        if (cb.checked) n++;
+      });
+      count.textContent = String(n);
+      bar.style.width = Math.round((n / cbs.length) * 100) + '%';
+
+      var cls = '', text = '';
+      if (n === 0) { cls = ''; text = '하나씩 확인해 보세요. 준비가 끝나면 하우재로 보내 주시면 됩니다.'; }
+      else if (n < cbs.length) { cls = 'warn'; text = '좋아요. ' + (cbs.length - n) + '가지만 더 준비하시면 됩니다.'; }
+      else { cls = 'ok'; text = '✅ 4가지 모두 준비됐습니다. 하우재로 보내 주시면 사전 서류검토를 시작합니다.'; }
+      msg.className = ('check-msg ' + cls).trim();
+      msg.textContent = text;
+    }
+
+    cbs.forEach(function (cb) { cb.addEventListener('change', render); });
+    render();
+  })();
+
   /* ---------------- 5. 신청 절차 5단계 진행 ---------------- */
   (function () {
     var cbs = $$('.proc-cb');
