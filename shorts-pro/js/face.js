@@ -38,11 +38,14 @@ async function makeDetector(delegate) {
 /** 감지기 준비 — 처음 한 번만 모델(약 1MB)과 wasm을 받는다 */
 export function ensure() {
   if (!detectorP) {
-    detectorP = (async () => {
+    const work = (async () => {
       // CPU(XNNPACK WASM)가 GPU(WebGL)보다 훨씬 빠르고 안정적이다 — 이 모델(192px full-range)은 CPU로 한 장 20~40ms
       try { return await makeDetector('CPU'); }
       catch (e) { return await makeDetector('GPU'); }
-    })().then(
+    })();
+    // 아주 느린 네트워크에서 wasm(3.5MB)+모델(1MB) 받다가 영영 기다리지 않도록 상한을 둔다
+    const limit = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 90000));
+    detectorP = Promise.race([work, limit]).then(
       (d) => d,
       (e) => { lastErr = String((e && e.message) || e); detectorP = null; throw e; },
     );

@@ -1,9 +1,9 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js?v=20261221a';
-import * as M from './media.js?v=20261221a';
-import * as L from './link.js?v=20261221a';
-import * as F from './face.js?v=20261221a';
-import { initAds, refreshAds } from './ads.js?v=20261221a';
+import * as E from './engine.js?v=20261221b';
+import * as M from './media.js?v=20261221b';
+import * as L from './link.js?v=20261221b';
+import * as F from './face.js?v=20261221b';
+import { initAds, refreshAds } from './ads.js?v=20261221b';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
@@ -1650,7 +1650,7 @@ async function detectFaces(photos, quiet, force) {
     return;
   }
   detecting = true;
-  setFaceNote('얼굴 감지 준비 중… (처음 한 번만 모델을 받아요)');
+  setFaceNote('얼굴 감지 준비 중… 처음 한 번만 모델(약 4.5MB)을 받아 저장해요. 느린 네트워크에서는 잠시 걸려요');
   detectingP = (async () => {
     let foundPhotos = 0, foundFaces = 0, failed = 0;
     try {
@@ -1685,7 +1685,7 @@ async function detectFaces(photos, quiet, force) {
       window.__lastFace = { photos: todo.length, found: foundPhotos, faces: foundFaces, failed, covered: Object.keys(P.faces).length, faceVer: P.faceVer, boxes: JSON.parse(JSON.stringify(P.faces)) };
       if (!quiet) toast(foundPhotos ? `사진 ${foundPhotos}장에서 얼굴 ${foundFaces}곳을 찾았어요.` : '얼굴을 찾지 못했어요. 사진을 눌러 가릴 곳을 직접 정할 수 있어요.', foundPhotos ? 'ok' : '');
     } catch (e) {
-      toast('얼굴 자동 감지를 불러오지 못했어요. 사진을 눌러 가릴 곳을 직접 정해 주세요.', 'err');
+      toast('얼굴 자동 감지를 불러오지 못했어요(네트워크 지연 등). 사진을 눌러 가릴 곳을 직접 정하거나 “얼굴 다시 찾기”를 눌러 보세요.', 'err');
     } finally {
       detecting = false; detectingP = null;
       setFaceNote(); renderFaceUI(); renderFaceEditor(); scheduleFaceStrip(0); S.dirty = true;
