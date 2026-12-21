@@ -402,6 +402,7 @@ async function gfetch(model, key, body, signal) {
   return json;
 }
 function friendly(e) {
+  if (e && e.timeout) return 'AI 응답이 시간 초과로 끝나지 않았어요. 잠시 후 다시 시도해 주세요.';
   if (e.name === 'AbortError') return '요청을 취소했어요.';
   if (e.status === 400 && /API key/i.test(e.message)) return 'API 키가 올바르지 않아요. 설정에서 키를 확인해 주세요.';
   if (e.status === 403) return '이 키로는 권한이 없어요. Google AI Studio에서 키와 사용 설정을 확인해 주세요.';
@@ -410,22 +411,90 @@ function friendly(e) {
   return `Gemini 오류: ${e.message}`;
 }
 
-/** AI 대본 — 글 + (있으면) 사진 몇 장을 함께 보고 장면 흐름·상황에 맞는 스토리보드를 쓴다.
- *  opts: { photos: 0, images: [{ mime, data }] } — images 는 순서대로 영상에 나올 사진의 축소본(최대 8장, 내 Gemini 키로만 전송) */
+/* ── AI 대본에 함께 보내는 사진 ──
+   최대 30장까지(긴 변 256px·JPEG 0.62 축소본 ≈ 장당 8~14KB, 30장이어도 500KB 미만) 순서대로 붙여
+   "사진 1"부터 "사진 N"까지 실제로 보고 장면 흐름을 쓰게 한다. 사진 50장이어도 장면마다 최소 1장 이상 고르게 들어간다.
+   전송 용량·타임아웃 때문에 실패했을 때만 절반씩(30→15→7→글만) 줄여 자동 재시도한다. */
+export const SCRIPT_MAX_IMAGES = 30;
+export const SCRIPT_TIMEOUT_MS = 45000;
+
+/** 목록에서 n장을 처음~끝까지 균등하게 고른다(원래 순서 유지, 중복 없음) */
+function evenPick(list, n) {
+  if (n <= 0 || !list.length) return [];
+  if (n >= list.length) return list.slice();
+  if (n === 1) return [list[0]];
+  const out = [], seen = new Set();
+  for (let i = 0; i < n; i++) {
+    const k = Math.round((i * (list.length - 1)) / (n - 1));
+    if (!seen.has(k)) { seen.add(k); out.push(list[k]); }
+  }
+  return out;
+}
+
+/** 사진 용량·요청 크기·타임아웃 때문에 난 오류인지 — 이때만 장수를 줄여 재시도한다 */
+function isImageBreaker(e) {
+  if (!e) return false;
+  if (e.timeout) return true;
+  const st = +e.status || 0;
+  const msg = String(e.message || '');
+  if (st === 413 || st === 408 || st === 504) return true;
+  if (st === 400 || st === 422) return /image|inline|photo|media|payload|size|exceed|too (large|big|many)|limit|token/i.test(msg);
+  return false;
+}
+
+/** 요청 하나에만 거는 타임아웃 — 넘기면 timeout 표시된 오류로 끊는다 */
+async function gfetchTimed(model, key, body, ms) {
+  const c = new AbortController();
+  let timed = false;
+  const t = setTimeout(() => { timed = true; c.abort(); }, ms);
+  try { return await gfetch(model, key, body, c.signal); }
+  catch (e) {
+    if (timed) { const te = new Error('timeout'); te.timeout = true; throw te; }
+    throw e;
+  } finally { clearTimeout(t); }
+}
+
+/** AI 대본 — 글 + (있으면) 사진을 최대 30장까지 함께 보고 장면 흐름·상황에 맞는 스토리보드를 쓴다.
+ *  opts: { photos: 0, timeoutMs: 0, images: [{ mime, data, at?, total? }] }
+ *  — images 는 순서대로 영상에 나올 사진의 경량 축소본(긴 변 256px JPEG, 최대 30장, 내 Gemini 키로만 전송).
+ *    at = 전체 사진 중 몇 번째(1부터) */
 export async function geminiScript(key, source, plan, sceneHint, opts = {}) {
   const toneName = { auto: '내용에 맞는 자연스러운 말투(~해요체 기본)', haeyo: '~해요체', seumnida: '~습니다체', banmal: '반말', community: '커뮤니티체(~함, ~임)' }[plan.tone] || '~해요체';
   const typeName = { auto: '원문에 가장 어울리는 구성(정보형·썰형·클립형 중 스스로 판단)', info: '핵심정보형(숫자·팁 위주)', story: '썰형(이야기 흐름·감정)', clip: '클립형(짧고 강한 문장)' }[plan.type] || '원문에 가장 어울리는 구성';
-  const imgs = Array.isArray(opts.images) ? opts.images.filter((x) => x && x.data).slice(0, 8) : [];
-  const photoCount = +opts.photos || 0;
-  const photoNote = imgs.length
-    ? `\n\n아래에는 이 영상에 순서대로 나올 사진 ${imgs.length}장(전체 ${photoCount || imgs.length}장 중 고른 것)이 첨부되어 있어요.
-- 사진 속 상황(누가·무엇을·어디서 하고 있는지, 표정, 계절·분위기)을 읽고, 장면마다 그 흐름에 맞는 내레이션을 쓰세요.
-- 첫 장면은 첫 사진의 상황에 시선을 끄는 도입, 가운데 장면들은 사진 순서를 따라 자연스럽게 이어지는 설명, 마지막 장면은 마지막 사진과 어울리는 정리·여운으로 끝내세요.
-- 원문에 없는 사실은 지어내지 말고, 사진에서 실제로 보이는 장면을 원문 내용과 자연스럽게 엮으세요. (예: "아이들이 밧줄을 잡고 신난 표정" 처럼)`
-    : '';
-  const prompt = `다음 원문으로 ${plan.length}초 분량 세로 쇼츠의 내레이션 스토리보드를 만들어 주세요. 이 대본은 장면마다 사진 위에 자막으로 나뉘어 표시되고, 같은 글이 목소리로 읽힙니다.
+  const all = Array.isArray(opts.images) ? opts.images.filter((x) => x && x.data).slice(0, SCRIPT_MAX_IMAGES) : [];
+  const photoTotal = Math.max(+opts.photos || 0, all.length);
+  const sceneCount = Math.max(1, +sceneHint || Math.max(4, Math.round(((+(plan && plan.length) || 30) - 3) / 3.6)));
+  const timeoutMs = Math.max(50, +opts.timeoutMs || SCRIPT_TIMEOUT_MS);
+  // 사진마다 "전체 몇 장 중 몇 번째"(at)를 붙여 둔다 — 장수를 줄여 재시도해도 같은 기준으로 라벨을 만든다
+  const full = all.map((im, i) => ({
+    mime: im.mime || 'image/jpeg', data: im.data,
+    at: +im.at || (all.length === 1 ? 1 : Math.round((i * (photoTotal - 1)) / Math.max(1, all.length - 1)) + 1),
+  }));
+
+  /* 첨부한 사진 순서("사진 1"~"사진 N")와 장면 흐름을 맞물리게 하는 지시문.
+     영상에는 전체 사진이 순서대로 고르게 나오므로, 사진의 전체 위치(at)로 대략 어느 장면 무렵에 보이는지 알려 준다. */
+  const photoNoteOf = (subset) => {
+    const n = subset.length;
+    if (!n) return '';
+    const band = (at) => {
+      const s = Math.max(1, Math.min(sceneCount, Math.floor(((at - 1) / Math.max(1, photoTotal)) * sceneCount) + 1));
+      return `${s}번째 장면 무렵`;
+    };
+    const map = subset.map((im, i) => `사진 ${i + 1}=${band(im.at)}`).join(', ');
+    return `\n\n[첨부한 사진 ${n}장 — 한 장씩 실제로 눈으로 보고 대본에 반영]
+- 이 영상에 나올 순서대로 고른 사진 ${n}장(전체 ${photoTotal}장 중)이 "사진 1"부터 "사진 ${n}" 순서로 첨부되어 있어요. 영상에는 전체 사진이 이 순서대로 처음부터 끝까지 고르게 나오고, 사진이 바뀌는 자리에서 장면(자막·내레이션)도 함께 넘어갑니다.
+- 사진이 대략 언제 보이는지: ${map}. (장면 수는 ${sceneCount}개 안팎이고, 이 위치는 참고용이에요)
+- 장면마다 그때 화면에 걸릴 사진(위 대응 참고)을 직접 보고, 사진 속 대상·행동·배경·표정·계절·분위기를 구체적으로 언급하며 원문 내용과 자연스럽게 엮으세요. (예: "아이들이 밧줄을 잡고 신난 표정", "햇살 들어오는 창가의 식탁")
+- 사진 순서와 장면 순서를 어긋나게 쓰지 마세요. 앞 장면에는 앞쪽 사진(사진 1, 2 …)에서 보이는 것을, 뒤 장면에는 뒤쪽 사진(… 사진 ${Math.max(1, n - 1)}, ${n})에서 보이는 것을 쓰세요. 뒤 사진에만 나오는 대상·행동을 앞 장면에서 미리 말하지 마세요.
+- 첫 장면은 사진 1의 상황으로 시선을 끄는 도입(훅), 가운데 장면들은 사진이 넘어가는 흐름에 맞춰 화면의 대상이 바뀔 때 자막도 자연스럽게 전환, 마지막 장면은 사진 ${n}과 어울리는 정리·여운으로 끝내세요.
+- 사진에서 확인할 수 없는 인물의 이름·관계·장소·날짜·사건은 지어내지 마세요. 원문에 없는 사실은 만들지 말고 사진에서 실제로 보이는 장면만 원문과 엮으세요. 사진과 원문이 어긋나 보이면 원문의 사실을 우선하고, 사진은 배경·분위기 묘사로만 부드럽게 녹이세요.`;
+  };
+
+  const buildPrompt = (subset) => {
+    const withPhotos = subset.length > 0;
+    return `다음 원문으로 ${plan.length}초 분량 세로 쇼츠의 내레이션 스토리보드를 만들어 주세요. 이 대본은 장면마다 사진 위에 자막으로 나뉘어 표시되고, 같은 글이 목소리로 읽힙니다.
 규칙:
-- 원문에 있는 사실만 사용, 원문 순서 유지${imgs.length ? ' (사진에서 보이는 장면은 분위기·상황 설명으로 자연스럽게 녹여도 됨)' : ''}
+- 원문에 있는 사실만 사용, 원문 순서 유지${withPhotos ? ' (사진에서 실제로 보이는 대상·행동·분위기는 자연스럽게 녹여도 됨)' : ''}
 - 유형: ${typeName}, 말투: ${toneName}
 - 말하기 톤 tone: 글의 주제와 분위기에 맞춰 아래 다섯 중 하나만 고르기
   · bright = 여행·일상·맛집처럼 밝고 경쾌하게
@@ -434,43 +503,53 @@ export async function geminiScript(key, source, plan, sceneHint, opts = {}) {
   · lively = 도전·운동처럼 활기차고 힘 있게
   · calm = 명상·수면처럼 담담하게
 - 장면 수: 정확히 ${sceneHint}개 안팎. 장면마다 14~30자 정도의 짧고 입에 붙는 한 문장(필요하면 두 문장, 합쳐 45자 이하)
-- 스토리보드 흐름: 첫 장면은 도입(상황·질문·훅) → 가운데 장면들은 앞 장면의 내용을 받아 자연스럽게 이어지는 본문 → 마지막 장면은 정리·여운·제안. 장면끼리 같은 말을 반복하거나 갑자기 다른 이야기로 건너뛰지 마세요.
+- 스토리보드 흐름: 첫 장면은 도입(상황·질문·훅) → 가운데 장면들은 앞 장면의 내용을 받아 자연스럽게 이어지는 본문 → 마지막 장면은 정리·여운·제안. 장면끼리 같은 말을 반복하거나 갑자기 다른 이야기로 건너뛰지 마세요.${withPhotos ? '\n- 사진이 첨부되어 있으면 장면마다 화면에 보일 사진의 상황을 먼저 눈으로 확인하고, 사진 속 대상·행동이 바뀌는 지점에서 자막·내레이션도 그 사진에 맞게 넘어가게 쓰세요.' : ''}
 - 각 장면 문장은 "~해서", "~하고" 같은 미완성 연결어미로 끝내지 말고 완결된 문장으로 끝내세요. (자막은 장면 문장을 9~15자씩 나눠서 보여 줍니다)
 - 말줄임표(…) 금지, 이모지·해시태그·따옴표 금지
 - title1(14자 이내 훅), title2(14자 이내, 핵심 키워드)도 만들 것
-JSON만 출력: {"title1":"","title2":"","tone":"bright","scenes":["",""]}${photoNote}
+JSON만 출력: {"title1":"","title2":"","tone":"bright","scenes":["",""]}${photoNoteOf(subset)}
 
 원문:
 ${source.slice(0, 12000)}`;
-  const buildBody = (withImages) => {
-    const parts = [{ text: prompt }];
-    if (withImages) imgs.forEach((im) => parts.push({ inlineData: { mimeType: im.mime || 'image/jpeg', data: im.data } }));
+  };
+  const buildBody = (subset) => {
+    const parts = [{ text: buildPrompt(subset) }];
+    subset.forEach((im) => parts.push({ inlineData: { mimeType: im.mime, data: im.data } }));
     return { contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.75 } };
   };
+
+  // 시도 단계: 전체(최대 30장) → 절반 → … → 글만(0장). 용량·타임아웃 실패 시에만 다음 단계로 내려간다
+  // (예: 30→15→7→글만, 24→12→6→글만, 12→6→글만 — 8장 이하로 줄었으면 바로 글만)
+  const levels = [];
+  for (let n = full.length; n > 0; n = Math.floor(n / 2)) { levels.push(n); if (n <= 8) break; }
+  levels.push(0);
+
   let lastErr = null;
+  let onlyText = false;   // 앞 모델이 글만 보내기도 타임아웃났으면 다음 모델은 글만으로 시도
   for (const model of TEXT_MODELS) {
-    // 1차: 사진을 함께 보내 상황에 맞는 대본. 사진 입력이 거절되면(400/413 등) 글만으로 한 번 더 시도한다
-    const tries = imgs.length ? [true, false] : [false];
-    for (const withImages of tries) {
+    let nextModel = false;
+    for (const n of (onlyText ? [0] : levels)) {
+      const subset = n ? evenPick(full, n) : [];
       try {
-        const j = await gfetch(model, key, buildBody(withImages), undefined);
+        const j = await gfetchTimed(model, key, buildBody(subset), timeoutMs);
         const txt = (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
         const m = txt.match(/\{[\s\S]*\}/);
         const data = JSON.parse(m ? m[0] : txt);
         if (!Array.isArray(data.scenes) || !data.scenes.length) throw new Error('빈 대본');
-        return { ...data, model, usedPhotos: withImages };
+        return { ...data, model, usedPhotos: subset.length > 0, photoCountSent: subset.length };
       } catch (e) {
         lastErr = e;
-        // 사진 때문에 난 오류가 아니면 모델 교체로 넘어간다
-        const photoErr = withImages && e && (e.status === 400 || e.status === 413 || e.status === 422 || /image|inline|photo/i.test(e.message || ''));
-        if (photoErr) continue;
-        if (e.status === 404 || e.status === 400 && /model/i.test(e.message)) break;
-        if (!e.status && !(e instanceof TypeError)) continue;
-        break;
+        // 사진이 있어서 난 용량·타임아웃 오류 → 장수를 절반으로 줄여 같은 모델로 다시 시도
+        if (n > 0 && isImageBreaker(e)) continue;
+        // 모델 자체를 못 쓰는 경우이거나, 글만 보내도 응답이 깨진 경우 → 다음 모델로
+        if (e && (e.status === 404 || (e.status === 400 && /model/i.test(e.message || '')))) { nextModel = true; break; }
+        if (e && !e.status && e.name !== 'TypeError' && !e.timeout) { nextModel = true; break; }
+        if (n === 0 && e && e.timeout) { nextModel = true; onlyText = true; break; }
+        // 그 밖(API 키·권한·요청 한도·네트워크 오류 등)은 장수를 줄여도 해결되지 않으므로 바로 멈춘다
+        throw new Error(friendly(e));
       }
     }
-    if (lastErr && (lastErr.status === 404 || (lastErr.status === 400 && /model/i.test(lastErr.message || '')))) continue;
-    if (lastErr && lastErr.status) break;
+    if (!nextModel) break;
   }
   throw new Error(friendly(lastErr || new Error('알 수 없음')));
 }

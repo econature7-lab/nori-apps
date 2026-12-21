@@ -1,9 +1,9 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js?v=20261221b';
-import * as M from './media.js?v=20261221b';
-import * as L from './link.js?v=20261221b';
-import * as F from './face.js?v=20261221b';
-import { initAds, refreshAds } from './ads.js?v=20261221b';
+import * as E from './engine.js?v=20261221c';
+import * as M from './media.js?v=20261221c';
+import * as L from './link.js?v=20261221c';
+import * as F from './face.js?v=20261221c';
+import { initAds, refreshAds } from './ads.js?v=20261221c';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
@@ -941,9 +941,11 @@ function setScenes(texts, titles, src, tone) {
   S.sel = 0; S.time = 0;
   changed();
 }
-/* AI에게 함께 보여 줄 사진 축소본(최대 8장 · 긴 변 360px JPEG) — 사진 순서대로 고르게.
+/* AI에게 함께 보여 줄 사진 축소본(최대 30장 · 긴 변 256px JPEG 0.62 ≈ 장당 8~14KB) — 사진 순서대로 고르게.
+ *  사진이 50장이어도 장면마다 최소 1장 이상 들어가게 30장까지 균등 샘플링한다.
  *  내 Gemini 키로 대본을 만들 때만, 그 요청에만 실려 나간다(사진은 서버에 저장되지 않음). */
-async function aiPhotosPayload(max = 8, size = 360) {
+const AI_PHOTO_MAX = 30, AI_PHOTO_SIZE = 256, AI_PHOTO_QUALITY = 0.62;
+async function aiPhotosPayload(max = AI_PHOTO_MAX, size = AI_PHOTO_SIZE, quality = AI_PHOTO_QUALITY) {
   const photos = P.photos.slice();
   if (!photos.length) return [];
   const n = Math.min(max, photos.length);
@@ -962,9 +964,9 @@ async function aiPhotosPayload(max = 8, size = 360) {
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(iw * k)); c.height = Math.max(1, Math.round(ih * k));
       const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
-      const url = c.toDataURL('image/jpeg', 0.72);
+      const url = c.toDataURL('image/jpeg', quality);
       const data = url.slice(url.indexOf(',') + 1);
-      if (data) out.push({ mime: 'image/jpeg', data });
+      if (data) out.push({ mime: 'image/jpeg', data, at: i + 1, total: photos.length });
     } catch (e) { /* 이 사진은 건너뛴다 */ }
   }
   return out;
@@ -981,15 +983,15 @@ async function generate() {
   if (root.apiKey) {
     showMakeState(`${icon('spark')} AI가 사진과 글을 함께 보고 스토리보드를 쓰고 있어요…`);
     try {
-      const images = await aiPhotosPayload(8, 360);
       const hint = estScenes(P.plan.length);
-      let r = null;
-      try { r = await M.geminiScript(root.apiKey, src, P.plan, hint, { photos: P.photos.length, images }); }
-      catch (e) { if (!images.length) throw e; r = await M.geminiScript(root.apiKey, src, P.plan, hint, { photos: P.photos.length, images: [] }); }
+      const images = await aiPhotosPayload(AI_PHOTO_MAX, AI_PHOTO_SIZE, AI_PHOTO_QUALITY);
+      // 사진을 함께 보내다 용량·타임아웃으로 실패하면 geminiScript 안에서 절반씩 줄여(글만까지) 자동 재시도한다
+      const r = await M.geminiScript(root.apiKey, src, P.plan, hint, { photos: P.photos.length, images });
       setScenes(E.tidyScenes(r.scenes), [r.title1, r.title2], src, r.tone);
       // AI가 장면을 너무 많이/적게 주면 장면 수를 대본 길이에 맞춘다
       const label = /2\.5/.test(r.model) ? M.TEXT_MODEL_LABEL : r.model;
-      showMakeState(`${icon('spark')} AI(${esc(label)})가 ${r.usedPhotos ? '사진 분위기까지 보고 ' : ''}스토리보드 ${P.scenes.length}장면과 제목을 만들었어요.`);
+      const shot = r.usedPhotos ? `사진 ${r.photoCountSent || images.length}장을 함께 보고 ` : '';
+      showMakeState(`${icon('spark')} AI(${esc(label)})가 ${shot}스토리보드 ${P.scenes.length}장면과 제목을 만들었어요.`);
       return P.scenes.length;
     } catch (e) {
       showMakeState(`${esc(e.message)} 내장 규칙으로 대신 만들었어요.`);
