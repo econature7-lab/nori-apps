@@ -150,7 +150,7 @@ section { scroll-margin-top: 80px; }
 .stepper button.on { background: rgba(255,255,255,.08); color: #fff; }
 .stepper button.on .n { background: var(--grad); color: #0B0E13; }
 .save-state { font-size: 12.5px; color: var(--ed-mute); white-space: nowrap; }
-.ed-body { overflow-x: clip; flex: 1; display: flex; gap: 20px; padding: 20px 20px calc(var(--bottom-h) + 24px); width: 100%; max-width: 1560px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+.ed-body { overflow-x: clip; flex: 1; display: flex; gap: 20px; padding: 20px 20px calc(var(--bottom-h) + env(safe-area-inset-bottom, 0px) + 30px); width: 100%; max-width: 1560px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
 .ed-main { flex: 1; min-width: 0; }
 .ad-rail { width: 320px; flex: none; display: none; position: sticky; top: 84px; align-self: flex-start; }
 .ad-rail .ad-label { color: #5D6573; }
@@ -385,7 +385,7 @@ input[type=range] { width: 100%; accent-color: var(--mint); }
   .stepper button.on { padding-right: 12px; }
   .edit-grid, .design-grid, .export-grid { grid-template-columns: minmax(0, 1fr); }
   .design-prev { position: static; order: -1; }
-  .design-prev .prev-frame { max-width: 220px; }
+  .design-prev .prev-frame { max-width: 200px; }
   .stage { position: static; }
   .stage .canvas-wrap { width: min(100%, 300px); max-height: none; margin-inline: auto; }
   .transport { margin-inline: auto; }
@@ -406,10 +406,11 @@ input[type=range] { width: 100%; accent-color: var(--mint); }
   .ed-top { padding: 8px 10px; gap: 6px; flex-wrap: wrap; }
   .proj-name { width: auto; flex: 1; order: 1; }
   .save-state { order: 2; }
-  #openSettings { order: 3; }
+  .key-state { order: 3; }
+  #openSettings { order: 4; }
   .ed-top > [data-home] { order: 0; }
-  .stepper { order: 4; width: 100%; justify-content: space-between; margin: 0; }
-  .ed-body { padding: 14px max(12px, env(safe-area-inset-left)) calc(var(--bottom-h) + 20px) max(12px, env(safe-area-inset-right)); }
+  .stepper { order: 5; width: 100%; justify-content: space-between; margin: 0; }
+  .ed-body { padding: 14px max(12px, env(safe-area-inset-left)) calc(var(--bottom-h) + env(safe-area-inset-bottom, 0px) + 34px) max(12px, env(safe-area-inset-right)); }
   /* 아이폰 사파리는 글자 16px 미만 입력칸에 초점이 가면 화면을 확대해 좌우로 밀린다 */
   input, select, textarea { font-size: 16px; }
   .inp, .ta, .proj-name { font-size: 16px; }
@@ -651,3 +652,75 @@ button.voice.loading span.d { color: #7AF3D6; font-weight: 700; }
 .fpm-foot { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .fpm-foot .btn { min-height: 52px; font-size: 16.5px; font-weight: 900; border-radius: 16px; padding: 12px 14px; }
 .fpm-foot .btn-soft { font-size: 15px; font-weight: 700; color: var(--ed-mute); }
+
+/* ── 20261221a · 키 상태 표시 분리 · 하단 여백 · 2단계 장면별 얼굴 가리기 · 3단계 목소리/속도 ── */
+.save-state { max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+.key-state { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: var(--ed-mute); font-size: 12px; font-weight: 700; white-space: nowrap; flex: none; line-height: 1.2; }
+.key-state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #7A8391; flex: none; }
+.key-state.on { color: #B8F7E6; border-color: rgba(6,195,154,.5); background: rgba(6,195,154,.14); }
+.key-state.on::before { background: #3BE08F; box-shadow: 0 0 0 3px rgba(6,195,154,.22); }
+@media (max-width: 640px) {
+  .proj-name { width: auto; flex: 1 1 60px; min-width: 40px; }
+  .save-state { font-size: 11px; max-width: 76px; }
+  .key-state { font-size: 11px; padding: 5px 8px; }
+}
+/* 3단계 맨 아래 ‘목소리 먼저 만들기’ 버튼이 하단 고정 바에 절대 가리지 않게 */
+.step-edit { padding-bottom: 28px; }
+.step-edit .props { padding-bottom: 18px; }
+.step-edit .props > *:last-child { margin-bottom: 10px; }
+
+/* 2단계 모바일 미리보기 — 스크롤해도 화면 위에 작게 붙어 있어 고르는 즉시 바뀌는 게 보인다 (미리보기 컷 + 지금 설정 요약) */
+.prev-live { display: none; }
+@media (max-width: 960px) {
+  .design-prev { position: sticky; top: 94px; z-index: 8; order: -1; display: flex; align-items: center; justify-content: flex-start; gap: 10px; height: auto; margin: 0 0 10px; padding: 7px 10px; border-radius: 16px; background: rgba(11,14,19,.95); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--ed-line); box-shadow: 0 8px 22px rgba(0,0,0,.35); }
+  .design-prev .prev-frame { width: 46px; max-width: 46px; margin: 0; border-radius: 8px; box-shadow: none; flex: none; }
+  .design-prev .prev-live { display: block; flex: 1; min-width: 0; font-size: 12px; line-height: 1.4; color: #B7BFCB; }
+  .design-prev .prev-live b { display: block; color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .design-prev .prev-live span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .design-prev .prev-live em { font-style: normal; color: #5BE8C5; font-weight: 700; }
+}
+
+/* 2단계 얼굴 가리기 — 사진별 결과 미리보기 카드 */
+.face-note-row { align-items: flex-start; gap: 10px; }
+.face-note-row #faceNote2 { flex: 1; min-width: 0; }
+.face-redetect { flex: none; white-space: nowrap; font-size: 12.5px; padding: 4px 0 0; }
+.face-redetect:disabled { opacity: .45; }
+.face-strip-title { margin-top: 20px; }
+.face-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin-top: 8px; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+.face-strip .strip-empty { margin: 4px 0; }
+.fstrip-card { position: relative; flex: none; width: 84px; padding: 0; border: 1.5px solid var(--ed-line); border-radius: 14px; overflow: hidden; background: #0E1219; aspect-ratio: 3 / 4; scroll-snap-align: start; touch-action: manipulation; }
+.fstrip-card canvas { width: 100%; height: 100%; display: block; object-fit: cover; }
+.fstrip-card .fstrip-no { position: absolute; left: 5px; top: 5px; background: rgba(0,0,0,.62); color: #fff; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; line-height: 1.4; }
+.fstrip-card .fstrip-badge { position: absolute; right: 4px; bottom: 4px; left: 4px; text-align: center; background: rgba(6,195,154,.88); color: #04221A; font-size: 10px; font-weight: 900; padding: 2px 4px; border-radius: 8px; line-height: 1.3; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fstrip-card .fstrip-badge:empty { display: none; }
+.fstrip-card .fstrip-badge.own { background: linear-gradient(90deg, #06C39A, #C8F751); }
+.fstrip-card .fstrip-badge.none { background: rgba(0,0,0,.6); color: #C9D0DA; }
+.fstrip-card.own { border-color: var(--mint); box-shadow: 0 0 0 2px rgba(6,195,154,.25); }
+.fstrip-card.dim canvas { opacity: .6; }
+.fstrip-card:active { transform: scale(.97); }
+
+/* 3단계 목소리·속도 패널 */
+.prev-controls.pc-plain { max-width: none; margin: 0 0 8px; background: #0E1219; }
+#voiceProp3 .voice-status { margin-top: 8px; }
+.pc-speed[hidden] { display: none !important; }
+.bgm-note3 { margin: 8px 0 0; }
+#bgmPreview3.loading { border-color: rgba(6,195,154,.5); animation: makePulse 1s ease-in-out infinite; }
+.bgm.loading { border-color: rgba(6,195,154,.55); background: rgba(6,195,154,.08); }
+.bgm.loading .pv { animation: pvPulse 1s ease-in-out infinite; }
+.face-go2 { display: block; margin: 8px auto 0; }
+.bgm-list:has(.bgm.loading) { opacity: 1; }
+
+/* 얼굴 편집 모달 — 사진별 방식·모양 고르기 */
+.fpm-modes { display: grid; gap: 6px; }
+.fpm-mode-seg button { padding: 7px 1px; }
+.fpm-shapes { display: flex; gap: 6px; overflow-x: auto; padding: 2px 1px 4px; -webkit-overflow-scrolling: touch; }
+.fpm-shapes button { flex: none; width: 50px; height: 52px; padding: 2px 0; border-radius: 12px; border: 1.5px solid var(--ed-line); background: #0E1219; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; touch-action: manipulation; }
+.fpm-shapes canvas { width: 30px; height: 30px; display: block; }
+.fpm-shapes .stk-name { font-size: 8.5px; line-height: 1.1; letter-spacing: -.03em; color: var(--ed-mute); white-space: nowrap; }
+.fpm-shapes button[aria-checked="true"] { border-color: var(--mint); background: rgba(6,195,154,.12); }
+.fpm-shapes button[aria-checked="true"] .stk-name { color: #fff; font-weight: 700; }
+.fpm-clear-row { grid-column: 1 / -1; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.fpm-clear-row .fpm-clear { padding: 2px 0; font-size: 12.5px; }
+.fpm-clear-row .fpm-clear:disabled { opacity: .4; }
+.fpm-arrows button:disabled { opacity: .4; }
+@media (max-width: 700px) { .fpm-shapes button { width: 46px; height: 50px; } .fpm-shapes canvas { width: 28px; height: 28px; } }

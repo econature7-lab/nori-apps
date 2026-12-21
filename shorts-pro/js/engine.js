@@ -221,6 +221,13 @@ export function buildScript(source, plan) {
     return v;
   });
   if (plan.type === 'story') { const b = sc.slice(); sc = b.map((v, i) => v + 0.35 * (((b[i - 1] ?? v) + (b[i + 1] ?? v)) / 2)); }
+  // 흐름 보정 — 앞 문장 없이 "그래서/하지만/또" 같은 말로 시작하면 토막 난 느낌이 되므로 감점, 끝맺음 문장은 살짝 가산
+  const OPENERS = /^(그래서|그러니까|그런데|하지만|그리고|또는|또 |이때|그때|이곳|이날|그날|여기서|그래도|따라서|결국|그럼|한편|반면|예를 들면|특히)/;
+  const ENDS_TONE = /(요|다|네요|죠|습니다|입니다|해요|이에요|예요|까)[.!?~\s]*$/;
+  for (let i = 1; i < n; i++) {
+    if (OPENERS.test(sents[i]) && sc[i - 1] < sc[i] - 0.4) sc[i] -= 1.6;
+  }
+  if (n > 1 && ENDS_TONE.test(sents[n - 1]) && charLen(sents[n - 1]) >= 8) sc[n - 1] += 1.1;
   const budget = Math.max(40, ((plan.length || 30) - INTRO_SEC) / CUE_SEC_PER_CHAR * 0.9);
   const order = sents.map((_, i) => i).sort((a, b) => sc[b] - sc[a]);
   const chosen = new Set();
@@ -239,6 +246,8 @@ export function buildScript(source, plan) {
   const scenes = [];
   let prev = -1;
   for (const i of sel) {
+    // 연결어로 시작하는데 바로 앞 문장이 빠졌다면 장면 흐름이 끊기므로 건너뛴다
+    if (OPENERS.test(sents[i]) && prev !== i - 1 && !chosen.has(i - 1)) continue;
     const s = convertTone(sents[i], tone);
     const last = scenes[scenes.length - 1];
     const left = last ? last[last.length - 1] : '';
@@ -356,8 +365,23 @@ export function chunkLine(s) {
 }
 export function chunkScene(text) { return splitSentences(text).flatMap(chunkLine).filter(Boolean); }
 export const cueDur = (text) => clamp(charLen(text) * CUE_SEC_PER_CHAR, CUE_MIN_SEC, CUE_MAX_SEC);
+/** 목소리 버퍼에서 "쉬는 지점"(RMS 최소)을 찾는다 — 자막이 실제 말이 멈추는 자리에서 바뀌도록 */
+function quietBoundary(data, sr, approx, lo, hi) {
+  const win = Math.max(1, Math.round(sr * 0.03));
+  const a = Math.max(0, Math.round(lo * sr)), b = Math.min(data.length - win, Math.round(hi * sr));
+  if (b <= a) return approx;
+  let best = approx, bv = Infinity;
+  const step = Math.max(1, Math.round(win / 3));
+  for (let p = a; p <= b; p += step) {
+    let e = 0;
+    for (let k = 0; k < win; k += 2) e += data[p + k] * data[p + k];
+    e *= 1 + Math.abs(p / sr - approx) / Math.max(0.05, hi - lo) * 0.4;
+    if (e < bv) { bv = e; best = p / sr; }
+  }
+  return best;
+}
 
-/** 장면 + 큐 타임라인. voice: {durations:[]} (장면별 음성 길이) */
+/** 장면 + 큐 타임라인. voice: {durations:[], buffers?:[]} (장면별 음성 길이·버퍼) */
 export function buildTimeline(P, pool, voice) {
   const intro = P.design.intro ? INTRO_SEC : 0;
   const all = (pool && (pool.all || pool)) || [];
@@ -379,15 +403,37 @@ export function buildTimeline(P, pool, voice) {
       if (vd) {
         const span = Math.min(vd, dur);
         const tot = texts.reduce((a, x) => a + Math.max(1, charLen(x)), 0);
-        let c = 0;
-        texts.forEach((x) => { const d = span * Math.max(1, charLen(x)) / tot; cues.push({ text: x, start: c, end: c + d }); c += d; });
+        const vbuf = voice && voice.buffers ? voice.buffers[i] : null;
+        if (vbuf && typeof vbuf.getChannelData === 'function' && texts.length > 1) {
+          // 글자 수 비례 위치 근처에서 실제 목소리가 쉬는 지점을 찾아 자막을 바꾼다 (자막·목소리 동기화)
+          const data = vbuf.getChannelData(0), sr = vbuf.sampleRate || 24000;
+          let prev = 0, acc = 0;
+          texts.forEach((x, idx) => {
+            const w = Math.max(1, charLen(x));
+            acc += w;
+            let end;
+            if (idx === texts.length - 1) end = span;
+            else {
+              const approx = span * acc / tot;
+              const lo = Math.max(prev + 0.25, approx - 0.45), hi = Math.min(span - 0.25, approx + 0.45);
+              end = hi > lo ? quietBoundary(data, sr, approx, lo, hi) : approx;
+              if (end <= prev + 0.2) end = Math.min(Math.max(prev + 0.2, span - 0.2), prev + 0.3);
+            }
+            end = clamp(end, prev + 0.05, span);
+            cues.push({ text: x, start: prev, end });
+            prev = end;
+          });
+        } else {
+          let c = 0;
+          texts.forEach((x) => { const d = span * Math.max(1, charLen(x)) / tot; cues.push({ text: x, start: c, end: c + d }); c += d; });
+        }
       } else {
         const k = base > dur ? dur / base : 1;
         let c = 0;
         texts.forEach((x, j) => { const d = durs[j] * k; cues.push({ text: x, start: c, end: c + d }); c += d; });
       }
       const last = cues[cues.length - 1];
-      if (dur - last.end < 0.8) last.end = dur;
+      if (last && dur - last.end < 0.8) last.end = dur;
     }
     return { dur, cues };
   });
@@ -1125,11 +1171,13 @@ function drawPhoto(ctx, A, s, x, y, w, h, scale = 1, alpha = 1) {
     for (const f of ph.faces) {
       const fx = dx + f.x * dw, fy = dy + f.y * dh, fw = f.w * dw, fh = f.h * dh;
       if (mode === 'blur' || mode === 'ai') { blurRegion(ctx, img, f, iw, ih, fx, fy, fw, fh); continue; }
+      // 얼굴마다 따로 옮긴 위치·크기(f.adj)가 있으면 그것을, 없으면 장면 단위 보정(adj)을 쓴다
+      const fadj = f.adj ? { x: +f.adj.x || 0, y: +f.adj.y || 0, s: +f.adj.s || 1 } : adj;
       // 스티커는 위치·크기를 지금 변형(페이드·슬라이드·켠번즈)에 맞춰 기억해 두었다가
       // 레이아웃의 어두운 그라데이션 위에 다시 그린다 — 그래야 스티커 색이 축늘게 죽지 않는다.
       if (A.deferCovers) {
-        (A.covers ||= []).push({ m: ctx.getTransform(), a: ctx.globalAlpha, sticker, adj, img, f, iw, ih, fx, fy, fw, fh });
-      } else coverFace(ctx, mode, sticker, img, f, iw, ih, fx, fy, fw, fh, adj);
+        (A.covers ||= []).push({ m: ctx.getTransform(), a: ctx.globalAlpha, sticker, adj: fadj, img, f, iw, ih, fx, fy, fw, fh });
+      } else coverFace(ctx, mode, sticker, img, f, iw, ih, fx, fy, fw, fh, fadj);
     }
   }
   ctx.restore();

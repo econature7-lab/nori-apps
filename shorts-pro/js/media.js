@@ -225,6 +225,8 @@ export function getBgmBuffer(id) {
   if (!bgmCache.has(id)) bgmCache.set(id, renderBgmLoop(p).catch((e) => { bgmCache.delete(id); throw e; }));
   return bgmCache.get(id);
 }
+/** 이미 만들어 둔(캐시된) 곡인지 */
+export function bgmReady(id) { return bgmCache.has(id); }
 
 /* ───────────────────────── 목소리 속도 (높낮이는 그대로, 빠르기만) ─────────────────────────
    재생 속도(playbackRate)만 올리면 1.5~2배에서 다람쥐 목소리가 된다.
@@ -340,8 +342,19 @@ export class AudioEngine {
   playBuffer(buffer, db = 0) {
     const c = this.ensure(); if (!c) return null;
     const g = c.createGain(); g.gain.value = dbToGain(db); g.connect(c.destination);
-    const s = c.createBufferSource(); s.buffer = buffer; s.connect(g); s.start();
+    const s = c.createBufferSource(); s.buffer = buffer; s.connect(g);
+    s._gain = g;
+    s.onended = () => { try { g.disconnect(); } catch (e) { /* noop */ } try { s.disconnect(); } catch (e) { /* noop */ } };
+    s.start();
     return s;
+  }
+  /** 미리듣기 소스를 즉시 완전히 정지·해제한다 (곡을 바꿀 때 소리가 겹치지 않게) */
+  stopSource(s) {
+    if (!s) return;
+    try { s.onended = null; } catch (e) { /* noop */ }
+    try { s.stop(0); } catch (e) { /* noop */ }
+    try { s.disconnect(); } catch (e) { /* noop */ }
+    if (s._gain) { try { s._gain.gain.value = 0; s._gain.disconnect(); } catch (e) { /* noop */ } }
   }
 }
 
@@ -397,12 +410,22 @@ function friendly(e) {
   return `Gemini 오류: ${e.message}`;
 }
 
-export async function geminiScript(key, source, plan, sceneHint) {
+/** AI 대본 — 글 + (있으면) 사진 몇 장을 함께 보고 장면 흐름·상황에 맞는 스토리보드를 쓴다.
+ *  opts: { photos: 0, images: [{ mime, data }] } — images 는 순서대로 영상에 나올 사진의 축소본(최대 8장, 내 Gemini 키로만 전송) */
+export async function geminiScript(key, source, plan, sceneHint, opts = {}) {
   const toneName = { auto: '내용에 맞는 자연스러운 말투(~해요체 기본)', haeyo: '~해요체', seumnida: '~습니다체', banmal: '반말', community: '커뮤니티체(~함, ~임)' }[plan.tone] || '~해요체';
   const typeName = { auto: '원문에 가장 어울리는 구성(정보형·썰형·클립형 중 스스로 판단)', info: '핵심정보형(숫자·팁 위주)', story: '썰형(이야기 흐름·감정)', clip: '클립형(짧고 강한 문장)' }[plan.type] || '원문에 가장 어울리는 구성';
-  const prompt = `다음 원문으로 ${plan.length}초 분량 세로 쇼츠 내레이션 대본을 만들어 주세요.
+  const imgs = Array.isArray(opts.images) ? opts.images.filter((x) => x && x.data).slice(0, 8) : [];
+  const photoCount = +opts.photos || 0;
+  const photoNote = imgs.length
+    ? `\n\n아래에는 이 영상에 순서대로 나올 사진 ${imgs.length}장(전체 ${photoCount || imgs.length}장 중 고른 것)이 첨부되어 있어요.
+- 사진 속 상황(누가·무엇을·어디서 하고 있는지, 표정, 계절·분위기)을 읽고, 장면마다 그 흐름에 맞는 내레이션을 쓰세요.
+- 첫 장면은 첫 사진의 상황에 시선을 끄는 도입, 가운데 장면들은 사진 순서를 따라 자연스럽게 이어지는 설명, 마지막 장면은 마지막 사진과 어울리는 정리·여운으로 끝내세요.
+- 원문에 없는 사실은 지어내지 말고, 사진에서 실제로 보이는 장면을 원문 내용과 자연스럽게 엮으세요. (예: "아이들이 밧줄을 잡고 신난 표정" 처럼)`
+    : '';
+  const prompt = `다음 원문으로 ${plan.length}초 분량 세로 쇼츠의 내레이션 스토리보드를 만들어 주세요. 이 대본은 장면마다 사진 위에 자막으로 나뉘어 표시되고, 같은 글이 목소리로 읽힙니다.
 규칙:
-- 원문에 있는 사실만 사용, 원문 순서 유지
+- 원문에 있는 사실만 사용, 원문 순서 유지${imgs.length ? ' (사진에서 보이는 장면은 분위기·상황 설명으로 자연스럽게 녹여도 됨)' : ''}
 - 유형: ${typeName}, 말투: ${toneName}
 - 말하기 톤 tone: 글의 주제와 분위기에 맞춰 아래 다섯 중 하나만 고르기
   · bright = 여행·일상·맛집처럼 밝고 경쾌하게
@@ -410,28 +433,44 @@ export async function geminiScript(key, source, plan, sceneHint) {
   · warm = 후기·감성처럼 따뜻하고 차분하게
   · lively = 도전·운동처럼 활기차고 힘 있게
   · calm = 명상·수면처럼 담담하게
-- 장면 약 ${sceneHint}개, 장면마다 1~2문장, 한 문장은 45자 이하
-- 말줄임표(…) 금지, 이모지·해시태그 금지
+- 장면 수: 정확히 ${sceneHint}개 안팎. 장면마다 14~30자 정도의 짧고 입에 붙는 한 문장(필요하면 두 문장, 합쳐 45자 이하)
+- 스토리보드 흐름: 첫 장면은 도입(상황·질문·훅) → 가운데 장면들은 앞 장면의 내용을 받아 자연스럽게 이어지는 본문 → 마지막 장면은 정리·여운·제안. 장면끼리 같은 말을 반복하거나 갑자기 다른 이야기로 건너뛰지 마세요.
+- 각 장면 문장은 "~해서", "~하고" 같은 미완성 연결어미로 끝내지 말고 완결된 문장으로 끝내세요. (자막은 장면 문장을 9~15자씩 나눠서 보여 줍니다)
+- 말줄임표(…) 금지, 이모지·해시태그·따옴표 금지
 - title1(14자 이내 훅), title2(14자 이내, 핵심 키워드)도 만들 것
-JSON만 출력: {"title1":"","title2":"","tone":"bright","scenes":["",""]}
+JSON만 출력: {"title1":"","title2":"","tone":"bright","scenes":["",""]}${photoNote}
 
 원문:
 ${source.slice(0, 12000)}`;
+  const buildBody = (withImages) => {
+    const parts = [{ text: prompt }];
+    if (withImages) imgs.forEach((im) => parts.push({ inlineData: { mimeType: im.mime || 'image/jpeg', data: im.data } }));
+    return { contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.75 } };
+  };
   let lastErr = null;
   for (const model of TEXT_MODELS) {
-    try {
-      const j = await gfetch(model, key, { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.7 } });
-      const txt = (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
-      const m = txt.match(/\{[\s\S]*\}/);
-      const data = JSON.parse(m ? m[0] : txt);
-      if (!Array.isArray(data.scenes) || !data.scenes.length) throw new Error('빈 대본');
-      return { ...data, model };
-    } catch (e) {
-      lastErr = e;
-      if (e.status === 404 || e.status === 400 && /model/i.test(e.message)) continue;
-      if (!e.status && !(e instanceof TypeError)) continue;
-      break;
+    // 1차: 사진을 함께 보내 상황에 맞는 대본. 사진 입력이 거절되면(400/413 등) 글만으로 한 번 더 시도한다
+    const tries = imgs.length ? [true, false] : [false];
+    for (const withImages of tries) {
+      try {
+        const j = await gfetch(model, key, buildBody(withImages), undefined);
+        const txt = (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+        const m = txt.match(/\{[\s\S]*\}/);
+        const data = JSON.parse(m ? m[0] : txt);
+        if (!Array.isArray(data.scenes) || !data.scenes.length) throw new Error('빈 대본');
+        return { ...data, model, usedPhotos: withImages };
+      } catch (e) {
+        lastErr = e;
+        // 사진 때문에 난 오류가 아니면 모델 교체로 넘어간다
+        const photoErr = withImages && e && (e.status === 400 || e.status === 413 || e.status === 422 || /image|inline|photo/i.test(e.message || ''));
+        if (photoErr) continue;
+        if (e.status === 404 || e.status === 400 && /model/i.test(e.message)) break;
+        if (!e.status && !(e instanceof TypeError)) continue;
+        break;
+      }
     }
+    if (lastErr && (lastErr.status === 404 || (lastErr.status === 400 && /model/i.test(lastErr.message || '')))) continue;
+    if (lastErr && lastErr.status) break;
   }
   throw new Error(friendly(lastErr || new Error('알 수 없음')));
 }
@@ -701,28 +740,47 @@ function recordVideoOnce({ canvas, engine, total, frame, startAudio, onProgress,
         }
       }
       const chunks = [];
-      let session = null, raf = 0, tick = 0, finished = false, lastPush = -1, cleaned = false;
+      let session = null, raf = 0, tick = 0, finished = false, lastPush = -1, cleaned = false, finalized = false;
+      let stopRequested = false, stopPoll = 0, stopTimer = 0, stopAt = 0, lastChunkAt = 0;
       const cleanup = () => {
         if (cleaned) return; cleaned = true;
-        cancelAnimationFrame(raf); clearInterval(tick);
+        cancelAnimationFrame(raf); clearInterval(tick); clearInterval(stopPoll); clearTimeout(stopTimer);
         if (session) { try { session.stop(); } catch (e) { /* noop */ } }
         tracks.forEach((t) => { try { t.stop(); } catch (e) { /* noop */ } });
       };
-      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-      rec.onerror = (e) => {
-        cleanup();
-        fail(new Error('녹화 중 오류: ' + (e.error?.message || '알 수 없음')));
-      };
-      rec.onstop = () => {
+      /** 녹화를 확실히 끝낸다 — onstop 이벤트가 안 오는 브라우저(아이폰 사파리 등)에서도 모인 조각으로 완성한다 */
+      const finalize = (why) => {
+        if (finalized) return; finalized = true;
         cleanup();
         if (finished === 'cancel') { resolve(null); return; }
         const fullType = rec.mimeType || mime || 'video/webm';
         const type = fullType.split(';')[0];
         const blob = new Blob(chunks, { type });
         if (!blob.size) { fail(new Error('녹화 결과가 비어 있어요. 다른 브라우저(크롬·엣지)에서 한 번 더 시도해 주세요.'), true); return; }
-        // 화면 표기는 요청값이 아니라 MediaRecorder가 실제로 만든 형식(codec 포함)을 쓴다.
         // finished가 false면 우리가 멈춘 게 아니라 브라우저가 중간에 끊은 것 — 완성으로 넘기지 않고 알린다
-        resolve({ blob, type, codecType: fullType, ext: /mp4/.test(type) ? 'mp4' : 'webm', hadAudio: audioTracks.length > 0, early: !finished });
+        resolve({ blob, type, codecType: fullType, ext: /mp4/.test(type) ? 'mp4' : 'webm', hadAudio: audioTracks.length > 0, early: finished !== true && !stopRequested });
+      };
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) { chunks.push(e.data); lastChunkAt = performance.now(); } };
+      rec.onerror = (e) => {
+        cleanup();
+        fail(new Error('녹화 중 오류: ' + (e.error?.message || '알 수 없음')));
+      };
+      rec.onstop = () => finalize('stop');
+      /** 우리가 녹화를 멈출 때: 마지막 조각을 요청하고 stop() 한 뒤, onstop 이벤트가 안 와도 스스로 마무리한다 */
+      const requestStop = () => {
+        if (stopRequested) return; stopRequested = true; stopAt = performance.now();
+        try { if (rec.state !== 'inactive' && typeof rec.requestData === 'function') rec.requestData(); } catch (e) { /* noop */ }
+        try { rec.stop(); } catch (e) { stopTimer = setTimeout(() => finalize('stopthrow'), 350); }
+        // 100%에서 멈춘 채 onstop 이벤트가 끝내 오지 않는 경우(아이폰 사파리 MediaRecorder)를 위한 감시
+        let polls = 0;
+        clearInterval(stopPoll);
+        stopPoll = setInterval(() => {
+          polls++;
+          if (finalized) { clearInterval(stopPoll); return; }
+          const quietMs = performance.now() - Math.max(lastChunkAt || 0, stopAt);
+          if (rec.state === 'inactive' && quietMs > 260) { clearInterval(stopPoll); finalize('inactive'); return; }
+          if (polls >= 12) { clearInterval(stopPoll); finalize('timeout'); }   // 6초가 지나도 이벤트가 없으면 가진 조각으로 완성
+        }, 500);
       };
       const t0wall = performance.now();
       const minStep = 1 / maxFps;
@@ -735,8 +793,8 @@ function recordVideoOnce({ canvas, engine, total, frame, startAudio, onProgress,
           if (lastPush < 0 || t - lastPush >= minStep - 0.004) { lastPush = t; frame(t); pushFrame(); }
         } else frame(t);
         onProgress && onProgress(Math.min(1, t / total), (performance.now() - t0wall) / 1000);
-        if (shouldCancel && shouldCancel()) { finished = 'cancel'; rec.stop(); return; }
-        if (el >= total + 0.2) { finished = true; rec.stop(); return; }
+        if (shouldCancel && shouldCancel()) { finished = 'cancel'; requestStop(); return; }
+        if (el >= total + 0.2) { finished = true; requestStop(); return; }
         raf = requestAnimationFrame(loop);
       };
       try { rec.start(1000); }

@@ -1,9 +1,9 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js?v=20261218h';
-import * as M from './media.js?v=20261218h';
-import * as L from './link.js?v=20261218h';
-import * as F from './face.js?v=20261218h';
-import { initAds, refreshAds } from './ads.js?v=20261218h';
+import * as E from './engine.js?v=20261221a';
+import * as M from './media.js?v=20261221a';
+import * as L from './link.js?v=20261221a';
+import * as F from './face.js?v=20261221a';
+import { initAds, refreshAds } from './ads.js?v=20261221a';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
@@ -401,7 +401,7 @@ function tl() {
   if (!S.tl) {
     S.pool = getPool(P);
     const vb = voiceBuffers();
-    S.tl = E.buildTimeline(P, S.pool, vb ? { durations: vb.map((b) => (b ? b.duration : 0)), speed: speedNow() } : null);
+    S.tl = E.buildTimeline(P, S.pool, vb ? { durations: vb.map((b) => (b ? b.duration : 0)), buffers: vb, speed: speedNow() } : null);
   }
   return S.tl;
 }
@@ -418,11 +418,20 @@ function changed() {
   if (!P) return;
   P.updatedAt = Date.now();
   invalidate();
-  setSaveState('저장 중…');
+  setSaveState('작업 저장 중…');
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 500);
 }
 function setSaveState(t) { const el = $('#saveState'); if (el) el.textContent = t; }
+/** 상단 열쇠 옆 상태 — 작업 자동 저장(저장됨)과 따로, Gemini API 키 연결 여부만 보여 준다 */
+function updateKeyState() {
+  const el = $('#keyState');
+  if (!el) return;
+  const on = !!(root && root.apiKey);
+  el.textContent = on ? '키 연결됨' : '키 없음';
+  el.classList.toggle('on', on);
+  el.setAttribute('aria-label', on ? 'Gemini API 키 연결됨 — 눌러서 키 바꾸기' : 'Gemini API 키 없음 — 눌러서 키 넣기');
+}
 function projectThumb() {
   try {
     const c = document.createElement('canvas'); c.width = 135; c.height = 240;
@@ -464,7 +473,7 @@ function saveNow() {
   if (i >= 0) root.projects[i] = meta; else root.projects.unshift(meta);
   root.currentId = P.id;
   saveRoot();
-  setSaveState(ok ? '저장됨' : '저장 실패');
+  setSaveState(ok ? '작업 저장됨' : '작업 저장 실패');
 }
 
 /* ───────────────────────── 화면 / 단계 ───────────────────────── */
@@ -536,11 +545,12 @@ function loadProject(p) {
   pause();
   P = p;
   S.voice = { sig: '', raws: null, stretch: null };
-  S.customBgm = null; releaseResult(); S.time = 0; S.sel = 0; S.tlSig = ''; S.tl = null;
+  S.customBgm = null; releaseResult(); S.time = 0; S.sel = 0; S.tlSig = ''; S.tl = null; S.bgmWarm = false;
   root.currentId = P.id;
   showView('editor');
   E.ensureFonts(allText(), [P.design.font]).then(() => { S.dirty = true; scheduleThumbs(); });
   renderAllStatic();
+  updateKeyState();
   goStep(P.step || 1, true);
   // 예전 프로젝트를 열면: 전체 가리기 설정이 있거나 장면별 따로가 있는데 눈 좌표(eyes)가 없는 캐시라면 조용히 다시 찾는다
   if ((P.face.mode && P.face.mode !== 'none') || Object.keys(P.faceScenes || {}).length) detectFaces(undefined, true);
@@ -557,6 +567,7 @@ function goStep(n, initial) {
   n = clamp(n, 1, 4);
   if (S.exporting && n !== 4) { toast('녹화가 끝날 때까지 기다려 주세요.'); return; }
   if (n !== 3) pause();
+  if (!initial) stopPreview();
   S.step = n; P.step = n;
   $$('.step').forEach((s) => s.classList.toggle('on', +s.dataset.panel === n));
   $$('#stepper button').forEach((b) => {
@@ -585,7 +596,7 @@ function resetHScroll() {
 }
 function refreshLive() {
   if (!P || $('#editor').hidden) return;
-  if (S.step === 2) { scheduleThumbs(); updateDesignNotes(); }
+  if (S.step === 2) { scheduleThumbs(); updateDesignNotes(); updateDesignLive(); }
   if (S.step === 3) { renderTimeline(); updateSceneLabel(); }
   if (S.step === 4) renderExportInfo();
 }
@@ -930,6 +941,34 @@ function setScenes(texts, titles, src, tone) {
   S.sel = 0; S.time = 0;
   changed();
 }
+/* AI에게 함께 보여 줄 사진 축소본(최대 8장 · 긴 변 360px JPEG) — 사진 순서대로 고르게.
+ *  내 Gemini 키로 대본을 만들 때만, 그 요청에만 실려 나간다(사진은 서버에 저장되지 않음). */
+async function aiPhotosPayload(max = 8, size = 360) {
+  const photos = P.photos.slice();
+  if (!photos.length) return [];
+  const n = Math.min(max, photos.length);
+  const idx = [...new Set(Array.from({ length: n }, (_, i) => (n === 1 ? 0 : Math.round((i * (photos.length - 1)) / (n - 1)))))];
+  const out = [];
+  for (const i of idx) {
+    const ph = photos[i];
+    try {
+      let img = null;
+      if (ph.origin === 'sample') img = sampleCanvas(ph.sample);
+      else img = (await photoReady(ph)) || photoImg(ph);
+      if (!img) continue;
+      const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+      if (!iw || !ih) continue;
+      const k = Math.min(1, size / Math.max(iw, ih));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(iw * k)); c.height = Math.max(1, Math.round(ih * k));
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/jpeg', 0.72);
+      const data = url.slice(url.indexOf(',') + 1);
+      if (data) out.push({ mime: 'image/jpeg', data });
+    } catch (e) { /* 이 사진은 건너뛴다 */ }
+  }
+  return out;
+}
 async function generate() {
   const src = sourceText();
   if (!src.trim()) {
@@ -940,12 +979,17 @@ async function generate() {
     return n;
   }
   if (root.apiKey) {
-    showMakeState(`${icon('spark')} AI가 대본을 쓰고 있어요…`);
+    showMakeState(`${icon('spark')} AI가 사진과 글을 함께 보고 스토리보드를 쓰고 있어요…`);
     try {
-      const r = await M.geminiScript(root.apiKey, src, P.plan, estScenes(P.plan.length));
+      const images = await aiPhotosPayload(8, 360);
+      const hint = estScenes(P.plan.length);
+      let r = null;
+      try { r = await M.geminiScript(root.apiKey, src, P.plan, hint, { photos: P.photos.length, images }); }
+      catch (e) { if (!images.length) throw e; r = await M.geminiScript(root.apiKey, src, P.plan, hint, { photos: P.photos.length, images: [] }); }
       setScenes(E.tidyScenes(r.scenes), [r.title1, r.title2], src, r.tone);
+      // AI가 장면을 너무 많이/적게 주면 장면 수를 대본 길이에 맞춘다
       const label = /2\.5/.test(r.model) ? M.TEXT_MODEL_LABEL : r.model;
-      showMakeState(`${icon('spark')} AI(${esc(label)})가 대본 ${P.scenes.length}장면과 제목을 만들었어요.`);
+      showMakeState(`${icon('spark')} AI(${esc(label)})가 ${r.usedPhotos ? '사진 분위기까지 보고 ' : ''}스토리보드 ${P.scenes.length}장면과 제목을 만들었어요.`);
       return P.scenes.length;
     } catch (e) {
       showMakeState(`${esc(e.message)} 내장 규칙으로 대신 만들었어요.`);
@@ -1000,16 +1044,18 @@ function renderDesign() {
       <span class="pv">${icon(v.id === 'none' ? 'type' : 'play')}</span>
       <b>${v.name}</b><i class="g">${v.gender}</i><span class="d">${v.tone}</span></button>`).join('');
   setSpeed(root.settings.voiceSpeed);
+  syncVoiceControls();
   renderTitle();
   renderBgm();
   updateVoiceNote();
   updateDesignNotes();
   renderFaceUI();
   scheduleThumbs(true);
+  if (!S.bgmWarm) { S.bgmWarm = true; prewarmBgms(); }
 }
 function setSpeed(v) {
   const cur = M.VOICE_SPEEDS.includes(+v) ? +v : 1;
-  $$('#speedSeg button, #speedSeg4 button').forEach((b) => b.setAttribute('aria-checked', String(+(b.dataset.speed) === cur)));
+  $$('#speedSeg button, #speedSeg3 button, #speedSeg4 button').forEach((b) => b.setAttribute('aria-checked', String(+(b.dataset.speed) === cur)));
 }
 /** 말하기 속도 바꾸기 — 2·4단계 어느 쪽에서 눌러도 같은 settings.voiceSpeed를 쓴다.
    이미 만들어 둔 목소리는 Gemini를 다시 부르지 않고 WSOLA로만 늘렸다 줄여 타임라인 길이까지 즉시 갱신한다. */
@@ -1075,6 +1121,19 @@ function updateDesignNotes() {
   n.textContent = pool.fallback
     ? '쓸 수 있는 사진이 없어 샘플 사진으로 보여드려요.'
     : `${label} ${pool.length}장 사용 · ${pace}`;
+  updateDesignLive();
+}
+/** 모바일 2단계 상단 미니 미리보기 옆 — 지금 고른 설정을 한 줄로 바로 보여 준다 */
+function updateDesignLive() {
+  const el = $('#designLive');
+  if (!el || !P) return;
+  const set = E.setOf(P.design.set);
+  const gm = P.face.mode || 'none';
+  const f = gm === 'none' ? '원본 그대로' : (gm === 'mask' ? `가면 ${E.stickerOf(P.face.mask).short || E.stickerOf(P.face.mask).name}` : gm === 'sticker' ? `스티커 ${E.stickerOf(P.face.sticker).short || E.stickerOf(P.face.sticker).name}` : '얼굴 블러');
+  const v = P.design.voice === 'none' ? '자막만' : `${(M.VOICES.find((x) => x.id === P.design.voice) || {}).name || ''} ${speedText()}`;
+  const bgm = P.bgm.id && P.bgm.id !== 'none' ? `${(M.bgmOf(P.bgm.id) || {}).name || ''}` : '음악 없음';
+  const wm = P.design.watermark ? ` · 워터마크 ${(P.design.watermarkText || '쇼츠픽 Pro').trim() ? '넣음' : '쇼츠픽 Pro'}` : '';
+  el.innerHTML = `<b><em>${esc(set.name)}</em>${wm}</b><span>${esc(f)} · ${esc(v)} · ${esc(bgm)}</span>`;
 }
 
 let thumbTimer = 0;
@@ -1115,31 +1174,48 @@ function setVoiceCard(id, state) {
     d.textContent = on && state === 'loading' ? '불러오는 중…' : b.dataset.tone;
   });
 }
-function paintPreview(kind, id) {
-  if (kind === 'voice') setVoiceCard(id, 'playing'); else setVoiceCard('', '');
-  $$('#bgmList [data-bgm]').forEach((b) => b.classList.toggle('playing', kind === 'bgm' && b.dataset.bgm === id));
+function paintPreview(kind, id, state) {
+  if (kind === 'voice') setVoiceCard(id, state === 'loading' ? 'loading' : 'playing'); else setVoiceCard('', '');
+  $$('#bgmList [data-bgm]').forEach((b) => {
+    const on = kind === 'bgm' && b.dataset.bgm === id;
+    b.classList.toggle('playing', on && state === 'playing');
+    b.classList.toggle('loading', on && state === 'loading');
+    const d = b.querySelector('small');
+    if (d) {
+      if (b.dataset.mood == null) b.dataset.mood = d.textContent;
+      d.textContent = on && state === 'loading' ? '준비 중…' : (on && state === 'playing' ? '미리듣기 중' : b.dataset.mood);
+    }
+  });
   const p3 = $('#bgmPreview3');
-  if (p3) p3.classList.toggle('playing', kind === 'bgm');
+  if (p3) {
+    p3.classList.toggle('playing', kind === 'bgm' && state === 'playing');
+    p3.classList.toggle('loading', kind === 'bgm' && state === 'loading');
+    const tx = $('#bgmPreview3Tx');
+    if (tx) tx.textContent = kind === 'bgm' ? (state === 'loading' ? '음악 준비 중…' : (state === 'playing' ? '재생 중 · 누르면 정지' : '이 음악 미리듣기')) : '이 음악 미리듣기';
+  }
 }
 /** 준비된 미리듣기 버퍼를 본편과 같은 속도로 재생 (높낮이는 그대로) */
 function playVoicePreview(raw, speed, id) {
+  stopPreview();
   setVoiceCard(id, 'playing');
   const buf = M.timeStretch(raw, speed);
-  S.preview = engine.playBuffer(buf, 0);
-  if (S.preview) S.preview.onended = () => { if (S.preview) { S.preview = null; paintPreview('', ''); } };
+  const src = engine.playBuffer(buf, 0);
+  S.preview = src;
+  if (src) src.onended = () => { if (S.preview === src) { S.preview = null; paintPreview('', ''); } };
 }
 async function previewVoice(id) {
   const v = M.VOICES.find((x) => x.id === id);
   if (!v) return;
   unlockAudio();
   stopPreview();
+  const seq = S.pvSeq;
   const speed = speedNow();
   if (root.apiKey) {
     const style = E.speechToneStyle(P && P.scenes.length ? toneId() : E.analyzeTone(PREVIEW_TEXT, P && P.plan));
     const ck = `${id}|${style}|${PREVIEW_TEXT}`;
     const mem = pvCache.get(ck);
     if (mem) {                        // 이미 만든 미리듣기는 기다림 없이 바로
-      try { await engine.resume(); playVoicePreview(mem, speed, id); } catch (e) { paintPreview('', ''); }
+      try { await engine.resume(); if (seq === S.pvSeq) playVoicePreview(mem, speed, id); } catch (e) { paintPreview('', ''); }
       return;
     }
     setVoiceCard(id, 'loading');      // 카드를 누른 즉시 '불러오는 중…'으로 바뀐다
@@ -1150,43 +1226,82 @@ async function previewVoice(id) {
         clipPut(ck, raw);
       }
       pvCache.set(ck, raw);
-      if (!$('#editor').hidden && P.design.voice !== id) { setVoiceCard('', ''); return; }  // 준비하는 사이 다른 목소리를 골랐다
+      if (seq !== S.pvSeq) return;                                                        // 준비하는 사이 다른 미리듣기를 눌렀다
+      if (!$('#editor').hidden && P.design.voice !== id) { paintPreview('', ''); return; }  // 준비하는 사이 다른 목소리를 골랐다
       await engine.resume();
+      if (seq !== S.pvSeq) return;
       playVoicePreview(raw, speed, id);
       return;
-    } catch (e) { setVoiceCard('', ''); toast(`${e.message} 브라우저 음성으로 대신 들려드려요.`, 'err'); }
+    } catch (e) { paintPreview('', ''); toast(`${e.message} 브라우저 음성으로 대신 들려드려요.`, 'err'); }
   }
-  if (!('speechSynthesis' in window)) { toast('이 브라우저는 음성 미리듣기를 지원하지 않아요.', 'err'); return; }
+  // 키 없이: 브라우저 내장 음성으로 미리듣기 — 아이폰 사파리는 cancel 직후 speak 하면 묻히는 경우가 있어 살짝 띄운다
+  if (!('speechSynthesis' in window)) { toast('이 브라우저는 음성 미리듣기를 지원하지 않아요. AI 키를 넣으면 실제 성우 목소리로 미리듣기돼요.', 'err'); return; }
   const u = new SpeechSynthesisUtterance(PREVIEW_TEXT);
-  u.lang = 'ko-KR'; u.pitch = v.pitch; u.rate = Math.min(2, (v.rate || 1) * speed);
-  const ko = speechSynthesis.getVoices().find((x) => /^ko/i.test(x.lang));
-  if (ko) u.voice = ko;
-  u.onend = () => paintPreview('', '');
-  paintPreview('voice', id);
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  u.lang = 'ko-KR'; u.pitch = v.pitch; u.rate = Math.min(2, (v.rate || 1) * speed); u.volume = 1;
+  try { const ko = speechSynthesis.getVoices().find((x) => /^ko/i.test(x.lang)); if (ko) u.voice = ko; } catch (e) { /* noop */ }
+  paintPreview('voice', id, 'playing');
+  S.speakId = id;
+  let started = false;
+  u.onstart = () => { started = true; };
+  u.onend = () => { if (S.speakId === id) paintPreview('', ''); };
+  u.onerror = () => { if (S.speakId === id) paintPreview('', ''); };
+  try { speechSynthesis.cancel(); } catch (e) { /* noop */ }
+  clearTimeout(S.speakT); clearTimeout(S.speakChk);
+  S.speakT = setTimeout(() => {
+    if (S.speakId !== id) return;
+    try { speechSynthesis.speak(u); } catch (e) { /* noop */ }
+    S.speakChk = setTimeout(() => {
+      if (S.speakId === id && !started) {
+        paintPreview('', '');
+        toast('이 기기에서는 브라우저 음성이 나오지 않아요. 무음 스위치를 끄거나, 열쇠에서 Gemini 키를 넣으면 실제 성우 목소리로 미리듣기돼요.');
+      }
+    }, 1500);
+  }, 70);
 }
 function stopPreview() {
-  if (S.preview) { try { S.preview.stop(); } catch (e) { /* noop */ } S.preview = null; }
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if (S.preview) { try { engine.stopSource(S.preview); } catch (e) { /* noop */ } S.preview = null; }
+  if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) { /* noop */ } }
+  S.speakId = ''; clearTimeout(S.speakT); clearTimeout(S.speakChk);
+  S.pvSeq = (S.pvSeq || 0) + 1;
+  bgmPreviewSeq++;
   paintPreview('', '');
 }
-/** 배경음악 한 곡 미리듣기 — 카드를 누르면 그 자리에서 소리가 나고 카드에 재생 표시가 켜진다 */
+let bgmPreviewSeq = 0;
+/** 배경음악 한 곡 미리듣기 — 누르는 즉시 지금 나던 소리를 완전히 끊고, 준비되면 그 곡만 새로 재생한다 (겹침 없음) */
 async function previewBgm(id) {
   if (!id || id === 'none') return;
   unlockAudio();
   stopPreview(); pause();
-  paintPreview('bgm', id);
+  const seq = bgmPreviewSeq;
+  paintPreview('bgm', id, 'loading');
   try {
     const buf = await M.getBgmBuffer(id);
+    if (seq !== bgmPreviewSeq) return;                         // 기다리는 사이 다른 곡을 골랐다
     if (!buf) { paintPreview('', ''); return; }
     await engine.resume();
+    if (seq !== bgmPreviewSeq) return;
     const src = engine.playBuffer(buf, -6);
     if (!src) { paintPreview('', ''); return; }
     S.preview = src;
-    const end = () => { if (S.preview === src) { S.preview = null; paintPreview('', ''); } };
-    src.onended = end;
-    setTimeout(end, 8000);
+    paintPreview('bgm', id, 'playing');
+    src.onended = () => { if (S.preview === src) { S.preview = null; paintPreview('', ''); } };
   } catch (e) { paintPreview('', ''); toast('음악을 재생하지 못했어요.', 'err'); }
+}
+/** 배경음악 버퍼를 미리 만들어 둔다 — 첫 터치 때 기다리지 않고 바로 소리가 나게 */
+let bgmWarmTimer = 0;
+function prewarmBgms() {
+  if (!P) return;
+  const first = (P.bgm.id && P.bgm.id !== 'none') ? P.bgm.id : (P.bgmLast || 'brightPiano');
+  const list = [first, ...M.BGM_RECOMMENDED.filter((x) => x !== first)];
+  let i = 0;
+  clearTimeout(bgmWarmTimer);
+  const next = () => {
+    if (!P || i >= list.length) return;
+    const id = list[i++];
+    const p = M.bgmReady(id) ? Promise.resolve() : M.getBgmBuffer(id);
+    p.catch(() => null).then(() => { bgmWarmTimer = setTimeout(next, 80); });
+  };
+  bgmWarmTimer = setTimeout(next, 120);
 }
 
 /* ───────────────────────── 3단계 · 편집 ───────────────────────── */
@@ -1200,11 +1315,13 @@ function renderEdit() {
   }).join('');
   $('#bgmSel').value = (P.bgm.id && P.bgm.id !== 'none') ? P.bgm.id : (P.bgmLast || 'brightPiano');
   renderFaceUI();
+  syncVoiceControls();
   const ph3 = facePhoto(); if (ph3 && faceNeedsDetect(ph3)) detectFaces([ph3], true);
   S.tlSig = '';
   renderTimeline();
   renderSceneProp();
   M.getBgmBuffer(P.bgm.id || 'brightPiano').catch(() => null);
+  if (!S.bgmWarm) { S.bgmWarm = true; prewarmBgms(); }
   if (root.apiKey && P.design.voice !== 'none') {
     $('#voiceStatus').className = 'voice-status';
     const vname = (M.VOICES.find((v) => v.id === P.design.voice) || {}).name;
@@ -1216,10 +1333,36 @@ function renderEdit() {
     $('#voiceStatus').textContent = '키 없이도 대본·자막·저장까지 무료예요. 목소리만 빠지고 자막·음악은 그대로 들어가요.';
   } else {
     $('#voiceStatus').className = 'voice-status';
-    $('#voiceStatus').textContent = '';
+    $('#voiceStatus').textContent = '자막만 모드예요. 배경음악은 그대로 들어가요.';
   }
   const mk = $('#voiceMake3');
   if (mk) mk.hidden = !(root.apiKey && P.design.voice !== 'none' && !voiceFresh());
+  const pill = $('#voicePropPill');
+  if (pill) {
+    const vn = P.design.voice === 'none' ? '자막만' : (M.VOICES.find((v) => v.id === P.design.voice) || {}).name || '';
+    const st = voiceFresh() ? '준비 완료' : (root.apiKey ? '만들기 전' : '키 없음');
+    pill.textContent = `${vn} · ${speedText()} · ${st}`;
+  }
+  const sp3 = $('#pcSpeedRow3'); if (sp3) sp3.hidden = P.design.voice === 'none';
+}
+/** 2·3·4단계 목소리 선택 칸과 2단계 성우 카드를 같은 값으로 맞춘다 */
+function syncVoiceControls() {
+  ['#voiceSel3', '#voiceSel4'].forEach((s) => { const el = $(s); if (el && el.value !== P.design.voice) el.value = P.design.voice; });
+  $$('#voiceGrid [data-voice]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.voice === P.design.voice)));
+  setSpeed(root.settings.voiceSpeed);
+}
+/** 3단계에서 배경음악을 바꾼다 — 지금 나던 소리(미리듣기·본편)를 즉시 완전히 끊고 새 곡으로 바로 바꾼다 */
+function applyBgm3(id) {
+  if (!P || !id) return;
+  const wasPlaying = S.playing; const t = S.time;
+  stopPreview(); pause();
+  P.bgm.id = id; P.bgmLast = id;
+  const sw = $('#bgmSwitch3'); if (sw) sw.checked = true;
+  const sel = $('#bgmSel'); if (sel && sel.value !== id) sel.value = id;
+  S.tl = null; S.tlSig = '';
+  changed();
+  if (wasPlaying) { S.time = t; play(); }     // 듣던 중이었으면 같은 지점에서 새 곡으로 이어 재생
+  else previewBgm(id);                         // 아니면 새 곡을 바로 미리듣기
 }
 function setSeg(sel, v) { $$(`${sel} button`).forEach((b) => b.setAttribute('aria-checked', b.dataset.v === v)); }
 function renderTimeline() {
@@ -1291,6 +1434,7 @@ function renderSceneProp() {
 }
 
 /* ── 얼굴 가리기 · 워터마크 (2·3단계 공용) ── */
+const FACE_VER = 3;                 // 3 = full-range 타일 감지(여러 얼굴) — 예전 캐시는 다시 찾는다
 function facePhoto() { const ts = curScene(); return ts ? findPhoto(P, ts.photoId) : null; }
 function defaultFaceRect() { return { x: 0.5 - 0.19, y: 0.32 - 0.16, w: 0.38, h: 0.32 }; }
 const FACE_LABEL = { none: '원본 그대로', sticker: '스티커', mask: '가면', blur: '블러' };
@@ -1299,7 +1443,8 @@ let detecting = false;
 let detectingP = null;
 
 /* 장면(사진)별 따로 가리기 — P.faceScenes[photoId] = { mode:'inherit'|'none'|'mask'|'sticker'|'blur', mask, sticker, dx, dy, scale }
-   dx·dy 는 얼굴 박스 폭·높이 기준 이동량, scale 은 가면/스티커 크기 배율.
+   얼굴마다 옮긴 위치·크기는 P.faces[photoId][i].adj = { x, y, s } 에 따로 저장한다(얼굴 여러 명 중 하나만 옮길 수 있게).
+   dx·dy·scale 은 예전 버전 장면 보정값 — 새 얼굴 adj 가 없을 때만 쓴다.
    mode 가 없거나 'inherit' 이면 2단계의 전체 설정(P.face)을 따른다. */
 function sceneFaceOverride(photoId) {
   const o = photoId && P.faceScenes ? P.faceScenes[photoId] : null;
@@ -1321,8 +1466,10 @@ function effectiveFace(photoId) {
   return { mode: 'none', id: '', adj: null, ov: null, inherit: true };
 }
 function faceAdj(o) { return o ? { x: +o.dx || 0, y: +o.dy || 0, s: +o.scale || 1 } : null; }
+function faceOwnAdj(f) { return f && f.adj ? { x: +f.adj.x || 0, y: +f.adj.y || 0, s: +f.adj.s || 1 } : null; }
+const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o || {}, k);
 function faceDisplayName(e) {
-  if (!e) return '원본 그대로';
+  if (!e || !e.mode || e.mode === 'none') return '원본 그대로';
   if (e.mode === 'mask') return E.stickerOf(e.id).name;
   if (e.mode === 'sticker') return `${E.stickerOf(e.id).name} 스티커`;
   if (e.mode === 'blur') return '얼굴 블러';
@@ -1333,7 +1480,8 @@ function faceSummaryText() {
   const g = P.face.mode || 'none';
   const gTxt = g === 'none' ? '원본 그대로' : g === 'blur' ? '블러 · 얼굴 전체' : g === 'mask' ? `가면 · ${esc(E.stickerOf(P.face.mask).name)}` : `스티커 · ${esc(E.stickerOf(P.face.sticker).name)}`;
   const ids = P.photos.map((ph) => ph.id).filter((id) => P.faceScenes && P.faceScenes[id]);
-  if (!ids.length) return gTxt;
+  const totalFaces = P.photos.reduce((a, ph) => a + ((P.faces[ph.id] || []).length), 0);
+  if (!ids.length) return g === 'none' ? gTxt : `${gTxt}${totalFaces ? ` <span style="color:#8B94A3">· 얼굴 ${totalFaces}곳</span>` : ''}`;
   const count = {};
   ids.forEach((id) => { const e = effectiveFace(id); const k = e.mode === 'none' ? '원본 그대로' : faceDisplayName(e); count[k] = (count[k] || 0) + 1; });
   const extra = Object.entries(count).map(([k, n]) => `${esc(k)} ${n}장면`).join(' · ');
@@ -1347,15 +1495,15 @@ function applyFaceA() {
     return { mode: e.mode, sticker: e.id, adj: faceAdj(e.ov) };
   };
 }
-/** 이 사진에 가리기를 적용하는데 아직 얼굴을 못 찾았거나, 예전 캐시(eyes 없음)라 다시 찾아야 하면 true */
+/** 이 사진에 가리기를 적용하는데 아직 안 찾아 봤거나, 예전 캐시라 다시 찾아야 하면 true */
 function faceNeedsDetect(ph) {
   if (!ph || ph.origin === 'sample') return false;
   const e = effectiveFace(ph.id);
   if (!e.mode || e.mode === 'none') return false;
+  if (!hasOwn(P.faces, ph.id)) return true;
   const fs = P.faces[ph.id];
-  if (!Array.isArray(fs) || !fs.length) return true;
-  if ((P.faceVer || 0) >= 2) return false;
-  return fs.some((f) => !(f && Array.isArray(f.eyes) && f.eyes.length === 2));
+  if (Array.isArray(fs) && fs.length && (P.faceVer || 0) < FACE_VER) return true;
+  return false;
 }
 
 /** 스티커 5종 버튼 — 캔버스에 실제 엔진과 같은 그림을 그려 보여 준다 */
@@ -1368,6 +1516,7 @@ function maskButtonsHtml() {
 }
 function paintStickerButtons() {
   $$('[data-stk]').forEach((c) => {
+    if (!c.isConnected) return;
     const ctx = c.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
@@ -1376,6 +1525,12 @@ function paintStickerButtons() {
   });
 }
 const faceCount = () => getPool(P).all.filter((ph) => (P.faces[ph.id] || []).length).length;
+function faceStats() {
+  const list = getPool(P).all.filter((ph) => ph.origin !== 'sample');
+  let photos = 0, faces = 0;
+  list.forEach((ph) => { const n = (P.faces[ph.id] || []).length; if (n) { photos++; faces += n; } });
+  return { total: list.length, photos, faces };
+}
 /** 2단계·3단계 얼굴 가리기 / 워터마크 상태를 한 번에 맞춘다 */
 function renderFaceUI() {
   const gmode = P.face.mode || 'none';
@@ -1400,10 +1555,13 @@ function renderFaceUI() {
   $$('#maskRow3 [data-mask]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mask === (ov ? ov.mask : P.face.mask))));
   const pill = $('#faceScenePill'); if (pill) pill.textContent = ph ? (ov ? '이 장면만 따로' : '2단계 설정 따름') : '';
   const posRow = $('#facePosRow');
-  if (posRow) posRow.hidden = !ph || !(e.mode === 'mask' || e.mode === 'sticker');
+  if (posRow) posRow.hidden = !ph || !(e.mode === 'mask' || e.mode === 'sticker' || e.mode === 'blur');
   const posState = $('#facePosState');
-  if (posState) posState.textContent = (ov && (Math.abs(ov.dx || 0) > 1e-4 || Math.abs(ov.dy || 0) > 1e-4 || Math.abs((ov.scale || 1) - 1) > 1e-4))
-    ? `옮김 ${Math.round((ov.dx || 0) * 100)}%·${Math.round((ov.dy || 0) * 100)}% · 크기 ${Math.round((ov.scale || 1) * 100)}%` : '';
+  if (posState) {
+    const nFaces = ph ? (P.faces[ph.id] || []).length : 0;
+    const own = ph ? (P.faces[ph.id] || []).filter((f) => f && f.adj).length : 0;
+    posState.textContent = nFaces ? `얼굴 ${nFaces}곳${own ? ` · ${own}곳 옮김` : ''}` : '';
+  }
   // ── 워터마크
   $$('#wmSeg [data-wm]').forEach((b) => b.setAttribute('aria-checked', String(!!P.design.watermark === (b.dataset.wm === 'on'))));
   const win = $('#wmText');
@@ -1416,23 +1574,24 @@ function renderFaceUI() {
   }
   paintStickerButtons();
   setFaceNote();
+  scheduleFaceStrip();
 }
 /** 진행·결과 안내 문구 + 적용됨 상태 배지 (2·3단계 두 곳에 같이) */
 function setFaceNote(msg) {
   const gmode = P.face.mode || 'none';
   let t = msg;
   if (!t) {
+    const st = faceStats();
     if (gmode === 'none') t = '원본 그대로예요. 얼굴을 가리려면 가면·스티커·블러를 고르세요.';
     else if (detecting) t = '얼굴 찾는 중…';
-    else if (faceCount()) {
-      const n = getPool(P).all.length, cc = faceCount();
-      if (gmode === 'blur') t = `사진 ${n}장 중 ${cc}장에서 얼굴을 찾아 블러로 가렸어요. 얼굴 전체를 빈틈없이 가려요.`;
-      else if (gmode === 'mask') t = `사진 ${n}장 중 ${cc}장에서 얼굴을 찾아 ${E.stickerOf(P.face.mask).name}으로 가렸어요. 눈·눈썹은 빈틈없이 가리고 입·미소는 살려요.`;
-      else t = `사진 ${n}장 중 ${cc}장에서 얼굴을 찾아 ${E.stickerOf(P.face.sticker).name} 스티커로 가렸어요. 얼굴 전체를 빈틈없이 덮어요.`;
-    }
-    else t = '얼굴을 찾지 못했어요. 3단계에서 사진을 눌러 가릴 곳을 직접 정할 수 있어요.';
+    else if (st.faces) {
+      if (gmode === 'blur') t = `사진 ${st.total}장 중 ${st.photos}장에서 얼굴 ${st.faces}곳을 찾아 블러로 가렸어요. 얼굴 전체를 빈틈없이 가려요.`;
+      else if (gmode === 'mask') t = `사진 ${st.total}장 중 ${st.photos}장, 얼굴 ${st.faces}곳을 찾아 ${E.stickerOf(P.face.mask).name}으로 가렸어요. 눈·눈썹은 빈틈없이 가리고 입·미소는 살려요.`;
+      else t = `사진 ${st.total}장 중 ${st.photos}장, 얼굴 ${st.faces}곳을 찾아 ${E.stickerOf(P.face.sticker).name} 스티커로 가렸어요. 얼굴 전체를 빈틈없이 덮어요.`;
+    } else t = '얼굴을 찾지 못했어요. 아래 사진을 눌러 가릴 곳을 직접 정하거나 “얼굴 다시 찾기”를 눌러 보세요.';
   }
   const a = $('#faceNote2'); if (a) a.textContent = t;
+  const redetect = $('#faceRedetect'); if (redetect) redetect.disabled = detecting;
   // ── 2단계: "✓ [가면 이름] 적용됨" 배지
   const badge2 = $('#faceApplied2');
   if (badge2) {
@@ -1440,7 +1599,8 @@ function setFaceNote(msg) {
     else {
       badge2.hidden = false; badge2.className = 'face-applied ok';
       const name = faceDisplayName({ mode: gmode, id: gmode === 'mask' ? P.face.mask : gmode === 'sticker' ? P.face.sticker : '' });
-      badge2.innerHTML = `<svg><use href="#i-check"/></svg><b>${esc(name)} 적용됨</b><span>${detecting ? '얼굴 찾는 중…' : '고르는 즉시 미리보기에 반영돼요 · 아래 적용 버튼으로 한 번에 저장해요'}</span>`;
+      const st = faceStats();
+      badge2.innerHTML = `<svg><use href="#i-check"/></svg><b>${esc(name)} 적용됨</b><span>${detecting ? '얼굴 찾는 중…' : (st.faces ? `얼굴 ${st.faces}곳 · ` : '') + '고르는 즉시 미리보기에 반영돼요'}</span>`;
     }
   }
   const apply2 = $('#faceApply2');
@@ -1471,61 +1631,64 @@ function setFaceNote(msg) {
 }
 
 /** 사진들에서 얼굴을 찾아 좌표(faces)를 저장한다. 미리보기·영상은 저장된 좌표만 그린다.
- *  예전 프로젝트의 faces 캐시에 눈 좌표(eyes)가 없으면(20261218f 이전 감지) 건너뛰지 않고 다시 찾아 eyes 를 채운다. */
-async function detectFaces(photos, quiet) {
+ *  여러 명이 있는 사진은 타일로 나눠 찾는다(face.js). 찾은 결과가 빈 사진도 P.faces[id]=[] 로 남겨 다시 안 찾는다.
+ *  force=true 면 이미 찾은 사진도 지우고 다시 찾는다. */
+async function detectFaces(photos, quiet, force) {
   if (detecting) return detectingP;
-  const list = (photos || getPool(P).all).filter((ph) => ph && ph.origin !== 'sample');
-  const todo = list.filter((ph) => {
+  const all = (photos || getPool(P).all).filter((ph) => ph && ph.origin !== 'sample');
+  if (force) all.forEach((ph) => { delete P.faces[ph.id]; });
+  const needsWork = (ph) => {
+    if (!hasOwn(P.faces, ph.id)) return true;
     const fs = P.faces[ph.id];
-    if (!Array.isArray(fs) || !fs.length) return true;
-    if ((P.faceVer || 0) >= 2) return false;
-    return fs.some((f) => !(f && Array.isArray(f.eyes) && f.eyes.length === 2));
-  });
+    if (Array.isArray(fs) && fs.length && (P.faceVer || 0) < FACE_VER) return true;   // 예전 감지 결과(얼굴 1곳만 잡히던 것)는 다시 찾는다
+    return false;
+  };
+  const todo = all.filter(needsWork);
   if (!todo.length) {
-    if ((P.faceVer || 0) < 2) { P.faceVer = 2; S.dirty = true; }
-    setFaceNote(); S.dirty = true;
+    if ((P.faceVer || 0) < FACE_VER) { P.faceVer = FACE_VER; S.dirty = true; }
+    setFaceNote(); S.dirty = true; scheduleFaceStrip(0);
     return;
   }
   detecting = true;
   setFaceNote('얼굴 감지 준비 중… (처음 한 번만 모델을 받아요)');
   detectingP = (async () => {
+    let foundPhotos = 0, foundFaces = 0, failed = 0;
     try {
       await F.ensure();
-      let found = 0, failed = 0;
       for (let i = 0; i < todo.length; i++) {
         const ph = todo[i];
-        setFaceNote(`얼굴 찾는 중… ${i + 1}/${todo.length}`);
+        setFaceNote(`얼굴 찾는 중… ${i + 1}/${todo.length}장 · 지금까지 ${foundPhotos}장 ${foundFaces}곳`);
         try {
           const img = (await photoReady(ph)) || photoImg(ph);
-          if (!img) continue;
+          if (!img) { failed++; continue; }
           const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
-          if (!iw || !ih) continue;
+          if (!iw || !ih) { failed++; continue; }
           const boxes = await F.detectFaces(img);
-          if (boxes.length) {
-            P.faces[ph.id] = boxes.map((b) => {
-              const o = {
-                x: clamp(b.x / iw, 0, 1), y: clamp(b.y / ih, 0, 1),
-                w: clamp(b.w / iw, 0.02, 1), h: clamp(b.h / ih, 0.02, 1),
-              };
-              if (Array.isArray(b.eyes) && b.eyes.length === 2) {
-                o.eyes = b.eyes.map((e) => ({ x: clamp(e.x / iw, 0, 1), y: clamp(e.y / ih, 0, 1) }));
-              }
-              return o;
-            });
-            found++;
-          }
+          P.faces[ph.id] = boxes.map((b) => {
+            const o = {
+              x: clamp(b.x / iw, 0, 1), y: clamp(b.y / ih, 0, 1),
+              w: clamp(b.w / iw, 0.02, 1), h: clamp(b.h / ih, 0.02, 1),
+            };
+            if (b.score != null) o.score = +(+b.score).toFixed(2);
+            if (Array.isArray(b.eyes) && b.eyes.length === 2) {
+              o.eyes = b.eyes.map((e) => ({ x: clamp(e.x / iw, 0, 1), y: clamp(e.y / ih, 0, 1) }));
+            }
+            return o;
+          });
+          if (boxes.length) { foundPhotos++; foundFaces += boxes.length; }
         } catch (e) { failed++; /* 한 장 실패는 건너뛰고 계속 */ }
-        if (i % 2 === 1) await new Promise((r) => setTimeout(r, 0));   // 화면이 멈추지 않게
+        S.dirty = true;
+        await new Promise((r) => setTimeout(r, 0));   // 화면이 멈추지 않게
       }
-      if (!failed) P.faceVer = 2;   // 이번에 다 찾았으면 다음부터는 다시 찾지 않는다
+      if (!failed) P.faceVer = FACE_VER;   // 이번에 다 찾았으면 다음부터는 다시 찾지 않는다
       S.dirty = true; changed();
-      window.__lastFace = { photos: todo.length, found, failed, covered: Object.keys(P.faces).length, faceVer: P.faceVer, boxes: JSON.parse(JSON.stringify(P.faces)) };
-      if (!quiet) toast(found ? `사진 ${found}장에서 얼굴을 찾아 가렸어요.` : '얼굴을 찾지 못했어요. 3단계에서 사진을 눌러 직접 지정할 수 있어요.', found ? 'ok' : '');
+      window.__lastFace = { photos: todo.length, found: foundPhotos, faces: foundFaces, failed, covered: Object.keys(P.faces).length, faceVer: P.faceVer, boxes: JSON.parse(JSON.stringify(P.faces)) };
+      if (!quiet) toast(foundPhotos ? `사진 ${foundPhotos}장에서 얼굴 ${foundFaces}곳을 찾았어요.` : '얼굴을 찾지 못했어요. 사진을 눌러 가릴 곳을 직접 정할 수 있어요.', foundPhotos ? 'ok' : '');
     } catch (e) {
-      toast('얼굴 자동 감지를 불러오지 못했어요. 3단계에서 사진을 눌러 가릴 곳을 직접 정해 주세요.', 'err');
+      toast('얼굴 자동 감지를 불러오지 못했어요. 사진을 눌러 가릴 곳을 직접 정해 주세요.', 'err');
     } finally {
       detecting = false; detectingP = null;
-      setFaceNote(); renderFaceUI(); renderFaceEditor(); S.dirty = true;
+      setFaceNote(); renderFaceUI(); renderFaceEditor(); scheduleFaceStrip(0); S.dirty = true;
     }
   })();
   return detectingP;
@@ -1548,8 +1711,8 @@ async function applyFaceAll() {
   if (detecting) await detectingP;
   renderFaceUI(); S.dirty = true; saveNow();
   const name = faceDisplayName({ mode: gmode, id: gmode === 'mask' ? P.face.mask : gmode === 'sticker' ? P.face.sticker : '' });
-  const cc = faceCount();
-  toast(cc ? `${name} 설정이 적용됐어요!` : `${name} 설정을 적용했어요. 얼굴을 찾지 못해 3단계에서 직접 정해 주세요.`, cc ? 'ok' : '');
+  const st = faceStats();
+  toast(st.faces ? `${name} 설정이 적용됐어요! 얼굴 ${st.faces}곳` : `${name} 설정을 적용했어요. 얼굴을 찾지 못하면 사진을 눌러 직접 정해 주세요.`, st.faces ? 'ok' : '');
 }
 /** 3단계 · 이 장면만 따로 가리기 방식 */
 function setSceneFaceMode(mode) {
@@ -1566,7 +1729,7 @@ function setSceneFaceMode(mode) {
     };
   }
   S.tlSig = '';
-  renderFaceUI(); renderFaceEditor(); changed(); S.dirty = true;
+  renderFaceUI(); renderFaceEditor(); changed(); S.dirty = true; scheduleFaceStrip();
   if (m === 'mask' || m === 'sticker' || m === 'blur') detectFaces([ph], true);
 }
 /** 3단계 초록 버튼 — 이 장면에 적용(감지 확인 + 저장 + 토스트) */
@@ -1578,7 +1741,7 @@ async function applyFaceScene() {
     await detectFaces([ph], true);
     if (detecting) await detectingP;
   }
-  changed(); saveNow(); renderFaceUI(); renderFaceEditor(); S.dirty = true;
+  changed(); saveNow(); renderFaceUI(); renderFaceEditor(); S.dirty = true; scheduleFaceStrip(0);
   if (e.mode === 'none') toast('이 장면은 원본 그대로 두었어요.', '');
   else toast(`이 장면에 ${faceDisplayName(e)} 적용됐어요!`, 'ok');
 }
@@ -1589,31 +1752,95 @@ function setWatermark(on) {
   if (P.design.watermark) toast('오른쪽 아래에 워터마크를 넣어요. 문구를 비우면 “쇼츠픽 Pro”가 들어갑니다.', 'ok');
 }
 
-/* ── 3단계 · 얼굴 위치·크기 편집 모달 ──
-   작업본(S.fe)에서 끌기·화살표·크기 슬라이더로 가면/스티커를 옮기고, 초록 “✓ 이 장면에 적용”을 누르면
-   P.faces[사진] 과 P.faceScenes[사진] 에 저장한다. 취소하면 아무것도 바꾸지 않는다. */
-function openFacePos() {
-  const ph = facePhoto(); if (!ph) return;
-  const e = effectiveFace(ph.id);
-  if (e.mode !== 'mask' && e.mode !== 'sticker') { toast('가면이나 스티커를 고르면 위치·크기를 조정할 수 있어요.', ''); return; }
-  const dlg = $('#facePos');
-  S.fe = {
-    phId: ph.id, mode: e.mode, id: e.id,
-    faces: JSON.parse(JSON.stringify(P.faces[ph.id] || [])),
-    dx: e.ov ? (+e.ov.dx || 0) : 0, dy: e.ov ? (+e.ov.dy || 0) : 0, scale: e.ov ? (+e.ov.scale || 1) : 1,
-  };
-  const sub = $('#facePosSub');
-  if (sub) sub.textContent = `${e.inherit ? '2단계 전체 설정' : '이 장면만 따로'} · ${faceDisplayName(e)} — 사진을 끌면 옮겨지고, 화살표로 미세 조정해요. 빈 곳을 한 번 누르면 가릴 곳을 추가해요.`;
-  const sc = $('#facePosScale'); if (sc) sc.value = Math.round(S.fe.scale * 100);
-  const sl = $('#facePosScaleLabel'); if (sl) sl.textContent = `${Math.round(S.fe.scale * 100)}%`;
-  if (dlg && dlg.showModal) dlg.showModal(); else if (dlg) dlg.setAttribute('open', '');
-  requestAnimationFrame(() => { sizeFacePosCanvas(); renderFaceEditor(); });
-  if (!S.fe.faces.length) {
-    detectFaces([ph], true).then(() => {
-      if (S.fe && S.fe.phId === ph.id && !S.fe.faces.length) {
-        S.fe.faces = JSON.parse(JSON.stringify(P.faces[ph.id] || []));
-        renderFaceEditor();
+/* ── 2단계 · 사진(장면)별 얼굴 가리기 미리보기 ──
+   사진마다 작은 미리보기 카드에 실제 가리기 결과를 그려 보여 주고, 누르면 그 사진의 얼굴 편집 모달이 열린다. */
+let stripTimer = 0;
+let stripSeq = 0;
+function scheduleFaceStrip(delay = 140) { clearTimeout(stripTimer); stripTimer = setTimeout(renderFaceStrip, delay); }
+async function renderFaceStrip() {
+  const box = $('#faceStrip2');
+  if (!box || !P) return;
+  const items = getPool(P).all.slice(0, MAX_PHOTOS);
+  const seq = ++stripSeq;
+  if (!items.length) { box.innerHTML = '<p class="muted small strip-empty">사진을 넣으면 사진마다 얼굴 가리기 결과를 여기서 바로 볼 수 있어요.</p>'; return; }
+  box.innerHTML = items.map((ph, i) => `<button type="button" class="fstrip-card" data-fstrip="${esc(ph.id)}" aria-label="사진 ${i + 1} 얼굴 가리기 편집">
+      <canvas width="96" height="96" data-fcv="${esc(ph.id)}" aria-hidden="true"></canvas>
+      <span class="fstrip-badge"></span><span class="fstrip-no">${i + 1}</span></button>`).join('');
+  for (let i = 0; i < items.length; i++) {
+    if (seq !== stripSeq) return;
+    const ph = items[i];
+    let img = null;
+    try { img = await loadImage(thumbSrc(ph)); } catch (e) { img = null; }
+    if (!img || seq !== stripSeq) continue;
+    const cv = box.querySelector(`[data-fcv="${CSS.escape(ph.id)}"]`);
+    if (!cv) continue;
+    const ctx = cv.getContext('2d');
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    const k = Math.max(96 / iw, 96 / ih);
+    const dw = iw * k, dh = ih * k, dx = (96 - dw) / 2, dy = (96 - dh) / 2;
+    ctx.clearRect(0, 0, 96, 96);
+    ctx.drawImage(img, dx, dy, dw, dh);
+    const e = effectiveFace(ph.id);
+    const fs = P.faces[ph.id] || [];
+    if (e.mode !== 'none') {
+      for (const f of fs) {
+        const fx = dx + f.x * dw, fy = dy + f.y * dh, fw = f.w * dw, fh = f.h * dh;
+        const adj = faceOwnAdj(f) || (e.ov ? faceAdj(e.ov) : null);
+        try { E.drawFaceCover(ctx, e.mode, e.id, img, f, fx, fy, fw, fh, adj); } catch (err) { /* noop */ }
       }
+    }
+    const card = cv.parentElement;
+    const badge = card && card.querySelector('.fstrip-badge');
+    if (badge) {
+      const ov = !!sceneFaceOverride(ph.id);
+      if (ov) { badge.textContent = '따로'; badge.className = 'fstrip-badge own'; }
+      else if (fs.length) { badge.textContent = `얼굴 ${fs.length}`; badge.className = 'fstrip-badge'; }
+      else if (ph.origin === 'sample') { badge.textContent = '샘플'; badge.className = 'fstrip-badge none'; }
+      else if (e.mode === 'none') { badge.textContent = ''; }
+      else { badge.textContent = '없음'; badge.className = 'fstrip-badge none'; }
+    }
+    if (card) { card.classList.toggle('own', !!sceneFaceOverride(ph.id)); card.classList.toggle('dim', e.mode === 'none' || !fs.length); }
+  }
+}
+
+/* ── 얼굴 위치·크기 · 이 사진만 편집 모달 (2단계 사진 카드 / 3단계 “얼굴 위치·크기 조정”) ──
+   작업본(S.fe)에서 얼굴 하나를 골라 끌기·화살표·크기 슬라이더로 옮기고, 빈 곳을 눌러 가릴 곳을 추가한다.
+   초록 “✓ 이 장면에 적용”을 누르면 P.faces[사진] 과 P.faceScenes[사진] 에 저장한다. 취소하면 아무것도 바꾸지 않는다. */
+function feEff() {
+  if (!S.fe) return { mode: 'none', id: '' };
+  const m = S.fe.ovMode;
+  if (m === 'inherit') {
+    const g = P.face.mode || 'none';
+    return { mode: g, id: g === 'mask' ? (P.face.mask || 'venetian') : g === 'sticker' ? (P.face.sticker || 'smile') : '' };
+  }
+  if (m === 'mask') return { mode: 'mask', id: S.fe.ovMask };
+  if (m === 'sticker') return { mode: 'sticker', id: S.fe.ovSticker };
+  if (m === 'blur') return { mode: 'blur', id: '' };
+  return { mode: 'none', id: '' };
+}
+function openFacePos(photoId) {
+  const ph = (photoId && findPhoto(P, photoId)) || facePhoto();
+  if (!ph) return;
+  const e = effectiveFace(ph.id);
+  const ov = sceneFaceOverride(ph.id);
+  const img = photoImg(ph);
+  const iw = img ? (img.naturalWidth || img.width) : 1, ih = img ? (img.naturalHeight || img.height) : 1;
+  const faces = JSON.parse(JSON.stringify(P.faces[ph.id] || []));
+  S.fe = {
+    phId: ph.id, ovMode: ov ? ov.mode : 'inherit',
+    ovMask: (ov && E.MASK_STICKERS.some((s) => s.id === ov.mask)) ? ov.mask : (P.face.mask || 'venetian'),
+    ovSticker: (ov && E.FACE_STICKERS.some((s) => s.id === ov.sticker)) ? ov.sticker : (P.face.sticker || 'smile'),
+    faces, sel: faces.length ? 0 : -1, aspect: iw / Math.max(1, ih),
+  };
+  const dlg = $('#facePos');
+  if (dlg && dlg.showModal) { try { dlg.showModal(); } catch (err) { dlg.setAttribute('open', ''); } } else if (dlg) dlg.setAttribute('open', '');
+  renderFeControls(); renderFaceEditor();
+  requestAnimationFrame(() => { sizeFacePosCanvas(); renderFaceEditor(); });
+  if (!faces.length && feEff().mode !== 'none' && ph.origin !== 'sample') {
+    detectFaces([ph], true).then(() => {
+      if (!S.fe || S.fe.phId !== ph.id || S.fe.faces.length) return;
+      const found = P.faces[ph.id] || [];
+      if (found.length) { S.fe.faces = JSON.parse(JSON.stringify(found)); if (S.fe.sel < 0) S.fe.sel = 0; renderFeControls(); renderFaceEditor(); }
     });
   }
 }
@@ -1621,21 +1848,61 @@ function closeFacePos() {
   S.fe = null;
   const dlg = $('#facePos');
   if (dlg && dlg.open) { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
-  renderFaceUI(); S.dirty = true;
+  renderFaceUI(); S.dirty = true; scheduleFaceStrip(0);
 }
 function sizeFacePosCanvas() {
   const c = $('#facePosCanvas'); if (!c || !S.fe) return;
   const ph = findPhoto(P, S.fe.phId); if (!ph) return;
   const img = photoImg(ph);
-  const iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1;
+  const iw = (img && (img.naturalWidth || img.width)) || 1, ih = (img && (img.naturalHeight || img.height)) || 1;
   const dlg = $('#facePos');
   const sw = Math.max(140, (dlg && dlg.clientWidth ? dlg.clientWidth - 26 : Math.min(360, window.innerWidth - 40)));
-  // 화면 높이에서 제목·안내·화살표·슬라이더·버튼 자리(약 330px)를 뺀 만큼만 사진이 커진다 (390×844에서 스크롤 없이 다 보이게)
-  const sh = Math.max(150, window.innerHeight - 360);
+  // 화면 높이에서 제목·방식 버튼·모양 줄·화살표·슬라이더·버튼 자리(약 470px)를 뺀 만큼만 사진이 커진다
+  const sh = Math.max(140, window.innerHeight - (window.innerWidth < 700 ? 470 : 440));
   const k = Math.min(sw / iw, sh / ih);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   c.style.width = `${Math.round(iw * k)}px`; c.style.height = `${Math.round(ih * k)}px`;
   c.width = Math.max(1, Math.round(iw * k * dpr)); c.height = Math.max(1, Math.round(ih * k * dpr));
+}
+/** 얼굴 하나가 화면에 그려지는(옮김·크기 보정을 반영한) 상자 — 캔버스 px */
+function feFaceBox(f, fx, fy, fw, fh) {
+  const a = faceOwnAdj(f) || (S.fe && S.fe.legacyAdj) || { x: 0, y: 0, s: 1 };
+  const cx = fx + fw / 2 + a.x * fw, cy = fy + fh / 2 + a.y * fh;
+  return { x: cx - (fw * a.s) / 2, y: cy - (fh * a.s) / 2, w: fw * a.s, h: fh * a.s, cx, cy };
+}
+function renderFeControls() {
+  if (!S.fe) return;
+  $$('#feModeSeg [data-femode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.femode === S.fe.ovMode)));
+  const fe = feEff();
+  const shapes = $('#feShapes');
+  if (shapes) {
+    if (fe.mode === 'mask') {
+      shapes.hidden = false;
+      if (shapes.dataset.kind !== 'mask') {
+        shapes.dataset.kind = 'mask';
+        shapes.innerHTML = E.MASK_STICKERS.map((s) => `<button type="button" role="radio" data-femask="${s.id}" aria-checked="false" aria-label="${s.name}" title="${s.name}"><canvas width="64" height="64" data-stk="${s.id}" aria-hidden="true"></canvas><span class="stk-name">${esc(s.short || s.name)}</span></button>`).join('');
+      }
+      $$('#feShapes [data-femask]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.femask === S.fe.ovMask)));
+    } else if (fe.mode === 'sticker') {
+      shapes.hidden = false;
+      if (shapes.dataset.kind !== 'sticker') {
+        shapes.dataset.kind = 'sticker';
+        shapes.innerHTML = E.FACE_STICKERS.map((s) => `<button type="button" role="radio" data-festicker="${s.id}" aria-checked="false" aria-label="${s.name} 스티커" title="${s.name}"><canvas width="64" height="64" data-stk="${s.id}" aria-hidden="true"></canvas><span class="stk-name">${esc(s.short || s.name)}</span></button>`).join('');
+      }
+      $$('#feShapes [data-festicker]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.festicker === S.fe.ovSticker)));
+    } else { shapes.hidden = true; shapes.dataset.kind = ''; shapes.innerHTML = ''; }
+    paintStickerButtons();
+  }
+  const idx = Math.max(0, P.photos.findIndex((x) => x.id === S.fe.phId));
+  const sub = $('#facePosSub');
+  if (sub) sub.textContent = `${idx + 1}번 사진 · ${fe.mode === 'none' ? '원본 그대로' : faceDisplayName(fe)}${S.fe.faces.length ? ` · 가린 곳 ${S.fe.faces.length}곳` : ''} — 사진을 끌면 고른 가린 곳이 옮겨지고, 빈 곳을 누르면 가릴 곳이 추가돼요.`;
+  const f = S.fe.faces[S.fe.sel];
+  const s = f && f.adj ? (+f.adj.s || 1) : 1;
+  const sl = $('#facePosScale'); if (sl) { sl.value = Math.round(s * 100); sl.disabled = !f || fe.mode === 'none' || fe.mode === 'blur'; }
+  const lab = $('#facePosScaleLabel'); if (lab) lab.textContent = `${Math.round(s * 100)}%`;
+  const del = $('#feDelete'); if (del) del.disabled = !f;
+  const arrows = $$('.fpm-arrows [data-mv]'); arrows.forEach((b) => { b.disabled = !f; });
+  const clr = $('#facePosClear'); if (clr) clr.disabled = !S.fe.faces.length;
 }
 /** 편집 모달 캔버스에 사진과 (작업본 기준) 가면·스티커를 그린다 — 열려 있을 때만 */
 function renderFaceEditor() {
@@ -1643,6 +1910,7 @@ function renderFaceEditor() {
   if (!c || !dlg || !dlg.open || !S.fe) return;
   const ph = findPhoto(P, S.fe.phId); if (!ph) return;
   const img = photoImg(ph);
+  if (!img) { renderFeControls(); return; }
   const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
   if (!iw || !ih) return;
   const ctx = c.getContext('2d');
@@ -1651,66 +1919,104 @@ function renderFaceEditor() {
   const k = Math.min(c.width / iw, c.height / ih), dw = iw * k, dh = ih * k, dx = (c.width - dw) / 2, dy = (c.height - dh) / 2;
   c._fit = { dx, dy, dw, dh };
   ctx.drawImage(img, dx, dy, dw, dh);
-  const adj = { x: S.fe.dx, y: S.fe.dy, s: S.fe.scale };
-  S.fe.faces.forEach((f) => {
+  const fe = feEff();
+  S.fe.legacyAdj = null;
+  S.fe.faces.forEach((f, i) => {
     const fx = dx + f.x * dw, fy = dy + f.y * dh, fw = f.w * dw, fh = f.h * dh;
+    const a = faceOwnAdj(f) || { x: 0, y: 0, s: 1 };
+    const selNow = i === S.fe.sel;
     ctx.save();
-    ctx.strokeStyle = 'rgba(200,247,81,.85)'; ctx.lineWidth = Math.max(1.5, c.width / 300); ctx.setLineDash([7, 5]);
-    ctx.strokeRect(fx, fy, fw, fh);
+    // 가린 곳 상자 — 실제 가리개가 그려지는 자리 (옮김·크기 반영)
+    const bx = feFaceBox(f, fx, fy, fw, fh);
+    ctx.strokeStyle = selNow ? 'rgba(200,247,81,1)' : 'rgba(200,247,81,.55)';
+    ctx.lineWidth = Math.max(selNow ? 2.4 : 1.5, c.width / (selNow ? 220 : 320));
+    ctx.setLineDash(selNow ? [] : [7, 5]);
+    ctx.strokeRect(bx.x, bx.y, bx.w, bx.h);
     ctx.setLineDash([]);
-    E.drawFaceCover(ctx, S.fe.mode, S.fe.id, img, f, fx, fy, fw, fh, adj);
+    if (fe.mode === 'mask' || fe.mode === 'sticker') E.drawFaceCover(ctx, fe.mode, fe.id, img, f, fx, fy, fw, fh, a);
+    else if (fe.mode === 'blur') E.drawFaceCover(ctx, 'blur', '', img, f, fx, fy, fw, fh, null);
     // 눈 위치 표시(작은 점) — 가면이 눈을 덮는지 확인용
-    if (Array.isArray(f.eyes) && f.eyes.length === 2) {
+    if (Array.isArray(f.eyes) && f.eyes.length === 2 && fe.mode !== 'blur' && fe.mode !== 'none') {
       const r = Math.max(3, c.width / 110);
-      ctx.fillStyle = 'rgba(6,195,154,.95)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+      ctx.fillStyle = selNow ? 'rgba(6,195,154,.95)' : 'rgba(6,195,154,.55)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
       f.eyes.forEach((e) => { ctx.beginPath(); ctx.arc(dx + e.x * dw, dy + e.y * dh, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+    }
+    if (selNow) {
+      ctx.fillStyle = '#0B0E13'; ctx.strokeStyle = '#C8F751'; ctx.lineWidth = 2;
+      const lx = bx.x + 4, ly = bx.y + 4;
+      ctx.beginPath(); ctx.arc(lx + 9, ly + 9, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#C8F751'; ctx.font = `800 13px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), lx + 9, ly + 10);
     }
     ctx.restore();
   });
   if (!S.fe.faces.length) {
     ctx.save();
-    ctx.fillStyle = 'rgba(8,10,14,.6)'; ctx.fillRect(dx, dy, dw, dh);
+    ctx.fillStyle = 'rgba(8,10,14,.55)'; ctx.fillRect(dx, dy, dw, dh);
     ctx.fillStyle = '#E9EDF3'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `700 ${Math.max(13, Math.round(c.width / 20))}px system-ui, sans-serif`;
-    ctx.fillText('사진을 한 번 눌러 가릴 곳을 정하세요', c.width / 2, c.height / 2);
+    ctx.font = `700 ${Math.max(12, Math.round(c.width / 21))}px system-ui, sans-serif`;
+    ctx.fillText(fe.mode === 'none' ? '위에서 가면·스티커·블러를 고르고' : '사진을 한 번 눌러 가릴 곳을 정하세요', c.width / 2, c.height / 2 - 12);
+    ctx.fillText(fe.mode === 'none' ? '빈 곳을 누르면 가릴 곳을 추가해요' : '빈 곳을 누르면 가릴 곳이 추가돼요', c.width / 2, c.height / 2 + 18);
     ctx.restore();
   }
+  renderFeControls();
 }
-/** 편집 모달에서 얼굴 한 곳의 표시 상자(캔버스 px) — 끌기 환산에 쓴다 */
+/** 편집 모달에서 얼굴 하나의 표시 상자(캔버스 px) — 끌기 환산에 쓴다 */
 function feBoxPx() {
   const c = $('#facePosCanvas'); const f = c && c._fit;
   if (!f || !S.fe) return null;
-  const b0 = S.fe.faces[0];
-  return { fw: (b0 ? b0.w : 0.38) * f.dw, fh: (b0 ? b0.h : 0.32) * f.dh, f, c };
+  const b0 = S.fe.faces[S.fe.sel] || S.fe.faces[0];
+  return { fw: (b0 ? b0.w : 0.16) * f.dw, fh: (b0 ? b0.h : 0.16 * S.fe.aspect) * f.dh, f, c };
 }
+function feSelected() { return S.fe && S.fe.sel >= 0 ? S.fe.faces[S.fe.sel] : null; }
+function feEnsureAdj(f) { if (!f.adj) f.adj = { x: 0, y: 0, s: 1 }; return f.adj; }
 function nudgeFacePos(dir) {
   if (!S.fe) return;
+  const f = feSelected();
+  if (!f) return;
+  const a = feEnsureAdj(f);
   const step = 0.02;
-  if (dir === 'left') S.fe.dx -= step;
-  if (dir === 'right') S.fe.dx += step;
-  if (dir === 'up') S.fe.dy -= step;
-  if (dir === 'down') S.fe.dy += step;
-  if (dir === 'center') { S.fe.dx = 0; S.fe.dy = 0; S.fe.scale = 1; const sc = $('#facePosScale'); if (sc) sc.value = 100; const sl = $('#facePosScaleLabel'); if (sl) sl.textContent = '100%'; }
-  S.fe.dx = clamp(Math.round(S.fe.dx * 1000) / 1000, -0.6, 0.6);
-  S.fe.dy = clamp(Math.round(S.fe.dy * 1000) / 1000, -0.6, 0.6);
+  if (dir === 'left') a.x -= step;
+  if (dir === 'right') a.x += step;
+  if (dir === 'up') a.y -= step;
+  if (dir === 'down') a.y += step;
+  if (dir === 'center') { a.x = 0; a.y = 0; a.s = 1; }
+  a.x = clamp(Math.round(a.x * 1000) / 1000, -0.8, 0.8);
+  a.y = clamp(Math.round(a.y * 1000) / 1000, -0.8, 0.8);
   renderFaceEditor();
 }
 function facePosApply() {
   if (!S.fe) return;
   const ph = findPhoto(P, S.fe.phId) || facePhoto();
   if (!ph) { closeFacePos(); return; }
-  if (S.fe.faces.length) P.faces[ph.id] = S.fe.faces.map((f) => ({ ...f }));
-  else delete P.faces[ph.id];
-  P.faceScenes[ph.id] = {
-    mode: S.fe.mode,
-    mask: S.fe.mode === 'mask' ? S.fe.id : (P.face.mask || 'venetian'),
-    sticker: S.fe.mode === 'sticker' ? S.fe.id : (P.face.sticker || 'smile'),
-    dx: Math.round(S.fe.dx * 1000) / 1000, dy: Math.round(S.fe.dy * 1000) / 1000, scale: Math.round(S.fe.scale * 100) / 100,
+  const faces = S.fe.faces.map((f) => {
+    const o = { x: f.x, y: f.y, w: f.w, h: f.h };
+    if (Array.isArray(f.eyes) && f.eyes.length === 2) o.eyes = f.eyes.map((e) => ({ x: +e.x, y: +e.y }));
+    if (f.score != null) o.score = f.score;
+    const a = f.adj;
+    if (a && (Math.abs(+a.x || 0) > 1e-4 || Math.abs(+a.y || 0) > 1e-4 || Math.abs((+a.s || 1) - 1) > 1e-4)) {
+      o.adj = { x: Math.round((+a.x || 0) * 1000) / 1000, y: Math.round((+a.y || 0) * 1000) / 1000, s: Math.round((+a.s || 1) * 100) / 100 };
+    }
+    return o;
+  });
+  P.faces[ph.id] = faces;
+  const fe = feEff();
+  const gm = P.face.mode || 'none';
+  const sameAsGlobal = S.fe.ovMode === 'inherit'
+    || (fe.mode === gm && fe.mode !== 'mask' && fe.mode !== 'sticker')
+    || (fe.mode === 'mask' && gm === 'mask' && fe.id === (P.face.mask || 'venetian'))
+    || (fe.mode === 'sticker' && gm === 'sticker' && fe.id === (P.face.sticker || 'smile'));
+  if (sameAsGlobal) delete P.faceScenes[ph.id];
+  else P.faceScenes[ph.id] = {
+    mode: fe.mode,
+    mask: fe.mode === 'mask' ? fe.id : (P.face.mask || 'venetian'),
+    sticker: fe.mode === 'sticker' ? fe.id : (P.face.sticker || 'smile'),
+    dx: 0, dy: 0, scale: 1,
   };
-  const name = faceDisplayName(S.fe);
+  const name = faceDisplayName(fe);
   closeFacePos();
-  S.tlSig = ''; changed(); saveNow(); renderFaceUI(); S.dirty = true;
-  toast(`이 장면에 ${name} 위치·크기를 적용했어요!`, 'ok');
+  S.tlSig = ''; changed(); saveNow(); renderFaceUI(); S.dirty = true; scheduleFaceStrip(0);
+  toast(fe.mode === 'none' ? '이 사진은 원본 그대로 두었어요.' : `이 사진에 ${name} 적용됐어요!${faces.length ? ` · 가린 곳 ${faces.length}곳` : ''}`, fe.mode === 'none' ? '' : 'ok');
 }
 
 /* 재생 */
@@ -1877,7 +2183,9 @@ function resultFile() {
   if (!r || !r.blob) return null;
   try { return new File([r.blob], r.name, { type: r.blob.type || r.type || 'video/mp4' }); } catch (e) { return null; }
 }
-async function saveResult(e) {
+/** 아이폰 저장 버튼: 같은 제스처 안에서 곧바로 공유 시트(사진첩에 저장)를 띄우고,
+ *  공유가 안 되는 상황이면 파일 앱 다운로드로 넘어간다. (await 전에 파일을 만들고 share 를 호출해야 제스처가 살아 있다) */
+function saveResult(e) {
   const r = S.result;
   if (!r) return;
   if (!isIOS()) {
@@ -1885,19 +2193,32 @@ async function saveResult(e) {
     toast(isAndroid() ? '영상을 저장했어요. 다운로드 폴더·갤러리에서 확인해 보세요.' : '영상을 내려받았어요. 다운로드 폴더에서 확인해 보세요.', 'ok');
     return;
   }
+  if (e && e.preventDefault) e.preventDefault();      // <a download> 기본 동작(안 보이는 다운로드)을 막고 공유 시트를 연다
   const file = resultFile();
-  if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-    e.preventDefault();                       // 같은 제스처 안에서 공유 시트를 띄운다
-    try {
-      await navigator.share({ files: [file], title: r.name });
-      toast('공유 시트에서 “비디오 저장”을 누르면 사진 앱에, “파일에 저장”을 누르면 파일 앱에 저장돼요.', 'ok');
-    } catch (err) {
-      if (err && (err.name === 'AbortError' || err.code === 20)) return;   // 사용자가 닫았을 뿐
-      toast(`공유 시트를 열지 못했어요. 영상을 길게 눌러 “비디오 저장”을 골라 주세요. (${(err && err.name) || 'error'})`, 'err');
-    }
+  let canShare = false;
+  try { canShare = !!(file && navigator.share && (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] }))); } catch (err) { canShare = false; }
+  if (canShare) {
+    // await 없이 같은 클릭 제스처 안에서 바로 호출 — iOS 는 사용자 제스처 안에서만 공유 시트를 연다
+    let sp = null;
+    try { sp = navigator.share({ files: [file], title: r.name }); } catch (err) { sp = Promise.reject(err); }
+    Promise.resolve(sp)
+      .then(() => toast('공유 시트에서 “비디오 저장”을 누르면 사진 앱에, “파일에 저장”을 누르면 파일 앱에 저장돼요.', 'ok'))
+      .catch((err) => {
+        if (err && (err.name === 'AbortError' || err.code === 20)) return;   // 사용자가 닫았을 뿐
+        downloadFallback(r);
+        toast(`공유 시트를 열지 못해 파일로 내려받았어요. 저장이 안 되면 영상을 길게 눌러 “비디오 저장”을 골라 주세요. (${(err && err.name) || 'error'})`, 'err');
+      });
     return;
   }
+  downloadFallback(r);
   toast('아이폰은 파일 앱 → 다운로드 폴더에 저장돼요. 저장이 안 되면 영상을 길게 눌러 “비디오 저장”을 골라 주세요.', 'ok');
+}
+function downloadFallback(r) {
+  try {
+    const a = document.createElement('a');
+    a.href = r.url; a.download = r.name; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { /* noop */ }
 }
 /** 4단계 상단 목소리 만들기 버튼은 좁다 — 진행률 문구를 짧게 줄여 보여 준다 */
 const shortProg = (t) => {
@@ -1934,8 +2255,8 @@ async function voiceFromStep4(id) {
   if (!P || !id || id === P.design.voice) return;
   S.voice.stretch = null;
   P.design.voice = id;
-  // 2단계 성우 카드도 같은 목소리를 고른 것으로 맞춰 둔다
-  $$('#voiceGrid [data-voice]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.voice === id)));
+  // 2단계 성우 카드·3단계 선택칸도 같은 목소리를 고른 것으로 맞춰 둔다
+  syncVoiceControls();
   changed();
   S.tl = null; S.tlSig = ''; S.dirty = true;
   stopPreview(); pause();
@@ -2186,9 +2507,10 @@ async function startExport() {
       videoBitsPerSecond: ES.vbps, audioBitsPerSecond: ES.abps, maxFps: ES.fps,
       startAudio: (dest) => engine.start({ offset: 0, total: T.total, bgm, voices, voiceDb: P.voice.db, dest }),
       onProgress: (p) => {
-        $('#progBar').style.width = `${(p * 100).toFixed(1)}%`;
-        $('#progPct').textContent = `${Math.floor(p * 100)}%`;
-        $('#progEta').textContent = `남은 시간 약 ${Math.max(0, Math.ceil(T.total * (1 - p)))}초`;
+        const done = p >= 1;
+        $('#progBar').style.width = `${(done ? 99 : p * 100).toFixed(1)}%`;
+        $('#progPct').textContent = done ? '99%' : `${Math.floor(p * 100)}%`;
+        $('#progEta').textContent = done ? '마무리 중…' : `남은 시간 약 ${Math.max(0, Math.ceil(T.total * (1 - p)))}초`;
       },
       shouldCancel: () => S.cancelExport,
     });
@@ -2441,6 +2763,8 @@ function bind() {
   });
   $('#projName').addEventListener('input', (e) => { P.name = e.target.value.trim() || '이름 없는 쇼츠'; changed(); });
   $('#openSettings').addEventListener('click', openSettings);
+  $('#keyState').addEventListener('click', openSettings);
+  $('#faceGo2').addEventListener('click', () => { goStep(2); setTimeout(() => { const el = $('#faceSeg2'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 200); });
 
   // ── 1단계 (링크 칸은 1~3개로 늘어나므로 묶어서 받는다)
   $('#linkRows').addEventListener('input', (e) => {
@@ -2532,9 +2856,25 @@ function bind() {
     const b = e.target.closest('[data-speed]'); if (!b) return;
     applySpeed(b.dataset.speed);
   });
+  $('#speedSeg3').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-speed]'); if (!b) return;
+    applySpeed(b.dataset.speed);
+  });
   $('#speedSeg4').addEventListener('click', (e) => {
     const b = e.target.closest('[data-speed]'); if (!b) return;
     applySpeed(b.dataset.speed);
+  });
+  // 3단계 목소리 변경 — 2단계 성우 카드·4단계 선택칸과 같은 값을 쓰고, 고르면 짧게 미리듣기까지 들려준다
+  $('#voiceSel3').addEventListener('change', (e) => {
+    if (S.exporting) { renderEdit(); toast('녹화가 끝날 때까지 기다려 주세요.'); return; }
+    const id = e.target.value;
+    if (!P || !id || id === P.design.voice) return;
+    unlockAudio();
+    P.design.voice = id; S.voice.stretch = null; S.tl = null; S.tlSig = '';
+    syncVoiceControls();
+    stopPreview(); pause();
+    changed(); renderEdit();
+    if (id !== 'none') previewVoice(id);
   });
   // 4단계 상단 목소리 변경 — 2단계와 같은 design.voice를 고친다
   $('#voiceSel4').addEventListener('change', (e) => {
@@ -2560,6 +2900,12 @@ function bind() {
     else { P.bgmLast = P.bgm.id; P.bgm.id = 'none'; }
     renderBgm(); changed();
     if (e.target.checked) previewBgm(P.bgm.id);
+    else stopPreview();
+  });
+  // 손가락이 닿는 순간 그 곡을 미리 만들어 둔다 (첫 터치에도 바로 소리)
+  $('#bgmList').addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('[data-bgm]'); if (!b) return;
+    M.getBgmBuffer(b.dataset.bgm).catch(() => null);
   });
   $('#bgmList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-bgm]'); if (!b) return;
@@ -2615,60 +2961,116 @@ function bind() {
   $('#faceApply2').addEventListener('click', applyFaceAll);
   $('#faceGo3').addEventListener('click', () => goStep(3));
   $('#faceApply3').addEventListener('click', applyFaceScene);
-  $('#facePosOpen').addEventListener('click', openFacePos);
+  $('#facePosOpen').addEventListener('click', () => openFacePos());
+  $('#faceRedetect').addEventListener('click', async () => {
+    if (!P || detecting) return;
+    if ((P.face.mode || 'none') === 'none') { toast('가면·스티커·블러 중 하나를 먼저 고르면 얼굴을 다시 찾아요.', ''); return; }
+    unlockAudio();
+    toast('사진에서 얼굴을 다시 찾아볼게요.');
+    await detectFaces(undefined, true, true);
+    const st = faceStats();
+    toast(st.faces ? `얼굴 ${st.faces}곳을 찾았어요.` : '얼굴을 찾지 못했어요.', st.faces ? 'ok' : '');
+  });
+  $('#faceStrip2').addEventListener('click', (e) => {
+    const card = e.target.closest('[data-fstrip]'); if (!card) return;
+    openFacePos(card.dataset.fstrip);
+  });
   $('#facePosX').addEventListener('click', closeFacePos);
   $('#facePosCancel').addEventListener('click', closeFacePos);
   $('#facePosApply').addEventListener('click', facePosApply);
   $('#facePos').addEventListener('cancel', () => { S.fe = null; });
   $('#facePos').addEventListener('click', (e) => { if (e.target === $('#facePos')) closeFacePos(); });
+  $('#feModeSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-femode]'); if (!b || !S.fe) return;
+    S.fe.ovMode = b.dataset.femode;
+    renderFaceEditor();
+    sizeFacePosCanvas(); renderFaceEditor();
+  });
+  $('#feShapes').addEventListener('click', (e) => {
+    if (!S.fe) return;
+    const bm = e.target.closest('[data-femask]');
+    if (bm) { S.fe.ovMask = bm.dataset.femask; S.fe.ovMode = 'mask'; renderFaceEditor(); return; }
+    const bs = e.target.closest('[data-festicker]');
+    if (bs) { S.fe.ovSticker = bs.dataset.festicker; S.fe.ovMode = 'sticker'; renderFaceEditor(); }
+  });
+  $('#feDelete').addEventListener('click', () => {
+    if (!S.fe || S.fe.sel < 0) return;
+    S.fe.faces.splice(S.fe.sel, 1);
+    S.fe.sel = Math.min(S.fe.sel, S.fe.faces.length - 1);
+    renderFaceEditor();
+  });
   $('#facePosClear').addEventListener('click', () => {
     if (!S.fe) return;
-    S.fe.faces = []; renderFaceEditor();
+    S.fe.faces = []; S.fe.sel = -1; renderFaceEditor();
   });
   $('#facePosScale').addEventListener('input', (e) => {
     if (!S.fe) return;
-    S.fe.scale = clamp((+e.target.value || 100) / 100, 0.5, 1.8);
-    const sl = $('#facePosScaleLabel'); if (sl) sl.textContent = `${Math.round(S.fe.scale * 100)}%`;
+    const f = feSelected(); if (!f) return;
+    const a = feEnsureAdj(f);
+    a.s = clamp((+e.target.value || 100) / 100, 0.4, 2.2);
+    const sl = $('#facePosScaleLabel'); if (sl) sl.textContent = `${Math.round(a.s * 100)}%`;
     renderFaceEditor();
   });
   $$('.fpm-arrows [data-mv]').forEach((b) => b.addEventListener('click', () => nudgeFacePos(b.dataset.mv)));
-  // 모달 사진 끌기 — 끌면 가면·스티커를 옮기고, 한 번 툭 누르면 빈 곳에 가릴 곳을 추가
+  // 모달 사진 끌기 — 고른 가린 곳을 끌면 그 얼굴만 옮겨지고, 빈 곳을 톡 누르면 가릴 곳이 추가된다
   (() => {
     const c = $('#facePosCanvas');
     let drag = null;
     const pt = (e) => {
       const f = c._fit; const r = c.getBoundingClientRect();
       const px = (e.clientX - r.left) * c.width / r.width, py = (e.clientY - r.top) * c.height / r.height;
-      return { px, py, nx: (px - f.dx) / f.dw, ny: (py - f.dy) / f.dh, sx: e.clientX, sy: e.clientY };
+      return { px, py, nx: (px - f.dx) / f.dw, ny: (py - f.dy) / f.dh };
     };
-    const hit = (p) => S.fe && S.fe.faces.some((f) => p.nx >= f.x && p.nx <= f.x + f.w && p.ny >= f.y && p.ny <= f.y + f.h);
+    // 화면에 그려진(옮김·크기 반영) 상자 기준으로 어느 얼굴을 눌렀는지 찾는다 — 위에 그려진 얼굴부터
+    const hitIndex = (p) => {
+      if (!S.fe || !c._fit) return -1;
+      for (let i = S.fe.faces.length - 1; i >= 0; i--) {
+        const ff = S.fe.faces[i];
+        const fx = c._fit.dx + ff.x * c._fit.dw, fy = c._fit.dy + ff.y * c._fit.dh, fw = ff.w * c._fit.dw, fh = ff.h * c._fit.dh;
+        const bx = feFaceBox(ff, fx, fy, fw, fh);
+        if (p.px >= bx.x - 4 && p.px <= bx.x + bx.w + 4 && p.py >= bx.y - 4 && p.py <= bx.y + bx.h + 4) return i;
+      }
+      return -1;
+    };
     c.addEventListener('pointerdown', (e) => {
       if (!S.fe || !c._fit) return;
       const p = pt(e);
-      drag = { sx: e.clientX, sy: e.clientY, dx0: S.fe.dx, dy0: S.fe.dy, moved: false, p };
+      const i = hitIndex(p);
+      drag = { sx: e.clientX, sy: e.clientY, moved: false, idx: i, ax0: 0, ay0: 0 };
+      if (i >= 0) {
+        S.fe.sel = i;
+        const a = feEnsureAdj(S.fe.faces[i]);
+        drag.ax0 = a.x; drag.ay0 = a.y;
+        renderFaceEditor();
+      }
       try { c.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
     });
     c.addEventListener('pointermove', (e) => {
       if (!drag || !S.fe || !c._fit) return;
-      const b = feBoxPx(); if (!b) return;
       const r = c.getBoundingClientRect();
       const kx = c.width / r.width, ky = c.height / r.height;
       const mx = (e.clientX - drag.sx) * kx, my = (e.clientY - drag.sy) * ky;
       if (Math.abs(mx) + Math.abs(my) > 3) drag.moved = true;
-      if (drag.moved) {
-        S.fe.dx = clamp(drag.dx0 + mx / Math.max(4, b.fw), -0.6, 0.6);
-        S.fe.dy = clamp(drag.dy0 + my / Math.max(4, b.fh), -0.6, 0.6);
+      if (drag.moved && drag.idx >= 0) {
+        const ff = S.fe.faces[drag.idx]; if (!ff) return;
+        const a = feEnsureAdj(ff);
+        const fwPx = Math.max(6, ff.w * c._fit.dw), fhPx = Math.max(6, ff.h * c._fit.dh);
+        a.x = clamp(drag.ax0 + mx / fwPx, -0.8, 0.8);
+        a.y = clamp(drag.ay0 + my / fhPx, -0.8, 0.8);
         renderFaceEditor();
       }
     });
     const end = (e) => {
       if (!drag) return;
-      const wasMoved = drag.moved; drag = null;
-      if (wasMoved || !S.fe || !c._fit) return;
+      const d = drag; drag = null;
+      if (!S.fe || !c._fit) return;
+      if (d.moved) { renderFaceEditor(); return; }
+      if (d.idx >= 0) return;                       // 이미 있는 가린 곳을 눌렀으면 그 얼굴을 고른 것뿐
       const p = pt(e);
       if (p.nx < 0 || p.nx > 1 || p.ny < 0 || p.ny > 1) return;
-      if (hit(p)) return;                    // 이미 가린 곳을 눌렀으면 그대로 둔다
-      S.fe.faces.push({ x: clamp(p.nx - 0.19, 0, 0.62), y: clamp(p.ny - 0.16, 0, 0.68), w: 0.38, h: 0.32 });
+      const w = 0.16, h = clamp(0.16 * (S.fe.aspect || 1), 0.1, 0.5);
+      S.fe.faces.push({ x: clamp(p.nx - w / 2, 0, 1 - w), y: clamp(p.ny - h / 2, 0, 1 - h), w, h });
+      S.fe.sel = S.fe.faces.length - 1;
       renderFaceEditor();
     };
     c.addEventListener('pointerup', end);
@@ -2732,19 +3134,21 @@ function bind() {
     changed(); clearTimeout(S.cueT); S.cueT = setTimeout(renderSceneProp, 400);
   });
   $('#bgmSwitch3').addEventListener('change', (e) => {
-    if (e.target.checked) P.bgm.id = $('#bgmSel').value || P.bgmLast || 'brightPiano';
-    else { P.bgmLast = P.bgm.id; P.bgm.id = 'none'; }
-    changed();
+    unlockAudio();
+    const id = $('#bgmSel').value || P.bgmLast || 'brightPiano';
+    stopPreview(); pause();
+    if (e.target.checked) { P.bgm.id = id; P.bgmLast = id; changed(); previewBgm(id); }
+    else { P.bgmLast = P.bgm.id; P.bgm.id = 'none'; changed(); }
+    const bsw = $('#bgmSwitch'); if (bsw) bsw.checked = !!e.target.checked;
   });
-  $('#bgmSel').addEventListener('change', (e) => {
-    P.bgm.id = e.target.value; P.bgmLast = e.target.value;
-    $('#bgmSwitch3').checked = true; changed();
-    previewBgm(e.target.value);
-  });
+  // 곡을 바꾸면 나던 소리를 즉시 완전히 끊고 새 곡으로 바로 바꾼다 (겹침 없음)
+  $('#bgmSel').addEventListener('change', (e) => { unlockAudio(); applyBgm3(e.target.value); });
   $('#bgmPreview3').addEventListener('click', () => {
+    unlockAudio();
+    if (S.preview) { stopPreview(); return; }
     const id = $('#bgmSel').value || P.bgm.id;
     if (!id || id === 'none') return;
-    P.bgm.id = id; P.bgmLast = id; $('#bgmSwitch3').checked = true;
+    P.bgm.id = id; P.bgmLast = id; $('#bgmSwitch3').checked = true; changed();
     previewBgm(id);
   });
   // ── 4단계
@@ -2773,12 +3177,12 @@ function bind() {
   // 설정
   $('#apiKeySave').addEventListener('click', () => {
     root.apiKey = $('#apiKey').value.trim();
-    saveRoot(); closeSettings(); pvCache.clear();
+    saveRoot(); closeSettings(); pvCache.clear(); updateKeyState();
     toast(root.apiKey ? 'API 키를 이 브라우저에 저장했어요.' : '설정을 저장했어요.', 'ok');
     if (P && !$('#editor').hidden) { goStep(S.step, true); invalidate(); }
   });
   $('#apiKeyDel').addEventListener('click', () => {
-    root.apiKey = ''; $('#apiKey').value = ''; saveRoot(); pvCache.clear();
+    root.apiKey = ''; $('#apiKey').value = ''; saveRoot(); pvCache.clear(); updateKeyState();
     toast('API 키를 삭제했어요.');
     if (P && !$('#editor').hidden) { goStep(S.step, true); invalidate(); }
   });
@@ -2806,6 +3210,7 @@ function renderTitleViewOnly() {
 async function boot() {
   root = loadRoot();
   bind();
+  updateKeyState();
   renderProjects();
   try { initAds(); } catch (e) { /* 광고 실패는 무시 */ }
   fontsReady = withTimeout(E.ensureFonts(E.SAMPLE_SCRIPT + E.SAMPLE_TITLE.join(' ') + 'CARD SAMPLE 정리'), 3500);
