@@ -1,0 +1,25 @@
+{
+  "name": "트래픽센트 — 실시간 트렌드 레이더 (프로토타입)",
+  "short_name": "트래픽센트",
+  "description": "실시간 트렌드 레이더 프로토타입.",
+  "start_url": "/traffic/",
+  "scope": "/traffic/",
+  "display": "standalone",
+  "background_color": "#0A0A0D",
+  "theme_color": "#0A0A0D",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

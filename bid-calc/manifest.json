@@ -1,0 +1,25 @@
+{
+  "name": "비드픽 BID PICK — 나라장터 투찰가 계산기",
+  "short_name": "비드픽",
+  "description": "기초금액만 넣으면 낙찰하한가·추천 투찰가·복수예비가격 시뮬레이션을 계산합니다.",
+  "start_url": "/bid-calc/",
+  "scope": "/bid-calc/",
+  "display": "standalone",
+  "background_color": "#0B2A4A",
+  "theme_color": "#0B2A4A",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
