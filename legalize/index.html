@@ -26,7 +26,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261222c">
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=20261222c">
 <link rel="manifest" href="manifest.json?v=20261222c">
-<link rel="stylesheet" href="style.css?v=20261222b">
+<link rel="stylesheet" href="style.css?v=20261222c">
 <script defer src="app.js?v=20261222b"></script>
 </head>
 <body>
@@ -57,6 +57,7 @@
     <a href="#process">신청 절차</a>
     <a href="#judge" class="hot">종합 판정</a>
     <a href="#contact">하우재 상담</a>
+    <a href="#faq">자주 묻는 질문</a>
   </div>
 </nav>
 
@@ -315,7 +316,7 @@
           <li>토지이음 <b>eum.go.kr</b> → 주소 검색 → 토지이용계획확인서 무료 발급</li>
           <li>세움터 신고서 작성 때 <b>'지역지구구역 정보 가져오기'</b>로도 제외구역을 확인할 수 있습니다(토지이음 연계)</li>
           <li>정비구역·도시개발구역은 해당 사업에 지장이 있는지 구청 건축과·건축위원회에서 판단하므로, 해당되더라도 포기하지 말고 상담하세요</li>
-          <li><b>정비구역</b>은 토지이음에 ‘정비구역 지정 고시’가 끝난 구역만 표시됩니다. 신통기획 대상지·주민공람 등 고시 전 단계는 <a href="https://cleanup.seoul.go.kr/" target="_blank" rel="noopener noreferrer" style="font-weight:800;color:var(--terra-deep)">서울시 정비사업 정보몽땅 ↗</a>에서 한 번 더 확인하세요</li>
+          <li><b>정비구역</b>은 토지이음에 <span class="nowrap">‘정비구역 지정 고시’가</span> 끝난 구역만 표시됩니다. 신통기획 대상지·주민공람 등 고시 전 단계는 <a href="https://cleanup.seoul.go.kr/" target="_blank" rel="noopener noreferrer" style="font-weight:800;color:var(--terra-deep)">서울시 정비사업 정보몽땅 ↗</a>에서 한 번 더 확인하세요</li>
         </ul>
       </div>
     </div>
@@ -476,7 +477,7 @@
             <li>이행강제금 부과 사실이 없으면 → 5회분 전액</li>
             <li>5회 미만 부과됐으면 → 5회분에서 이미 낸 이행강제금을 뺀 차액</li>
             <li>이미 5회 이상 부과됐으면 → 과태료 미부과</li>
-            <li>양성화를 신청하는 <b>현재 건축주(소유주)</b> 기준으로 판단합니다</li>
+            <li>소유자가 아니라 <b>대상건축물</b> 기준으로 판단합니다 — 전 소유자 납부액 인정 여부는 관할 구청에 확인하세요</li>
           </ul>
         </div>
       </div>
@@ -784,7 +785,7 @@
         </div>
         <div class="note warn mt12">
           <span class="nic" aria-hidden="true">📌</span>
-          <div><b>주의 — 토지이음에는 ‘정비구역 지정 고시’가 끝난 구역만 표시됩니다.</b>
+          <div><b>주의 — 토지이음에는 <span class="nowrap">‘정비구역 지정 고시’가</span> 끝난 구역만 표시됩니다.</b>
             신통기획 대상지·주민공람 등 고시 전 단계는 아래 서울시 정비사업 정보몽땅에서 한 번 더 확인하세요.
             <p class="mt8"><a class="btn btn-line btn-sm" href="https://cleanup.seoul.go.kr/" target="_blank" rel="noopener noreferrer">서울시 정비사업 정보몽땅 바로가기 ↗</a></p>
           </div>
@@ -919,6 +920,35 @@
       <span class="nic" aria-hidden="true">ℹ️</span>
       <div>이 진단기는 자가 사전 확인용이며, 최종 판단 권한은 관할 시·군·구청 건축과에 있습니다. 건축사는 도면·현장조사서 작성과 기술 검토를 담당합니다.</div>
     </div>
+  </div>
+</section>
+
+<!-- ===================== FAQ ===================== -->
+<section class="sec" id="faq">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-kicker"><span class="sec-num">FAQ</span><span class="sec-tag">QUESTIONS</span></div>
+      <h2 class="sec-title">자주 묻는 질문</h2>
+      <p class="sec-sub">상담에서 자주 나오는 질문 3가지를 법 조문 기준으로 정리했습니다. 최종 판단은 관할 구청 건축과에 확인하세요.</p>
+    </div>
+
+    <details class="faq">
+      <summary>신통기획·재개발 주민공람이 끝났는데 토지이음에 안 떠요. 양성화 되나요?</summary>
+      <p>토지이음에는 <b>‘정비구역 지정 고시’</b>가 끝난 구역만 표시됩니다. 신통기획 대상지·주민공람처럼 고시 전 단계는 <a href="https://cleanup.seoul.go.kr/" target="_blank" rel="noopener noreferrer">서울시 정비사업 정보몽땅 ↗</a>과 관할 구청 공고에서 한 번 더 확인하세요.</p>
+      <p>지정 고시 전이면 법 문구상 당장 막히는 단계는 아닙니다. 다만 진행 중 고시가 나면 「특정건축물 정리에 관한 특별조치법」 제3조 제2항 제6호에 따라 원칙적으로 제외되고, 해당 정비사업에 지장이 없는 경우에만 예외가 인정됩니다. 관할 구청 주거정비과·건축과에 미리 확인하고 빠르게 접수하는 것이 중요합니다.</p>
+    </details>
+
+    <details class="faq">
+      <summary>전 소유자가 낸 이행강제금도 5회분 과태료에서 빼 주나요?</summary>
+      <p>법 제9조는 소유자가 아니라 <b>대상건축물 기준</b>입니다. 5회 미만 부과 사실이 있으면 5회분 금액에서 이미 납부한 이행강제금을 차감합니다.</p>
+      <p>다만 차감은 횟수가 아니라 <b>금액</b> 기준이고, 전 소유자가 낸 금액을 인정해 주는지와 추가 위반내용이 있는지에 따라 달라질 수 있습니다. 최종 금액은 반드시 관할 구청 산정 기준을 확인하세요.</p>
+    </details>
+
+    <details class="faq">
+      <summary>양성화 접수 시 CAD 도면이나 면적구적도가 법정 필수 서류인가요?</summary>
+      <p>시행령 제6조에 따른 법정 필수 서류는 별지 제1호서식 특정건축물 신고서에 첨부하는 ① 건축사가 작성한 설계도서 4종(배치도·평면도·입면도·단면도) ② 건축사가 작성한 별지 제2호서식 현장조사서 ③ 대지의 범위와 그 대지의 소유·사용 권리를 증명하는 서류입니다.</p>
+      <p>CAD 원본은 법정 제출 의무가 아니라 기존 도면을 다시 그리는 시간과 비용을 줄이기 위한 실무 편의 자료이고, 면적구적도는 면적 산정 확인과 구청의 추가 자료 요청에 대응하려고 쓰는 실무 자료입니다.</p>
+    </details>
   </div>
 </section>
 

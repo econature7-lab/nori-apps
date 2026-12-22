@@ -160,6 +160,7 @@ main{padding-bottom:8px}
 .card strong{color:var(--ink);font-weight:800}
 .sub{font-size:13px;color:var(--muted)}
 .mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}
+.nowrap{white-space:nowrap}
 .stack{display:flex;flex-direction:column;gap:10px}
 
 /* callouts */
@@ -405,6 +406,17 @@ select.inp{appearance:none;-webkit-appearance:none;background-image:url("data:im
 .doc-links a:hover{border-color:#CDBFA6;background:#fff}
 .doc-links .dl-ico{flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--navy);color:var(--gold-2);font-size:12px;font-weight:800}
 .doc-links .dl-arrow{margin-left:auto;color:var(--faint);flex:none}
+
+/* ---------- FAQ ---------- */
+details.faq{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow-sm);padding:0 16px;margin-bottom:8px}
+details.faq summary{cursor:pointer;list-style:none;padding:14px 0;font-size:14.5px;font-weight:800;letter-spacing:-.02em;line-height:1.5;color:var(--ink);display:flex;gap:8px}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary::before{content:"Q";color:var(--terra-deep);font-weight:900;flex:none}
+details.faq[open]{border-color:#CDBFA6}
+details.faq p{margin:0 0 10px;padding-left:20px;font-size:13.8px;line-height:1.7;color:var(--sub)}
+details.faq p:last-child{margin-bottom:15px}
+details.faq p b{color:var(--ink);font-weight:800}
+details.faq p a{color:var(--terra-deep);font-weight:800}
 
 /* ---------- footer ---------- */
 .foot{margin-top:30px;background:var(--navy-3);color:#B8C6D6;padding:24px 0 calc(28px + env(safe-area-inset-bottom))}
