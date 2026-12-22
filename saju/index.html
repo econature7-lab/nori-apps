@@ -96,9 +96,9 @@
   /* ── 히어로 ──────────────────────────────── */
   .hero{padding:30px 0 18px}
   .eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;letter-spacing:.02em;color:#B93C08;background:linear-gradient(135deg,#FFF1D2,#FFE7D9);border:1px solid #F7DFC0;border-radius:999px;padding:6px 13px}
-  .hero h1{font-size:41px;line-height:1.32;letter-spacing:-.045em;font-weight:900;margin:16px 0 0;color:var(--ink)}
+  .hero h1,.hero h2{font-size:41px;line-height:1.32;letter-spacing:-.045em;font-weight:900;margin:16px 0 0;color:var(--ink)}
   /* 그라데이션 글자는 배경이 패딩 박스에서만 칠해져 line-height가 빡빡하면 초성 꼭대기가 깎인다 → padding-block으로 칠하는 영역을 넓힌다(인라인 요소라 줄 높이 영향 없음) */
-  .hero h1 em{font-style:normal;background:linear-gradient(96deg,#FF5A1F 0%,#E8450E 46%,#FF7A2F 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-block:.2em}
+  .hero h1 em,.hero h2 em{font-style:normal;background:linear-gradient(96deg,#FF5A1F 0%,#E8450E 46%,#FF7A2F 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-block:.2em}
   .hero .lead{margin-top:13px;font-size:14.5px;color:var(--muted);line-height:1.7;max-width:32em;font-weight:500}
   .hero-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:17px}
   .hero-tags li{font-size:11.5px;font-weight:800;letter-spacing:-.02em;border-radius:999px;padding:6px 12px;border:1px solid transparent}
@@ -380,7 +380,7 @@
   @media (max-width:520px){
     .wrap{padding:0 18px}
     .hero{padding:24px 0 14px}
-    .hero h1{font-size:31px}
+    .hero h1,.hero h2{font-size:31px}
     .hero .lead{font-size:13.5px}
     .card{padding:19px 17px;border-radius:24px}
     .topbar-in{height:52px}
@@ -410,7 +410,7 @@
   @media (max-width:374px){
     .apptab{font-size:10.4px;padding:10px 2px}
     .brand .nm{font-size:12.5px}
-    .hero h1{font-size:28px}
+    .hero h1,.hero h2{font-size:28px}
   }
   @media (min-width:760px){
     .halves{grid-template-columns:1fr 1fr}
@@ -510,7 +510,7 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
     <section id="viewResult" class="view-result" hidden>
       <div class="res-head">
         <div class="res-who" id="resWho">2027 정미년 토정비결</div>
-        <h1 class="res-title"><span class="gold" id="resTitle">—</span></h1>
+        <h2 class="res-title"><span class="gold" id="resTitle">—</span></h2>
         <p class="res-sub" id="resSub">—</p>
         <div class="res-badges" id="resBadges"></div>
       </div>
@@ -622,7 +622,7 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
     <section id="todayForm">
       <div class="hero">
         <span class="eyebrow">🍀 매일 아침 새로 나와요 · Asia/Seoul</span>
-        <h1>오늘 내 운세<br><em>몇 점일까?</em></h1>
+        <h2>오늘 내 운세<br><em>몇 점일까?</em></h2>
         <p class="lead">오늘 일진이 내 일간과 만나는 자리로 총운·금전·연애·일까지 한눈에. 날짜가 바뀌면 결과도 새로 나와요 🔄</p>
         <ul class="hero-tags">
           <li>📅 오늘 일진 기준</li>
@@ -663,7 +663,7 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
     <section id="todayResult" class="view-result" hidden>
       <div class="res-head">
         <div class="res-who" id="tResWho">오늘의 운세</div>
-        <h1 class="res-title"><span class="gold" id="tResDate">—</span> <span id="tResWd"></span></h1>
+        <h2 class="res-title"><span class="gold" id="tResDate">—</span> <span id="tResWd"></span></h2>
         <p class="res-sub" id="tResSub">—</p>
         <div class="res-badges" id="tResBadges"></div>
       </div>
@@ -742,7 +742,7 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
     <section id="compatForm">
       <div class="hero">
         <span class="eyebrow">💘 일간 오행 · 합과 충</span>
-        <h1>우리 케미<br><em>몇 점일까?</em></h1>
+        <h2>우리 케미<br><em>몇 점일까?</em></h2>
         <p class="lead">생년월일만 있으면 돼요. 일간 오행의 상생·상극, 천간합, 일지의 합·충으로 점수를 내고 관계 유형에 맞춰 케미를 읽어 드려요 👀</p>
         <ul class="hero-tags">
           <li>⏰ 시간 몰라도 OK</li>
@@ -798,7 +798,7 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
     <section id="compatResult" class="view-result" hidden>
       <div class="res-head">
         <div class="res-who" id="cResWho">둘이 보는 궁합</div>
-        <h1 class="res-title"><span id="cNameA">—</span> <span class="gold" id="cHeart">×</span> <span id="cNameB">—</span></h1>
+        <h2 class="res-title"><span id="cNameA">—</span> <span class="gold" id="cHeart">×</span> <span id="cNameB">—</span></h2>
         <p class="res-sub" id="cResSub">—</p>
         <div class="res-badges" id="cResBadges"></div>
       </div>
@@ -937,6 +937,11 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
       <div class="note">운영: 에브리랩(everylab.kr) · 문의 <a href="mailto:econature7@gmail.com" style="color:var(--orange-deep);font-weight:900">econature7@gmail.com</a><br>이 앱의 운세 콘텐츠는 오락 목적이며, 의학적·재정적 판단의 근거가 아닙니다.</div>
     </section>
 
+    <section class="readcard">
+      <h2>함께 읽으면 좋은 글</h2>
+      <p>에브리랩의 무료 웹 도구 8종을 상황별로 고르는 법과 운영 원칙은 <a href="../guides/free-everyday-tools-guide/">에브리랩 무료 웹 도구 활용 가이드</a>에 정리해 두었습니다. <a href="../guides/">가이드 전체 보기 →</a></p>
+    </section>
+
   </div>
 </main>
 
@@ -950,6 +955,7 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
       <a href="../privacy.html">방침 전문</a>
       <a href="../terms.html">이용약관</a>
       <a href="../about.html">사이트 소개</a>
+      <a href="../guides/free-everyday-tools-guide/">도구 활용 가이드</a>
       <a href="#reading">사주 읽는 법</a>
       <a href="#main" id="toTop">맨 위로</a>
     </div>

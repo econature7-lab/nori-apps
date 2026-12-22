@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://everylab.kr/</loc><lastmod>2026-12-15</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://everylab.kr/</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>https://everylab.kr/guides/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://everylab.kr/guides/shorts-from-blog/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://everylab.kr/guides/gemini-api-key-guide/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -10,21 +10,22 @@
   <url><loc>https://everylab.kr/guides/vibe-coding-checklist/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://everylab.kr/guides/ai-blog-seo-basics/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://everylab.kr/guides/free-everyday-tools-guide/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://everylab.kr/about.html</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://everylab.kr/vibe-coding/</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://everylab.kr/apptech/</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://everylab.kr/saju/</loc><lastmod>2026-12-15</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://everylab.kr/about.html</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://everylab.kr/vibe-coding/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://everylab.kr/apptech/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://everylab.kr/saju/</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://everylab.kr/legalize/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://everylab.kr/bid-calc/</loc><lastmod>2026-12-11</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://everylab.kr/shorts/</loc><lastmod>2026-12-12</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://everylab.kr/bid-calc/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://everylab.kr/shorts/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://everylab.kr/shorts/privacy.html</loc><lastmod>2026-12-12</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
   <url><loc>https://everylab.kr/shorts/terms.html</loc><lastmod>2026-12-12</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://everylab.kr/shorts-pro/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://everylab.kr/shorts-pro/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://everylab.kr/shorts-pro/privacy.html</loc><lastmod>2026-12-13</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
   <url><loc>https://everylab.kr/shorts-pro/terms.html</loc><lastmod>2026-12-13</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
   <url><loc>https://everylab.kr/bid-calc/privacy.html</loc><lastmod>2026-12-11</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
   <url><loc>https://everylab.kr/bid-calc/terms.html</loc><lastmod>2026-12-11</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://everylab.kr/privacy.html</loc><lastmod>2026-12-15</lastmod><changefreq>yearly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://everylab.kr/privacy.html</loc><lastmod>2026-12-22</lastmod><changefreq>yearly</changefreq><priority>0.6</priority></url>
   <url><loc>https://everylab.kr/terms.html</loc><lastmod>2026-12-15</lastmod><changefreq>yearly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://trend.everylab.kr/</loc><lastmod>2026-12-11</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <!-- 교차 호스트 https://trend.everylab.kr/ 는 자체 robots.txt·sitemap.xml 을 보유하므로 이 사이트맵에서 제외했습니다. -->
+  <!-- https://everylab.kr/shorts-pro/credits.html 은 샘플 사진 출처·라이선스 표기용 보조 페이지(본문 짧음)라 사이트맵에는 넣지 않습니다. 푸터 링크·canonical 로만 연결되며 크롤링·색인은 막지 않습니다. -->
 </urlset>

@@ -5,11 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>쇼츠픽 Pro — 링크 하나로, 3분 만에 쇼츠 완성</title>
   <meta name="description" content="블로그·카페·상품 링크만 붙여넣으면 본문과 사진을 알아서 가져와 세로 쇼츠(1080×1920)를 만드는 무료 웹앱. 회원가입·서버 없음." />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="https://everylab.kr/shorts-pro/" />
+  <meta name="google-adsense-account" content="ca-pub-4573835949367886" />
   <meta name="theme-color" content="#FAFAF8" />
   <meta name="apple-mobile-web-app-title" content="쇼츠픽 Pro" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta property="og:title" content="쇼츠픽 Pro — 링크 하나로, 3분 만에 쇼츠 완성" />
   <meta property="og:description" content="회원가입 없이 브라우저에서 만드는 세로 쇼츠" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="쇼츠픽 Pro · 에브리랩 EveryLab" />
+  <meta property="og:url" content="https://everylab.kr/shorts-pro/" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:image" content="https://everylab.kr/shorts-pro/icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -94,10 +103,12 @@
       </div>
     </section>
 
+    <!-- AdSense 승인 전에는 빈 광고 슬롯(data-ad-slot="")을 숨겨 둡니다. 승인 후 슬롯 ID를 넣고 주석을 해제하세요.
     <div class="wrap ad-wrap" data-ad-box>
       <span class="ad-label">광고</span>
       <ins class="adsbygoogle" style="display:block" data-ad-slot="" data-ad-format="auto" data-full-width-responsive="true"></ins>
     </div>
+    -->
 
     <section class="wrap trust" aria-label="신뢰 배지">
       <div class="badge"><svg><use href="#i-check"/></svg>회원가입 없음</div>
@@ -159,20 +170,23 @@
         <details><summary>API 키 없이도 영상이 만들어지나요?</summary><p>네. 키 없이도 대본·자막·2줄 제목을 자동으로 만들고, 음악을 붙여 영상 제작·저장까지 전부 무료로 됩니다. 무료 Gemini 키를 넣으면 AI 성우 목소리까지 추가돼요.</p></details>
         <details><summary>아이폰에서도 되나요?</summary><p>네. 아이폰 사파리에서는 MP4(H.264)로 저장되고, 기기 메모리를 아끼려고 720×1280으로 녹화해요(PC는 1080×1920). 사진이 50장이어도 중간에 끊기지 않게 만들었지만, 아주 오래된 기기에서는 PC 크롬·엣지로 저장하는 편이 안전해요.</p></details>
         <details><summary>내 사진이 어딘가로 올라가나요?</summary><p>아니요. 사진·대본은 이 브라우저(localStorage)에만 저장돼요. 링크를 가져올 때는 그 글 주소만 공개 프록시로 전달되고, AI 기능을 쓸 때만 해당 텍스트/사진이 내 키로 구글 Gemini에 전송돼요.</p></details>
+        <details><summary>쇼츠를 더 잘 만드는 방법과 무료 Gemini 키는 어디서 보나요?</summary><p>장면 고르기, 자막 길이, 얼굴 가리기 같은 제작 원칙은 <a href="../guides/shorts-from-blog/">블로그 사진으로 AI 쇼츠 영상 만드는 법</a> 가이드에 정리해 두었어요. 무료 Gemini API 키를 발급받아 넣는 법은 <a href="../guides/gemini-api-key-guide/">무료 Gemini API 키 발급·안전하게 쓰는 법</a>에서 확인할 수 있어요.</p></details>
       </div>
     </section>
 
+    <!-- AdSense 승인 전에는 빈 광고 슬롯(data-ad-slot="")을 숨겨 둡니다. 승인 후 슬롯 ID를 넣고 주석을 해제하세요.
     <div class="wrap ad-wrap" data-ad-box>
       <span class="ad-label">광고</span>
       <ins class="adsbygoogle" style="display:block" data-ad-slot="" data-ad-format="auto" data-full-width-responsive="true"></ins>
     </div>
+    -->
   </main>
 
   <footer class="footer">
     <div class="wrap foot-in">
       <a class="logo" href="#" data-home><span class="logo-mark"><svg><use href="#i-play"/></svg></span><span>쇼츠픽 <b>Pro</b></span></a>
       <p>회원가입·서버 없이 브라우저에서 완성하는 세로 쇼츠. 모든 데이터는 내 기기에만 저장됩니다.</p>
-      <p class="copy">© 2026 쇼츠픽 Pro · <a href="privacy.html">개인정보처리방침</a> · <a href="terms.html">이용약관</a> · <a href="credits.html">사진 출처</a> · 일부 링크에는 광고가 포함될 수 있어요.</p>
+      <p class="copy">© 2026 쇼츠픽 Pro · <a href="privacy.html">개인정보처리방침</a> · <a href="terms.html">이용약관</a> · <a href="credits.html">사진 출처</a> · <a href="../guides/shorts-from-blog/">쇼츠 만들기 가이드</a> · 운영 <a href="../about.html">에브리랩</a> (<a href="../privacy.html">사이트 개인정보처리방침</a> · <a href="../terms.html">사이트 이용약관</a>) · 일부 링크에는 광고가 포함될 수 있어요.</p>
     </div>
   </footer>
 </div>
@@ -510,10 +524,12 @@
       </section>
     </main>
 
+    <!-- AdSense 승인 전에는 빈 광고 슬롯(data-ad-slot="")을 숨겨 둡니다. 승인 후 슬롯 ID를 넣고 주석을 해제하세요.
     <aside class="ad-rail" aria-label="광고" data-ad-box>
       <span class="ad-label">광고</span>
       <ins class="adsbygoogle" style="display:inline-block;width:320px;height:100px" data-ad-slot=""></ins>
     </aside>
+    -->
   </div>
 
   <nav class="ed-bottom" aria-label="단계 이동">
