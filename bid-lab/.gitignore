@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+
+# 비공개 데이터(업체·거래처 연락처, 내부 영업 메모) — 공개 저장소에 커밋 금지
+partners_private.json
+howjae_private.json

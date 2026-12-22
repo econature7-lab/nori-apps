@@ -7,7 +7,7 @@ bid-lab 자동 갱신 스크립트 (무료 공개 소스 · API 키 불필요)
     「입찰진행정보」를 그대로 물려받은 공개 서비스. 유료 API·인증키를 쓰지 않는다.
   · 하는 일
       1) 이미 등록된 공고(수동 분석값 포함)의 일정·기초금액·낙찰하한율을 최신값으로 갱신
-      2) 하우재(건축사사무소, 4817·4442) 조건에 맞는 신규 공고를 수집해 판정용 필드와 함께 추가
+      2) 보유 업종(건축사사무소 4817·4442) 조건에 맞는 신규 공고를 수집해 판정용 필드와 함께 추가
       3) 투찰·개찰·선행 마감이 모두 지난 공고는 data-archive.json 으로 옮기고 data.json 에서 제외
   · 보존 원칙: 사람이 넣은 분석값(groups·jv·method·note·hold·force·category·regions)은 건드리지 않는다.
     바뀌는 것은 시간에 따라 변하는 값(일정·마감·기초금액·낙찰하한율)과 추천 입찰가(산식 재계산)뿐이다.
@@ -39,7 +39,7 @@ ARCHIVE_PATH = ROOT / "data-archive.json"
 
 API = "https://work-api.00data.kr"
 SITE = "https://work.00data.kr"
-UA = "howjae-bidlab/1.0 (+https://everylab.kr/bid-lab/)"
+UA = "everylab-bidlab/1.0 (+https://everylab.kr/bid-lab/)"
 
 # 스캔할 공공일감 분류 코드 — 00data '용역' 대분류. svc-arch 는 건축 설계·감리·CM·계획 전체를 포함한다.
 DIVISION = "용역"
@@ -88,7 +88,7 @@ def build_industry_map(code_names: dict) -> dict:
     return m
 
 
-OWN_CODES = {"4817", "4442", "4444", "6484"}   # 하우재가 직접 보유한 업종
+OWN_CODES = {"4817", "4442", "4444", "6484"}   # 사무소가 직접 보유한 업종
 CAPITAL_KEYWORDS = ("서울",)                     # 지역제한이 서울이거나 없을 때만 신규 수집
 MIN_BUDGET = 20_000_000
 MAX_BUDGET = 600_000_000
@@ -360,7 +360,7 @@ def make_bid(n: dict, detail: dict | None, imap: dict, now: datetime) -> dict | 
     if region and not any(k in region for k in CAPITAL_KEYWORDS):
         return None
 
-    # 하우재 업무 범위: 건축 설계·감리만. 도시계획·학술연구·기타기술용역은 수집하지 않는다.
+    # 사무소 업무 범위: 건축 설계·감리만. 도시계획·학술연구·기타기술용역은 수집하지 않는다.
     if (src.get("classLarge") or "") != "기술용역":
         return None
     mid = (src.get("classMid") or "").strip()
@@ -439,6 +439,27 @@ def make_bid(n: dict, detail: dict | None, imap: dict, now: datetime) -> dict | 
     return bid
 
 
+# ------------------------------------------------------------------ privacy guard
+PUBLIC_HOWJAE = {
+    "name": "비공개", "bizno": "", "ceo": "", "staff": "", "phone": "", "tel": "",
+    "email": "", "addr": "", "codes": ["4817", "4442"], "pending": ["1169"], "other": "",
+}
+
+
+def enforce_public_privacy(data: dict) -> None:
+    """공개 저장소 보호: howjae 실정보와 partners(업체·연락처·내부 영업 메모)는 매 실행 뒤에도 남기지 않는다.
+
+    · howjae  — '비공개' 자리표시자 + 보유 업종코드(codes·pending)만 유지
+    · partners — 항상 빈 배열 (비공개 거래처 데이터는 공개 data.json에 싣지 않는다)
+    · meta.source — 내부 시트 이름이 들어가지 않도록 호출부에서 고정 문구로 쓴다
+    """
+    cur = data.get("howjae") or {}
+    codes = cur.get("codes") if isinstance(cur.get("codes"), list) and cur.get("codes") else PUBLIC_HOWJAE["codes"]
+    pending = cur.get("pending") if isinstance(cur.get("pending"), list) and cur.get("pending") else PUBLIC_HOWJAE["pending"]
+    data["howjae"] = dict(PUBLIC_HOWJAE, codes=list(codes), pending=list(pending))
+    data["partners"] = []
+
+
 # ------------------------------------------------------------------ main
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -451,6 +472,7 @@ def main() -> int:
     stamp = now.strftime("%Y-%m-%d %H:%M KST")
 
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    enforce_public_privacy(data)
     old_bids = data.get("bids") or []
     imap = build_industry_map(data.get("codeNames") or {})
     by_no = {b["no"]: b for b in old_bids}
@@ -646,7 +668,7 @@ def main() -> int:
         "count": len(keep),
         "source": ("나라장터 공개 공고·입찰진행정보 — 공공일감(work.00data.kr) 공개 목록/상세에서 자동 수집(유료 API·인증키 미사용) "
                    "· 진행 일정(PQ심사·공동수급협정서·자격등록·설명회·입찰서·개찰) 포함 "
-                   "· 협정사: 하우재_건축협정사_정리 시트(2026-11-20)"),
+                   "· 협정사 정보: 비공개 분리 보관"),
         "updater": "bid-lab/update_bids.py (GitHub Actions, 매일 07:00 KST)",
         "auto": {
             "newThisRun": len(new_bids),

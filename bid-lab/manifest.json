@@ -1,7 +1,7 @@
 {
-  "name": "하우재 BID LAB — 나라장터 입찰·협정 매칭",
+  "name": "BID LAB — 나라장터 입찰·협정 매칭",
   "short_name": "BID LAB",
-  "description": "하우재 맞춤 나라장터 입찰공고 판정과 분담협정 파트너 매칭.",
+  "description": "나라장터 입찰공고 판정과 분담협정 파트너 매칭.",
   "start_url": "/bid-lab/",
   "scope": "/bid-lab/",
   "display": "standalone",
