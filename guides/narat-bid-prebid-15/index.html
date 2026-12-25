@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나라장터 복수예가 15개에서 예비가격이 정해지는 원리 · 에브리랩 가이드</title>
+<meta name="description" content="기초금액 ±2%·±3% 범위에서 만드는 복수예비가격 15개, 입찰자가 고르는 번호 2개, 최다 추첨 4개의 산술평균으로 예정가격이 정해지는 과정을 공식 기준으로 설명합니다.">
+<link rel="canonical" href="https://everylab.kr/guides/narat-bid-prebid-15/">
+<meta name="robots" content="index,follow">
+<meta name="google-adsense-account" content="ca-pub-4573835949367886">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4573835949367886" crossorigin="anonymous"></script>
+<meta name="theme-color" content="#0B1550">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="에브리랩 EveryLab">
+<meta property="og:title" content="나라장터 복수예가 15개에서 예비가격이 정해지는 원리">
+<meta property="og:description" content="국가계약 ±2%·지방계약 ±3% 범위, 15개 복수예비가격, 번호 2개 추첨, 최다 4개 산술평균과 절상 규칙.">
+<meta property="og:url" content="https://everylab.kr/guides/narat-bid-prebid-15/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://everylab.kr/icon-512.png">
+<meta property="article:published_time" content="2026-12-25T09:00:00+09:00">
+<meta property="article:modified_time" content="2026-12-25T09:00:00+09:00">
+<meta name="apple-mobile-web-app-title" content="EveryLab">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261222">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20261222">
+<link rel="stylesheet" href="/guides/style.css?v=20261222">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"나라장터 복수예가 15개에서 예비가격이 정해지는 원리","description":"기초금액 ±2%·±3% 범위에서 만드는 복수예비가격 15개, 입찰자가 고르는 번호 2개, 최다 추첨 4개의 산술평균으로 예정가격이 정해지는 과정을 공식 기준으로 설명합니다.","inLanguage":"ko","datePublished":"2026-12-25","dateModified":"2026-12-25","image":"https://everylab.kr/icon-512.png","author":{"@type":"Organization","name":"에브리랩 EveryLab","url":"https://everylab.kr/"},"publisher":{"@type":"Organization","name":"에브리랩 EveryLab","url":"https://everylab.kr/"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://everylab.kr/guides/narat-bid-prebid-15/"}}
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="hwrap">
+    <a class="brand" href="/">에브리랩 <span>EveryLab</span></a>
+    <nav class="gnav" aria-label="주요 메뉴">
+      <a href="/">홈</a>
+      <a href="/guides/" class="on">가이드</a>
+      <a href="/about.html">소개</a>
+      <a href="mailto:econature7@gmail.com">문의</a>
+      <a href="/privacy.html">개인정보처리방침</a>
+      <a href="/terms.html">이용약관</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <nav class="crumbs" aria-label="위치"><a href="/">홈</a> › <a href="/guides/">가이드</a> › <span>입찰·계산</span></nav>
+
+  <article class="post">
+    <span class="cat">입찰·계산</span>
+    <h1>나라장터 복수예가 15개에서 예비가격이 정해지는 원리</h1>
+    <p class="lead">나라장터 전자입찰의 예정가격은 발주처가 만든 <strong>복수예비가격 15개</strong> 중 입찰자들이 고른 번호에서 가장 많이 추첨된 <strong>4개의 산술평균</strong>으로 정해집니다. 15개가 어떤 범위에서 만들어지는지(±2%·±3%), 입찰자가 고르는 번호 2개가 어떻게 4개로 추려지는지 공식 기준으로 순서대로 따라가 봅니다.</p>
+    <p class="meta">에브리랩 가이드 · 2026.12.25 · 읽는 데 약 9분 · 2026년 12월 25일 기준</p>
+
+    <div class="toc">
+      <b>이 글에서 다루는 것</b>
+      <ol>
+        <li><a href="#flow">다섯 단계로 정리</a></li>
+        <li><a href="#base">기초금액이란</a></li>
+        <li><a href="#range">15개를 만드는 범위 — ±2%와 ±3%</a></li>
+        <li><a href="#pick">번호 2개와 최다 4개</a></li>
+        <li><a href="#rules">동수·부족·절상 세부 규칙</a></li>
+        <li><a href="#example">가상 숫자로 따라가기</a></li>
+        <li><a href="#strategy">번호를 잘 고르면 유리할까</a></li>
+        <li><a href="#confuse">자주 헷갈리는 것 5가지</a></li>
+        <li><a href="#tool">비드픽으로 15개 추첨 연습</a></li>
+        <li><a href="#list">체크리스트와 자주 묻는 질문</a></li>
+        <li><a href="#src">참고한 공식 출처</a></li>
+      </ol>
+    </div>
+
+    <h2 class="sec" id="flow">1. 다섯 단계로 정리</h2>
+    <ol>
+      <li><strong>기초금액 작성·공개</strong> — 발주처가 입찰서 제출 마감일 5일 전까지 기초금액을 작성·공개합니다(계약예규 「예정가격 작성기준」 제44조의3제1항).</li>
+      <li><strong>복수예비가격 15개 작성</strong> — 기초금액의 ±2% 또는 ±3% 범위에서 <strong>서로 다른 15개의 가격</strong>을 만들어 봉해 둡니다.</li>
+      <li><strong>입찰자가 번호 2개 추첨</strong> — 전자입찰서를 낼 때 15개 번호 중 <strong>2개를 반드시</strong> 고릅니다(「국가종합전자조달시스템 전자입찰특별유의서」 제7조제1항제2호).</li>
+      <li><strong>최다 4개 선정</strong> — 개찰 때 <strong>가장 많이 추첨된 번호순으로 4개</strong>를 고릅니다(특별유의서 제12조제1항).</li>
+      <li><strong>산술평균 = 예정가격</strong> — 4개 예비가격을 산술평균한 금액이 예정가격입니다. 1원 미만은 절상합니다(같은 조 제4항).</li>
+    </ol>
+    <div class="callout"><span class="k">한 줄 요지</span><p>15개는 <strong>발주처가 만들고</strong>, 입찰자는 <strong>번호만 고릅니다</strong>. 어느 번호에 어떤 금액이 들어 있는지는 공개되지 않으므로, 개찰 전에는 예정가격을 정확히 알 수 없습니다.</p></div>
+
+    <h2 class="sec" id="base">2. 기초금액이란</h2>
+    <p><strong>기초금액</strong>은 발주처가 조사한 가격으로서 <strong>예정가격으로 확정되기 전 단계의 가격</strong>입니다(예정가격 작성기준 제44조의3제1항). 공고문과 나라장터를 통해 입찰 전에 공개되고, 복수예비가격 15개를 만드는 기준이 됩니다.</p>
+    <p>기초금액은 부가가치세를 포함한 금액입니다. 반면 <strong>추정가격</strong>은 부가세와 관급자재를 뺀 금액으로, 낙찰하한율 구간·지역제한 같은 제도 기준에 쓰입니다. 두 금액을 섞어 쓰면 “얼마 미만” 구간을 잘못 잡게 됩니다. 예를 들어 추정가격이 9억 5천만 원인 공사는 기초금액이 10억 원을 넘을 수 있지만, 낙찰하한율 구간은 추정가격 기준으로 봅니다.</p>
+
+    <h2 class="sec" id="range">3. 15개를 만드는 범위 — ±2%와 ±3%</h2>
+    <p>예비가격 15개가 기초금액에서 얼마나 벗어날 수 있는지를 <strong>예가범위</strong>라고 합니다. 흔히 “공사는 ±2%, 용역은 ±3%”처럼 외우기 쉬운데, <strong>공식 기준은 공사·용역·물품을 기준으로 나누지 않습니다.</strong> 어느 법에 따른 발주인지, 즉 <strong>국가계약인지 지방계약인지</strong>가 기준입니다.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>적용 법령</th><th>예비가격 범위</th><th>개수·구성</th><th>근거</th></tr></thead>
+        <tbody>
+          <tr><td>국가계약 (중앙관서 등)</td><td>기초금액 <strong>±2%</strong></td><td>서로 다른 15개</td><td>계약예규 예정가격 작성기준 제44조의3제2항</td></tr>
+          <tr><td>지방계약 (지방자치단체)</td><td>기초금액 <strong>±3%</strong></td><td>15개 — 특별한 사유가 없으면 0~+3% 7개, 0~-3% 8개</td><td>지방자치단체 입찰 및 계약집행기준 제2장 제3절</td></tr>
+          <tr><td>나라장터 전자입찰</td><td colspan="2">예정가격 작성기준 제44조의4제2항에 따라 기관이 정하는 기준·공고문에 따름</td><td>전자입찰특별유의서 제7조·제12조</td></tr>
+          <tr><td>출판문화산업 진흥법 제22조 간행물 구매</td><td>지방계약은 0~+1% 15개</td><td>국가계약은 간행물 정가를 기초금액으로</td><td>지방계약 기준 제2장 제3절 4</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>예정가격 작성기준 제44조의3은 “공사·용역·물품”을 구분하지 않고 “기초금액의 ±2% 금액 범위 내에서 서로 다른 15개의 가격”이라고만 정하고 있습니다. 지방계약 기준도 공사·용역·물품에 같은 ±3%를 적용합니다. 다만 같은 국가계약이라도 나라장터 전자입찰은 해당 기관이 정하는 기준에 따를 수 있으므로(제44조의4제2항), <strong>결국은 공고문에 적힌 예가범위가 최종</strong>입니다.</p>
+    <div class="callout warn"><span class="k">투찰 금액에도 상한이 있습니다</span><p>조달청 전자입찰에서 복수예비가격이 적용되는 입찰은 <strong>산정 가능한 최대 복수예비가격 미만</strong>으로 입찰서를 내야 합니다 — 국가계약법 적용 입찰은 기초금액의 <strong>102%</strong>, 지방계약법 적용 입찰은 <strong>103%</strong> 미만입니다(전자입찰특별유의서 제7조제1항제3호의2). 협상에 의한 계약 등은 제외됩니다.</p></div>
+
+    <h2 class="sec" id="pick">4. 번호 2개와 최다 4개</h2>
+    <p><strong>전자입찰</strong>에서는 15개 복수예비가격에 1번부터 15번까지 번호가 붙습니다. 입찰자는 입찰서를 제출할 때 <strong>2개의 번호를 반드시</strong> 추첨합니다(특별유의서 제7조제1항제2호). 개찰이 끝나면 전자조달시스템은 입찰자들이 선택한 번호 가운데 <strong>가장 많이 추첨된 번호순으로 4개</strong>를 골라, 그 번호에 해당하는 예비가격 4개를 산술평균합니다(제12조제1항).</p>
+    <p><strong>종이입찰(일반입찰)</strong>은 방식이 조금 다릅니다. 입찰을 실시한 뒤 참가자 중 4인(출석한 입찰자가 없으면 입찰사무와 관계없는 공무원 2인)을 선정해 복수예비가격 중 4개를 추첨하게 하고, 그 산술평균가격을 예정가격으로 정합니다(예정가격 작성기준 제44조의3제3항, 지방계약 기준 제2장 제3절 5).</p>
+
+    <h2 class="sec" id="rules">5. 동수·부족·절상 세부 규칙</h2>
+    <ul>
+      <li><strong>추첨 횟수가 같으면 낮은 번호부터</strong> — 같은 빈도로 추첨된 번호가 2개 이상이면 그중에서 낮은 번호부터 4개에 넣습니다(특별유의서 제12조제2항).</li>
+      <li><strong>4개가 안 채워지면 난수로</strong> — 추첨된 번호가 4개 미만이면 부족한 번호를 뽑히지 않은 번호 중에서 전자조달시스템의 난수발생기로 채웁니다(제3항).</li>
+      <li><strong>판독 불가 번호</strong> — 복수예비가격 적용 시 판독이 불가능한 번호가 생기면 이를 가장 많이 추첨된 번호로 보아 예정가격을 정할 수 있습니다(제2항).</li>
+      <li><strong>절상</strong> — 산술평균한 결과값은 소수점 첫째자리에서 절상합니다. 단, 국가계약법 제22조 등에서 규정한 단가계약을 위한 입찰은 소수점 셋째자리에서 절상합니다(제4항).</li>
+      <li><strong>유찰되면 새로</strong> — 유찰 등으로 재공고 입찰에 부치면 복수예비가격 15개를 다시 작성합니다(예정가격 작성기준 제44조의3제4항).</li>
+      <li><strong>개찰 후 공개</strong> — 지방계약 기준은 입찰 종료 후 복수예비가격 15개, 추첨된 4개, 예정가격을 입찰 참가자에게 공개하도록 정하고 있습니다.</li>
+    </ul>
+
+    <h2 class="sec" id="example">6. 가상 숫자로 따라가기</h2>
+    <p>국가계약(±2%) 공고에서 기초금액이 <strong>100,000,000원</strong>이라고 가정합니다. 예비가격 범위는 98,000,000원 ~ 102,000,000원입니다. 15개 중 아래 4개가 최다 추첨되었다고 해 보겠습니다(가상의 숫자입니다).</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>번호</th><th>예비가격(가정)</th><th>기초금액 대비</th></tr></thead>
+        <tbody>
+          <tr><td>2번</td><td>99,200,000원</td><td>99.2%</td></tr>
+          <tr><td>5번</td><td>100,060,000원</td><td>100.06%</td></tr>
+          <tr><td>9번</td><td>100,140,000원</td><td>100.14%</td></tr>
+          <tr><td>12번</td><td>98,600,000원</td><td>98.6%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>합계는 398,000,000원, 나누기 4를 하면 <strong>99,500,000원</strong>입니다. 이 금액이 예정가격이고, 기초금액 대비 <strong>사정률은 99.5%</strong>가 됩니다. 만약 합계가 398,000,001원이었다면 평균은 99,500,000.25원이고, 소수점 첫째자리에서 절상해 <strong>99,500,001원</strong>이 예정가격이 됩니다.</p>
+    <p>같은 기초금액이라도 어느 4개가 뽑히느냐에 따라 예정가격은 98,000,000원에서 102,000,000원 사이 어디든 될 수 있습니다. 그래서 실무에서는 “예정가격이 기초금액의 몇 %쯤일 것”이라는 <strong>사정률</strong>을 가정해 투찰가를 미리 계산합니다. 사정률 계산은 <a href="/guides/narat-bid-rate-98-102-examples/">사정률 98%~102%일 때 투찰가 계산 실전 예시</a>에서 이어서 다룹니다.</p>
+
+    <h2 class="sec" id="strategy">7. 번호를 잘 고르면 유리할까</h2>
+    <p>아니요. 15개 번호에 어떤 금액이 배정돼 있는지는 공개되지 않고, 4개는 <strong>모든 입찰자가 고른 번호의 빈도</strong>로 정해집니다. 내가 2개를 고르는 것은 전체 선택 분포에 한 표를 더하는 일일 뿐이어서, “정답 번호”나 “유리한 번호”는 없습니다.</p>
+    <p>또 하나, 15개의 평균이 기초금액과 정확히 같다고 법에 정해져 있지는 않습니다. 예비가격은 “서로 다른 15개”로 범위 안에 고르게 퍼뜨리도록 정해져 있고(지방계약은 0~+3% 7개, 0~-3% 8개), 어느 4개가 뽑히느냐에 따라 사정률이 달라집니다. 실무에서 사정률을 100%로 고정하지 않고 같은 발주처의 최근 개찰 결과를 참고하는 이유가 여기에 있습니다.</p>
+
+    <h2 class="sec" id="confuse">8. 자주 헷갈리는 것 5가지</h2>
+    <h3>① ±2%·±3%는 공사·용역·물품 차이가 아니다</h3>
+    <p>국가계약이면 ±2%, 지방계약이면 ±3%입니다. 같은 공사라도 조달청(국가계약) 공고와 지자체(지방계약) 공고의 범위가 다릅니다. 공고문의 법령과 예가범위를 먼저 확인하세요.</p>
+    <h3>② 15개를 입찰자가 만드는 것이 아니다</h3>
+    <p>15개는 발주처가 만들어 봉해 두고, 입찰자는 번호 2개만 고릅니다. 개찰 전에는 15개의 금액도 공개되지 않습니다.</p>
+    <h3>③ 예정가격은 기초금액이 아니다</h3>
+    <p>예정가격은 15개 중 뽑힌 4개의 산술평균입니다. 기초금액과 같을 수도 있지만, 다를 수 있습니다.</p>
+    <h3>④ 소수점을 버리지 않는다</h3>
+    <p>산술평균에서 1원 미만은 <strong>절상</strong>합니다. 단가계약은 소수점 셋째자리에서 절상합니다. “원 단위로 버린다”고 기억하면 1원 차이로 계산이 어긋날 수 있습니다.</p>
+    <h3>⑤ 재공고하면 15개가 새로 만들어진다</h3>
+    <p>유찰 등으로 다시 공고하면 이전의 복수예비가격은 쓰지 않고 새로 15개를 작성합니다.</p>
+
+    <h2 class="sec" id="tool">9. 비드픽으로 15개 추첨 연습</h2>
+    <p>에브리랩의 <strong>비드픽(BID PICK)</strong>(<a href="/bid-calc/">/bid-calc/</a>)은 기초금액만 넣으면 낙찰하한가와 추천 투찰가를 계산하고, <strong>복수예비가격 15개 중 2개를 뽑아 최다 4개의 평균을 구하는 시뮬레이션</strong>을 1,000회까지 돌려 볼 수 있습니다. 회원가입이 없고, 입력한 기초금액은 서버로 보내지 않습니다.</p>
+    <ul>
+      <li>공고문의 <strong>기초금액</strong>과 <strong>예가범위</strong>(±2%·±3%)를 확인해 넣습니다.</li>
+      <li>“복수예비가격 추첨” 화면에서 15개 중 2개를 직접 골라 보면 최다 4개가 어떻게 뽑히는지 감이 잡힙니다.</li>
+      <li>시뮬레이션 결과는 “예정가격이 이 범위에 들어올 수 있다”는 참고 자료일 뿐, 실제 개찰 결과를 맞히는 도구가 아닙니다.</li>
+    </ul>
+    <div class="callout warn"><span class="k">꼭 기억하세요</span><p>비드픽의 결과는 <strong>참고용</strong>입니다. 실제 예정가격은 개찰 때 복수예비가격 추첨으로 정해지고, 낙찰하한율·적격심사 기준은 공고문에 따릅니다. 투찰 여부와 금액의 최종 결정, 그 결과에 대한 책임은 투찰자에게 있습니다.</p></div>
+
+    <h2 class="sec" id="list">10. 체크리스트와 자주 묻는 질문</h2>
+    <h3>체크리스트</h3>
+    <ul class="check">
+      <li>공고문에서 기초금액·공고일·예가범위(±2%·±3%)를 확인했다</li>
+      <li>이 공고가 국가계약인지 지방계약인지 확인했다</li>
+      <li>입찰서 제출 시 복수예비가격 번호 2개를 빠뜨리지 않았다</li>
+      <li>투찰 금액이 최대 복수예비가격(국가 102%·지방 103%) 미만인지 확인했다</li>
+      <li>예정가격은 4개 산술평균이고 1원 미만은 절상된다는 점을 알고 계산했다</li>
+      <li>유찰되면 예비가격 15개가 새로 만들어진다는 점을 기억했다</li>
+      <li>같은 발주처의 최근 개찰 결과로 사정률을 가늠해 봤다</li>
+      <li>개찰 후 공개되는 복수예비가격 15개와 추첨 4개를 확인해 다음 입찰에 참고했다</li>
+    </ul>
+    <h3>자주 묻는 질문</h3>
+    <details class="faq"><summary>복수예비가격 15개는 어디서 확인하나요?</summary><p>개찰 전에는 공개되지 않습니다. 개찰이 끝나면 나라장터 개찰결과에서 복수예비가격 15개, 추첨된 4개, 예정가격을 확인할 수 있습니다. 지방계약 기준도 입찰 종료 후 15개·4개·예정가격을 공개하도록 정하고 있습니다.</p></details>
+    <details class="faq"><summary>국가계약인데 공고에 ±3%라고 적혀 있습니다. 잘못된 건가요?</summary><p>아닙니다. 예정가격 작성기준 제44조의4제2항은 나라장터 같은 전자입찰에서 해당 기관이 정하는 기준에 따라 예정가격을 결정할 수 있게 합니다. 공고문에 적힌 예가범위와 기준이 최종입니다.</p></details>
+    <details class="faq"><summary>번호를 여러 명이 똑같이 고르면 어떻게 되나요?</summary><p>많이 추첨된 번호순으로 4개를 고르고, 추첨 횟수가 같은 번호가 여러 개면 낮은 번호부터 넣습니다. 4개가 다 채워지지 않으면 뽑히지 않은 번호 중에서 시스템 난수로 채웁니다.</p></details>
+    <details class="faq"><summary>예비가격 15개가 서로 같아도 되나요?</summary><p>안 됩니다. 예정가격 작성기준과 지방계약 기준 모두 “서로 다른 15개의 가격”을 만들도록 정하고 있습니다. 같은 금액이 중복되면 추첨의 의미가 없어지기 때문입니다.</p></details>
+    <details class="faq"><summary>사정률 100%면 예정가격이 기초금액과 같나요?</summary><p>아니요. 사정률 100%는 “예정가격이 기초금액과 같을 것으로 가정한다”는 뜻일 뿐입니다. 실제 예정가격은 개찰 때 뽑힌 4개의 평균으로 정해지므로 98%~102%(국가계약) 사이 어디든 될 수 있습니다.</p></details>
+
+    <h2 class="sec" id="src">참고한 공식 출처 (2026년 12월 25일 확인)</h2>
+    <div class="callout">
+      <span class="k">공식 기준·법령</span>
+      <ul>
+        <li><a href="https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000284228" target="_blank" rel="noopener">계약예규 「예정가격 작성기준」 (재정경제부계약예규 제171호, 2026.8.25 시행) — 제44조의2~제44조의4</a></li>
+        <li><a href="https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000281382" target="_blank" rel="noopener">「지방자치단체 입찰 및 계약집행기준」 (행정안전부예규 제395호, 2026.11.6 시행) — 제2장 제3절 복수예비가격</a></li>
+        <li><a href="https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000250182" target="_blank" rel="noopener">「국가종합전자조달시스템 전자입찰특별유의서」 (조달청고시 제2024-23호, 2025.1.6 시행) — 제7조·제12조</a></li>
+      </ul>
+    </div>
+    <div class="callout warn"><span class="k">면책</span><p>이 글은 공개된 예규와 고시를 정리한 참고용 안내입니다. 실제 예가범위·투찰 금액 상한·예정가격 결정 방식은 공고문과 발주기관의 기준에 따릅니다. 투찰 여부와 금액의 최종 결정 및 그 결과에 대한 책임은 투찰자에게 있습니다.</p></div>
+
+    <div class="tools">
+      <p class="k">이 글과 함께 쓰는 도구</p>
+      <a class="tool" href="/bid-calc/"><b>비드픽 BID PICK — 나라장터 투찰가 계산기</b><span>기초금액만 넣으면 낙찰하한가·추천 투찰가·끝자리 조정과 복수예비가격 15개 추첨 시뮬레이션 (1,000회)까지 한 화면에.</span><em>비드픽 열기 →</em></a>
+    </div>
+  </article>
+
+  <section class="related">
+    <p class="k">이어서 읽으면 좋은 가이드</p>
+    <ul>
+      <li><a href="/guides/narat-bid-rate-98-102-examples/">사정률 98%~102%일 때 투찰가 계산 실전 예시<span>시나리오 3가지와 A값 반영 차이</span></a></li>
+      <li><a href="/guides/narat-bid-rate-basics/">나라장터 전자입찰 투찰가·하한율 계산 기본 가이드<span>기초금액·하한율·A값·실수 3가지</span></a></li>
+      <li><a href="/guides/free-everyday-tools-guide/">모두의 AI, 에브리랩(EveryLab) 무료 웹 도구 한눈에 활용하기<span>도구 8종을 상황별로 고르는 법</span></a></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="fl">
+    <a href="/">홈</a>
+    <a href="/guides/">가이드</a>
+    <a href="/about.html">사이트 소개</a>
+    <a href="/privacy.html">개인정보처리방침</a>
+    <a href="/terms.html">이용약관</a>
+    <a href="mailto:econature7@gmail.com">문의</a>
+  </div>
+  <div class="fr">
+    <span>© 2026 에브리랩 everylab.kr</span>
+    <span>가이드 최종 수정 2026-12-25</span>
+  </div>
+</footer>
+</body>
+</html>

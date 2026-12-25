@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사정률 98%~102%일 때 투찰가 계산 실전 예시 · 에브리랩 가이드</title>
+<meta name="description" content="기초금액·사정률·낙찰하한율·A값을 구분해 사정률 98%, 100%, 102% 세 가지 시나리오로 예정가격·낙찰하한가·투찰가를 직접 계산합니다. 2026년 낙찰하한율과 초보자가 자주 틀리는 포인트까지.">
+<link rel="canonical" href="https://everylab.kr/guides/narat-bid-rate-98-102-examples/">
+<meta name="robots" content="index,follow">
+<meta name="google-adsense-account" content="ca-pub-4573835949367886">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4573835949367886" crossorigin="anonymous"></script>
+<meta name="theme-color" content="#0B1550">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="에브리랩 EveryLab">
+<meta property="og:title" content="사정률 98%~102%일 때 투찰가 계산 실전 예시">
+<meta property="og:description" content="사정률 98%·100%·102% 세 가지 시나리오로 예정가격·낙찰하한가·투찰가를 계산. A값 반영과 2026년 낙찰하한율.">
+<meta property="og:url" content="https://everylab.kr/guides/narat-bid-rate-98-102-examples/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://everylab.kr/icon-512.png">
+<meta property="article:published_time" content="2026-12-25T09:00:00+09:00">
+<meta property="article:modified_time" content="2026-12-25T09:00:00+09:00">
+<meta name="apple-mobile-web-app-title" content="EveryLab">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261222">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20261222">
+<link rel="stylesheet" href="/guides/style.css?v=20261222">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"사정률 98%~102%일 때 투찰가 계산 실전 예시","description":"기초금액·사정률·낙찰하한율·A값을 구분해 사정률 98%, 100%, 102% 세 가지 시나리오로 예정가격·낙찰하한가·투찰가를 직접 계산합니다. 2026년 낙찰하한율과 초보자가 자주 틀리는 포인트까지.","inLanguage":"ko","datePublished":"2026-12-25","dateModified":"2026-12-25","image":"https://everylab.kr/icon-512.png","author":{"@type":"Organization","name":"에브리랩 EveryLab","url":"https://everylab.kr/"},"publisher":{"@type":"Organization","name":"에브리랩 EveryLab","url":"https://everylab.kr/"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://everylab.kr/guides/narat-bid-rate-98-102-examples/"}}
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="hwrap">
+    <a class="brand" href="/">에브리랩 <span>EveryLab</span></a>
+    <nav class="gnav" aria-label="주요 메뉴">
+      <a href="/">홈</a>
+      <a href="/guides/" class="on">가이드</a>
+      <a href="/about.html">소개</a>
+      <a href="mailto:econature7@gmail.com">문의</a>
+      <a href="/privacy.html">개인정보처리방침</a>
+      <a href="/terms.html">이용약관</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <nav class="crumbs" aria-label="위치"><a href="/">홈</a> › <a href="/guides/">가이드</a> › <span>입찰·계산</span></nav>
+
+  <article class="post">
+    <span class="cat">입찰·계산</span>
+    <h1>사정률 98%~102%일 때 투찰가 계산 실전 예시</h1>
+    <p class="lead">입찰 초보가 가장 자주 하는 실수는 <strong>사정률·낙찰하한율·A값</strong>을 한 덩어리로 섞어 계산하는 것입니다. 같은 기초금액 1억 원이라도 사정률이 98%일 때와 102%일 때 낙찰하한가는 약 359만 원 차이가 납니다. 세 가지 시나리오를 실제 숫자로 끝까지 계산해 보겠습니다.</p>
+    <p class="meta">에브리랩 가이드 · 2026.12.25 · 읽는 데 약 10분 · 2026년 12월 25일 기준</p>
+
+    <div class="toc">
+      <b>이 글에서 다루는 것</b>
+      <ol>
+        <li><a href="#terms">먼저 구분할 것 — 일곱 가지 금액</a></li>
+        <li><a href="#order">계산 순서 4단계와 반올림</a></li>
+        <li><a href="#why">사정률 98~102%가 나오는 이유</a></li>
+        <li><a href="#s1">시나리오 1 — 국가 공사, 사정률 98%</a></li>
+        <li><a href="#s2">시나리오 2 — 물품, 사정률 100%</a></li>
+        <li><a href="#s3">시나리오 3 — A값 있는 공사, 사정률 102%</a></li>
+        <li><a href="#sensitivity">사정률 1%포인트가 만드는 차이</a></li>
+        <li><a href="#aval">A값이 있을 때와 없을 때</a></li>
+        <li><a href="#floor">2026년 낙찰하한율 기준표</a></li>
+        <li><a href="#mistakes">입찰 초보가 자주 틀리는 포인트 7가지</a></li>
+        <li><a href="#list">투찰 전 체크리스트와 자주 묻는 질문</a></li>
+        <li><a href="#src">참고한 공식 출처</a></li>
+      </ol>
+    </div>
+
+    <h2 class="sec" id="terms">1. 먼저 구분할 것 — 일곱 가지 금액</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>용어</th><th>뜻</th><th>어디에 쓰나</th></tr></thead>
+        <tbody>
+          <tr><td>기초금액</td><td>발주처가 공고에 공개하는 기준 금액(부가세 포함)</td><td>복수예비가격 15개를 만드는 기준</td></tr>
+          <tr><td>사정률</td><td>예정가격 ÷ 기초금액 × 100. 실무 용어로 법령 용어는 아님</td><td>예정가격이 기초금액의 몇 %일지 가정할 때</td></tr>
+          <tr><td>예정가격</td><td>복수예비가격 4개 평균으로 개찰 때 확정되는 가격</td><td>낙찰하한가의 기준</td></tr>
+          <tr><td>낙찰하한율</td><td>적격심사 통과점수를 넘기기 위한 최저 투찰 비율</td><td>공고문·적격심사 세부기준</td></tr>
+          <tr><td>낙찰하한가</td><td>예정가격 × 낙찰하한율 (A값이 있으면 식이 달라짐)</td><td>이 금액보다 낮으면 무효</td></tr>
+          <tr><td>A값</td><td>국민연금·건강보험·노인장기요양·퇴직공제부금·산업안전보건관리비·안전관리비·품질관리비의 합산액</td><td>공사 공고문에 공개. 하한율을 곱하지 않고 따로 더함</td></tr>
+          <tr><td>투찰가</td><td>내가 입찰서에 쓰는 금액</td><td>낙찰하한가 이상, 예정가격 이하</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sec" id="order">2. 계산 순서 4단계와 반올림</h2>
+    <ol>
+      <li><strong>예정가격(가정) = 기초금액 × 사정률 ÷ 100</strong> — 1원 미만은 절상</li>
+      <li><strong>낙찰하한가 = 예정가격 × 낙찰하한율 ÷ 100</strong> (A값이 없을 때) — 1원 미만은 버림</li>
+      <li><strong>A값이 있으면</strong> — 낙찰하한가 = (예정가격 − A값) × 낙찰하한율 ÷ 100 + A값</li>
+      <li><strong>투찰가 = 낙찰하한가 + 끝자리 1~999원</strong> — 같은 금액으로 몰리지 않게 하는 여유</li>
+    </ol>
+    <p>아래 예시는 에브리랩 <a href="/bid-calc/">비드픽</a>의 계산 방식(예정가격 1원 미만 절상, 낙찰하한가 1원 미만 버림)으로 계산했습니다. 실제 예정가격은 복수예비가격 4개를 산술평균할 때 소수점 첫째자리에서 절상하도록 정해져 있습니다(전자입찰특별유의서 제12조제4항). 공고문에 별도의 산식이 있으면 <strong>공고문이 우선</strong>입니다.</p>
+
+    <h2 class="sec" id="why">3. 사정률 98~102%가 나오는 이유</h2>
+    <p>예정가격은 기초금액을 기준으로 만든 복수예비가격 15개 중 4개의 산술평균입니다. 국가계약은 예비가격을 <strong>기초금액 ±2%</strong> 범위에서 만들므로(예정가격 작성기준 제44조의3제2항), 이론적으로 예정가격은 기초금액의 <strong>98%에서 102%</strong> 사이 어디든 될 수 있습니다. 지방계약은 범위가 <strong>±3%(97%~103%)</strong>로 더 넓습니다.</p>
+    <p>그래서 실무에서는 98%, 99%, 100%, 101%, 102% 다섯 줄을 기본으로 놓고, 같은 발주처의 최근 개찰 결과로 그중 어디에 가까운지 좁혀 나갑니다. 사정률 100%는 “예정가격이 기초금액과 같을 것”이라는 가정일 뿐, 정답이 아닙니다.</p>
+
+    <h2 class="sec" id="s1">4. 시나리오 1 — 국가 공사, 사정률 98%</h2>
+    <div class="callout"><span class="k">조건</span><p>국가계약 공사 · 기초금액 <strong>100,000,000원</strong> · 사정률 <strong>98%</strong> · 낙찰하한율 <strong>89.745%</strong>(추정가격 10억 원 미만 공사, 2026년 1월 30일 이후 공고분) · A값 없음</p></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>단계</th><th>계산</th><th>금액</th></tr></thead>
+        <tbody>
+          <tr><td>예정가격(가정)</td><td>100,000,000 × 98%</td><td>98,000,000원</td></tr>
+          <tr><td>낙찰하한가</td><td>98,000,000 × 89.745%</td><td><strong>87,950,100원</strong></td></tr>
+          <tr><td>추천 투찰가 (끝자리 +350)</td><td>87,950,100 + 350</td><td><strong>87,950,450원</strong></td></tr>
+          <tr><td>기초금액 대비 투찰률</td><td>87,950,450 ÷ 100,000,000</td><td>약 87.950%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>낙찰하한가가 87,950,100원이므로 <strong>87,950,099원은 1원 차이로 무효</strong>입니다. 반대로 딱 87,950,100원에 맞춰 쓰면 같은 금액을 쓴 다른 업체와 추첨이 될 수 있습니다. 끝자리를 조금 더해 금액을 겹치지 않게 합니다.</p>
+
+    <h2 class="sec" id="s2">5. 시나리오 2 — 물품, 사정률 100%</h2>
+    <div class="callout"><span class="k">조건</span><p>국가계약 물품 · 기초금액 <strong>100,000,000원</strong> · 사정률 <strong>100%</strong> · 낙찰하한율 <strong>86.245%</strong>(고시금액 2억 3천만 원 미만, 2026년 5월 26일 이후 공고분 일반물품) · A값 없음</p></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>단계</th><th>계산</th><th>금액</th></tr></thead>
+        <tbody>
+          <tr><td>예정가격(가정)</td><td>100,000,000 × 100%</td><td>100,000,000원</td></tr>
+          <tr><td>낙찰하한가</td><td>100,000,000 × 86.245%</td><td><strong>86,245,000원</strong></td></tr>
+          <tr><td>추천 투찰가 (끝자리 +300)</td><td>86,245,000 + 300</td><td><strong>86,245,300원</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>같은 기초금액 1억 원이라도 공사(하한율 89.745%)보다 물품(86.245%)의 낙찰하한가가 <strong>3,500,000원</strong> 낮습니다. 하한율이 다르기 때문입니다. 또 중소기업자간 경쟁물품은 2026년 7월 27일 이후 공고분부터 낙찰하한율이 <strong>89.995%</strong>로 올랐으니, 공고문에 어느 기준이 적혀 있는지 먼저 보세요.</p>
+
+    <h2 class="sec" id="s3">6. 시나리오 3 — A값 있는 공사, 사정률 102%</h2>
+    <div class="callout"><span class="k">조건</span><p>지방계약 공사(예가범위 ±3%) · 기초금액 <strong>500,000,000원</strong> · 사정률 <strong>102%</strong> · 낙찰하한율 <strong>89.745%</strong> · A값 <strong>100,000,000원</strong>(가정)</p></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>단계</th><th>계산</th><th>금액</th></tr></thead>
+        <tbody>
+          <tr><td>예정가격(가정)</td><td>500,000,000 × 102%</td><td>510,000,000원</td></tr>
+          <tr><td>A값을 뺀 금액</td><td>510,000,000 − 100,000,000</td><td>410,000,000원</td></tr>
+          <tr><td>A값에 하한율 적용</td><td>410,000,000 × 89.745%</td><td>367,954,500원</td></tr>
+          <tr><td>낙찰하한가</td><td>367,954,500 + 100,000,000</td><td><strong>467,954,500원</strong></td></tr>
+          <tr><td>추천 투찰가 (끝자리 +780)</td><td>467,954,500 + 780</td><td><strong>467,955,280원</strong></td></tr>
+          <tr><td>A값을 빼고 잘못 계산하면</td><td>510,000,000 × 89.745%</td><td>457,699,500원 (10,255,000원 낮음)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>A값을 빼먹으면 낙찰하한가를 <strong>1,025만 5천 원</strong> 낮게 계산하게 됩니다. 이 금액으로 투찰하면 실제 하한가보다 1,000만 원 넘게 낮아 무효가 됩니다. A값은 공고문에 적혀 있고, 없으면 나라장터 ‘기초금액 조회’에서 확인합니다.</p>
+
+    <h2 class="sec" id="sensitivity">7. 사정률 1%포인트가 만드는 차이</h2>
+    <p>기초금액 100,000,000원, 낙찰하한율 89.745%(A값 없음)로 사정률만 바꿔 봤습니다.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>사정률</th><th>예정가격(가정)</th><th>낙찰하한가</th><th>98% 대비</th></tr></thead>
+        <tbody>
+          <tr><td>98%</td><td>98,000,000원</td><td>87,950,100원</td><td>0원</td></tr>
+          <tr><td>99%</td><td>99,000,000원</td><td>88,847,550원</td><td>+897,450원</td></tr>
+          <tr><td>100%</td><td>100,000,000원</td><td>89,745,000원</td><td>+1,794,900원</td></tr>
+          <tr><td>101%</td><td>101,000,000원</td><td>90,642,450원</td><td>+2,692,350원</td></tr>
+          <tr><td>102%</td><td>102,000,000원</td><td>91,539,900원</td><td>+3,589,800원</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tbl-cap">사정률 1%포인트는 낙찰하한가를 약 89만 7천 원(89.745% 기준) 움직입니다. 물품 86.245% 기준이면 1%포인트에 862,450원입니다.</p>
+    <p>사정률을 낮게 잡으면 투찰가가 낮아져 경쟁에는 유리해 보이지만, 실제 예정가격이 높게 나오면 <strong>하한 미달로 무효</strong>가 됩니다. 반대로 높게 잡으면 하한은 넘기지만 금액이 높아져 다른 업체보다 불리해집니다. 그래서 사정률은 최근 같은 발주처·같은 분야의 개찰 결과를 보고 정하는 것이 기본입니다.</p>
+
+    <h2 class="sec" id="aval">8. A값이 있을 때와 없을 때</h2>
+    <div class="callout"><span class="k">A값이 있는 공사</span><p><strong>낙찰하한가 = (예정가격 − A값) × 낙찰하한율 + A값</strong></p><p>A값 부분에는 하한율을 곱하지 않고 그대로 더합니다. 그래서 같은 예정가격이라도 하한가가 <strong>A값 × (1 − 낙찰하한율)</strong>만큼 올라갑니다. A값 1억 원, 하한율 89.745%면 10,255,000원이 높아집니다.</p></div>
+    <p>주의할 점이 몇 가지 있습니다.</p>
+    <ul>
+      <li><strong>A값은 사정률과 무관하게 공고문 금액 그대로</strong> 씁니다. 예상 사정률만큼 A값을 다시 늘리거나 줄이는 것이 아닙니다.</li>
+      <li>낙찰하한율은 <strong>A값을 뺀 금액끼리의 비율</strong>입니다. “예정가격의 89.745%”라고만 읽으면 A값이 큰 공사에서 하한보다 낮게 계산됩니다.</li>
+      <li>A값의 구성은 국민연금, 국민건강보험료, 노인장기요양보험료, 퇴직공제부금비, 산업안전보건관리비, 안전관리비, 품질관리비의 합산액입니다. 보험료·안전보건관리비 몇 항목만 임의로 더한 값을 쓰면 안 되고, 공고문에 공개된 합계를 써야 합니다.</li>
+      <li>공고문에 A값이 없으면 나라장터 ‘기초금액 조회’에서 확인하세요. 둘이 다르면 발주처에 문의합니다.</li>
+    </ul>
+    <p>또 하나, 예정가격 100억 원 미만 공사에는 <strong>순공사원가의 98%</strong>라는 최저선이 따로 있습니다. 예정가격 중 순공사원가의 98% 미만으로 입찰하면 낙찰자에서 제외됩니다(국가계약법 제10조제3항, 지방계약법 제13조제4항). 낙찰하한가를 넘겼더라도 이 선 아래면 탈락입니다.</p>
+
+    <h2 class="sec" id="floor">9. 2026년 낙찰하한율 기준표</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>구분</th><th>추정가격 구간</th><th>낙찰하한율</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="3">공사<br>(조달청 시설공사, 2026.1.30 이후 공고분)</td><td>50억 ~ 100억 원 미만</td><td>87.495%</td></tr>
+          <tr><td>10억 ~ 50억 원 미만</td><td>88.745%</td></tr>
+          <tr><td>10억 원 미만</td><td>89.745%</td></tr>
+          <tr><td rowspan="2">물품<br>(2026.5.26 이후 공고분)</td><td>고시금액(2.3억) 미만</td><td>86.245%</td></tr>
+          <tr><td>고시금액 이상</td><td>82.495%</td></tr>
+          <tr><td rowspan="4">기술용역<br>(2026.5.26 이후 공고분)</td><td>10억 원 이상</td><td>81.995%</td></tr>
+          <tr><td>5억 ~ 10억 원 미만</td><td>87.495%</td></tr>
+          <tr><td>고시금액 ~ 5억 원 미만</td><td>88.745%</td></tr>
+          <tr><td>고시금액 미만</td><td>89.745%</td></tr>
+          <tr><td>일반용역</td><td>시설분야(청소·경비·시설관리 등)</td><td>89.995%</td></tr>
+          <tr><td>일반용역</td><td>학술연구·소프트웨어(일반) 등</td><td>고시금액 미만 86.245% / 이상 82.495%</td></tr>
+          <tr><td>지방자치단체 발주</td><td>공고별로 다름</td><td>공고문 확인</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tbl-cap">2026년 12월 기준 조달청·행정안전부 적격심사 세부기준을 참고해 정리했습니다. 물품·용역은 2026년 5월 26일 이후 공고분부터 구간별로 2%포인트 상향되었고, 중소기업자간 경쟁물품·용역은 2026년 7월 27일 이후 공고분부터 89.995%가 적용됩니다. 구간은 <strong>추정가격(부가세 제외)</strong> 기준입니다. 실제 투찰 전에는 반드시 공고문에 적힌 낙찰하한율과 적용 기준을 확인하세요.</p>
+
+    <h2 class="sec" id="mistakes">10. 입찰 초보가 자주 틀리는 포인트 7가지</h2>
+    <h3>① 사정률을 예정가격으로 착각한다</h3>
+    <p>사정률은 내가 가정한 값이고, 예정가격은 개찰 때 4개 예비가격의 평균으로 확정됩니다. 사정률 100%는 가정일 뿐 정답이 아닙니다.</p>
+    <h3>② 낙찰하한가보다 1원이라도 낮게 쓴다</h3>
+    <p>하한가보다 낮으면 최저가여도 무효입니다. 계산한 뒤에는 반드시 하한가 <strong>이상</strong>으로 쓰고, 1~999원 끝자리를 더하세요.</p>
+    <h3>③ A값을 빼고 계산한다</h3>
+    <p>A값이 있는 공사는 (예정가격 − A값) × 낙찰하한율 + A값입니다. A값 1억 원이면 하한가가 1,025만 원 가까이 달라집니다.</p>
+    <h3>④ 낙찰하한율 구간을 기초금액으로 판단한다</h3>
+    <p>구간은 추정가격(부가세 제외) 기준입니다. 추정가격 9억 5천만 원 공사는 기초금액이 10억 원을 넘어도 “10억 원 미만” 구간(89.745%)입니다. 계산기가 기초금액으로 자동 선택한 하한율은 출발점일 뿐이니 공고문과 대조하세요.</p>
+    <h3>⑤ 사정률을 100%로 고정한다</h3>
+    <p>같은 발주처의 최근 개찰 결과에서 사정률 흐름을 보고 조정하세요. 예가범위(±2%·±3%)를 확인하지 않으면 가능한 범위도 틀립니다.</p>
+    <h3>⑥ 하한가에 딱 맞춰 쓴다</h3>
+    <p>같은 금액을 쓴 업체가 여럿이면 추첨으로 낙찰자가 정해집니다. 끝자리 1~999원으로 금액을 다르게 하세요.</p>
+    <h3>⑦ 순공사원가 98% 하한을 모른다</h3>
+    <p>예정가격 100억 원 미만 공사는 예정가격 중 순공사원가의 98% 미만이면 낙찰자에서 제외됩니다. 하한율만 보고 쓰면 이 선에 걸릴 수 있습니다.</p>
+
+    <h2 class="sec" id="list">11. 투찰 전 체크리스트와 자주 묻는 질문</h2>
+    <h3>체크리스트</h3>
+    <ul class="check">
+      <li>공고문에서 기초금액·추정가격·공고일을 확인했다</li>
+      <li>낙찰하한율을 공고문의 적용 기준과 금액 구간(추정가격 기준)으로 확인했다</li>
+      <li>예가범위(±2%·±3%)를 확인하고 사정률을 정했다</li>
+      <li>A값 유무를 확인했고, 있으면 (예정가격 − A값) × 하한율 + A값으로 계산했다</li>
+      <li>예정가격 100억 원 미만 공사라면 순공사원가 98% 선을 확인했다</li>
+      <li>낙찰하한가보다 1원 이상 높게, 1~999원 끝자리를 더해 투찰가를 정했다</li>
+      <li>부가세 포함 여부·단가계약 여부·마감 시각을 다시 확인했다</li>
+      <li>복수예비가격 번호 2개를 고르는 것을 잊지 않았다</li>
+    </ul>
+    <h3>자주 묻는 질문</h3>
+    <details class="faq"><summary>사정률 98%와 102% 중 어느 쪽으로 잡아야 하나요?</summary><p>정답은 없습니다. 같은 발주처·같은 분야의 최근 개찰 결과에서 사정률이 어디에 몰리는지 확인해 정합니다. 낮게 잡으면 투찰가가 낮아져 경쟁에 유리하지만 하한 미달 위험이 커지고, 높게 잡으면 하한은 넘지만 금액이 높아집니다. 가정값과 실제가 다를 수 있음을 전제로 결정하세요.</p></details>
+    <details class="faq"><summary>낙찰하한가는 소수점을 어떻게 처리하나요?</summary><p>비드픽은 예정가격 1원 미만을 절상하고, 낙찰하한가 1원 미만을 버려 계산합니다. 실제 예정가격은 복수예비가격 4개를 산술평균할 때 소수점 첫째자리에서 절상하도록 정해져 있고(전자입찰특별유의서 제12조제4항), 낙찰하한가 산정은 공고문·발주기관 산식이 우선입니다. 1원 차이가 당락을 가를 수 있으니 공고문의 산식을 확인하세요.</p></details>
+    <details class="faq"><summary>A값은 어떻게 확인하나요?</summary><p>공사 공고문에 A값(국민연금·건강보험·노인장기요양·퇴직공제부금·산업안전보건관리비·안전관리비·품질관리비 합산액)이 적혀 있습니다. 공고문에 없으면 나라장터 ‘기초금액 조회’에서 확인하세요. 둘이 다르면 발주처에 문의합니다.</p></details>
+    <details class="faq"><summary>비드픽으로 A값 있는 공사도 계산할 수 있나요?</summary><p>비드픽은 A값이 없는 공고(용역·물품, A값 미적용 공사)를 기준으로 합니다. A값이 있는 공사는 낙찰하한가를 <strong>(예정가격 − A값) × 낙찰하한율 + A값</strong>으로 따로 계산해야 합니다. A값이 있으면 같은 조건에서 하한가가 더 높게 나옵니다.</p></details>
+    <details class="faq"><summary>계산된 금액을 그대로 써도 되나요?</summary><p>참고용으로만 쓰세요. 사정률은 가정값이고, 실제 예정가격·낙찰하한율·적격심사 기준은 공고문과 개찰 결과에 따라 달라집니다. 최종 투찰 금액의 결정과 그 결과에 대한 책임은 투찰자에게 있습니다.</p></details>
+
+    <h2 class="sec" id="src">참고한 공식 출처 (2026년 12월 25일 확인)</h2>
+    <div class="callout">
+      <span class="k">공식 기준·법령</span>
+      <ul>
+        <li><a href="https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000284228" target="_blank" rel="noopener">계약예규 「예정가격 작성기준」 (재정경제부계약예규 제171호, 2026.8.25 시행) — 제44조의3(복수예비가격 ±2%)</a></li>
+        <li><a href="https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000281382" target="_blank" rel="noopener">「지방자치단체 입찰 및 계약집행기준」 (행정안전부예규 제395호, 2026.11.6 시행) — 제2장 제3절</a></li>
+        <li><a href="https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000250182" target="_blank" rel="noopener">「국가종합전자조달시스템 전자입찰특별유의서」 (조달청고시 제2024-23호) — 제12조(예정가격 결정·절상)</a></li>
+        <li><a href="https://www.korea.kr/news/policyFocusView.do?newsId=148970785&amp;pkgId=49500843" target="_blank" rel="noopener">대한민국 정책브리핑 — 공공계약 물품·용역 분야 낙찰하한율 2%p 상향 (2026.8.28)</a></li>
+        <li><a href="https://www.koit.co.kr/news/articleView.html?idxno=207312" target="_blank" rel="noopener">정보통신신문 — 물품·용역분야 낙찰하한율 2%p 상향 조정 (2026.5.27, 공사 2026.1.30 시행 포함)</a></li>
+      </ul>
+    </div>
+    <div class="callout warn"><span class="k">면책</span><p>이 글의 숫자는 이해를 돕기 위한 가정으로 계산한 예시입니다. 실제 예정가격·낙찰하한율·A값·순공사원가 기준은 공고문과 개찰 결과에 따릅니다. 투찰 여부와 금액의 최종 결정, 그 결과에 대한 책임은 투찰자에게 있습니다.</p></div>
+
+    <div class="tools">
+      <p class="k">이 글과 함께 쓰는 도구</p>
+      <a class="tool" href="/bid-calc/"><b>비드픽 BID PICK — 나라장터 투찰가 계산기</b><span>기초금액·낙찰하한율·예상 사정률을 넣으면 낙찰하한가·추천 투찰가·끝자리 조정과 사정률별 비교표까지 한 화면에.</span><em>비드픽 열기 →</em></a>
+    </div>
+  </article>
+
+  <section class="related">
+    <p class="k">이어서 읽으면 좋은 가이드</p>
+    <ul>
+      <li><a href="/guides/narat-bid-prebid-15/">나라장터 복수예가 15개에서 예비가격이 정해지는 원리<span>±2%·±3% 범위와 최다 4개 산술평균</span></a></li>
+      <li><a href="/guides/narat-bid-rate-basics/">나라장터 전자입찰 투찰가·하한율 계산 기본 가이드<span>기초금액·하한율·A값·실수 3가지</span></a></li>
+      <li><a href="/guides/legalize-2026-target-criteria/">주거용·근생 위반건축물, 2026년 양성화 대상 기준 한눈에<span>면적 상한·완공 기준일·부설주차장</span></a></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="fl">
+    <a href="/">홈</a>
+    <a href="/guides/">가이드</a>
+    <a href="/about.html">사이트 소개</a>
+    <a href="/privacy.html">개인정보처리방침</a>
+    <a href="/terms.html">이용약관</a>
+    <a href="mailto:econature7@gmail.com">문의</a>
+  </div>
+  <div class="fr">
+    <span>© 2026 에브리랩 everylab.kr</span>
+    <span>가이드 최종 수정 2026-12-25</span>
+  </div>
+</footer>
+</body>
+</html>
