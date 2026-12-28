@@ -26,8 +26,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261222c">
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=20261222c">
 <link rel="manifest" href="manifest.json?v=20261222c">
-<link rel="stylesheet" href="style.css?v=20261222c">
-<script defer src="app.js?v=20261222b"></script>
+<link rel="stylesheet" href="style.css?v=20261228a">
+<script defer src="app.js?v=20261228a"></script>
 </head>
 <body>
 
@@ -56,6 +56,7 @@
     <a href="#prep" class="hot">소유자 준비서류</a>
     <a href="#process">신청 절차</a>
     <a href="#judge" class="hot">종합 판정</a>
+    <a href="#owner-check">상담 전 확인</a>
     <a href="#contact">하우재 상담</a>
     <a href="#faq">자주 묻는 질문</a>
   </div>
@@ -824,6 +825,69 @@
     </div>
 
     <div class="verdict idle" id="judgeResult" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== PRE-CONSULT OWNER CHECKLIST ===================== -->
+<section class="sec" id="owner-check">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-kicker"><span class="sec-num">확인</span><span class="sec-tag">BEFORE CONSULT</span></div>
+      <h2 class="sec-title">📋 상담 전 건축주 확인 · 사전 고지 체크리스트</h2>
+      <p class="sec-sub">토지이용계획확인원만으로는 확인되지 않는 사항들이 있습니다. 상담 전 아래 항목을 체크해 알려 주시면 훨씬 정확한 검토가 가능합니다.</p>
+    </div>
+
+    <div class="card owner-check-card">
+      <div class="owner-check-top">
+        <span class="owner-check-label">건축주 확인 항목</span>
+        <span class="owner-count-pill" id="ownerCheckCount" aria-live="polite">0 / 5 확인됨</span>
+      </div>
+
+      <div class="check-list" id="ownerCheckList">
+        <label class="check-row owner-row">
+          <input type="checkbox" class="owner-cb">
+          <span class="ctext">
+            <b>1. 이행강제금 · 과태료 확인<span class="owner-tag">건축주 확인</span></b>
+            <small>관할 구청 <strong>주택과 · 건축과</strong> 양쪽에 부과 이력 및 전 소유자 납부분 합산 여부 확인 <em class="owner-em">(지자체·부서별 해석 차이가 있을 수 있음)</em></small>
+            <span class="owner-done">✓ 확인 완료</span>
+          </span>
+        </label>
+        <label class="check-row owner-row">
+          <input type="checkbox" class="owner-cb">
+          <span class="ctext">
+            <b>2. 주차장 · 부대 비용 확인<span class="owner-tag">건축주 확인</span></b>
+            <small>단순 증축 면제 여부, 세대수 증가 시 <strong>추가 주차장·구조 검토·소방 설비 등 별도 실비</strong> 발생 가능성 확인</small>
+            <span class="owner-done">✓ 확인 완료</span>
+          </span>
+        </label>
+        <label class="check-row owner-row">
+          <input type="checkbox" class="owner-cb">
+          <span class="ctext">
+            <b>3. 정비구역 ‘지정 진행중’ 사전 고지<span class="owner-tag duty">고지 의무</span></b>
+            <small><strong>아직 고시되지 않고 추진·공람·입안 중인 정비구역</strong>은 토지이용계획확인원에 나오지 않아 건축사가 공적장부만으로 알 수 없음 → 구청·주민모임 등에서 확인 후 반드시 사전 고지</small>
+            <span class="owner-done">✓ 확인 완료</span>
+          </span>
+        </label>
+        <label class="check-row owner-row">
+          <input type="checkbox" class="owner-cb">
+          <span class="ctext">
+            <b>4. 공적장부에 나오지 않는 변수 사전 고지<span class="owner-tag duty">고지 의무</span></b>
+            <small>인접 민원·분쟁·소송 진행 여부, 과거 양성화 신청·반려 이력, 세입자(임대차) 협조 여부, 등기 외 권리관계</small>
+            <span class="owner-done">✓ 확인 완료</span>
+          </span>
+        </label>
+        <label class="check-row owner-row">
+          <input type="checkbox" class="owner-cb">
+          <span class="ctext">
+            <b>5. 심의 기준 유동성 이해</b>
+            <small>일조사선 등 <strong>일부 항목은 지자체 해석과 건축위원회 심의 전까지 가능 여부를 단정할 수 없음</strong>을 인지</small>
+            <span class="owner-done">✓ 확인 완료</span>
+          </span>
+        </label>
+      </div>
+
+      <p class="owner-check-note">※ 체크 상태는 기기에만 임시 표시되며 서버로 전송되지 않습니다. (모두 체크하지 않아도 상담·진단 결과 이용에는 문제 없습니다.)</p>
+    </div>
   </div>
 </section>
 

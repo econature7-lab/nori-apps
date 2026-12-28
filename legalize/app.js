@@ -405,4 +405,38 @@
 
     render();
   })();
+
+  /* ---------------- 7. 상담 전 건축주 확인 · 사전 고지 체크리스트 ---------------- */
+  (function () {
+    var cbs = $$('.owner-cb');
+    var countEl = $('#ownerCheckCount');
+    if (!cbs.length || !countEl) return;
+
+    var KEY = 'legalize_owner_check_v1';
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+
+    function save() {
+      var obj = {};
+      cbs.forEach(function (cb, i) { if (cb.checked) obj[i] = 1; });
+      try { localStorage.setItem(KEY, JSON.stringify(obj)); } catch (e) {}
+    }
+
+    function render() {
+      var n = 0;
+      cbs.forEach(function (cb) {
+        var row = cb.closest('.check-row');
+        if (row) row.classList.toggle('on', cb.checked);
+        if (cb.checked) n++;
+      });
+      countEl.textContent = n + ' / ' + cbs.length + ' 확인됨';
+      countEl.classList.toggle('done', n === cbs.length);
+    }
+
+    cbs.forEach(function (cb, i) {
+      if (saved[i]) cb.checked = true;
+      cb.addEventListener('change', function () { save(); render(); });
+    });
+    render();
+  })();
 })();
