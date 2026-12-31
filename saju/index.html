@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF8EC">
 <meta name="color-scheme" content="light">
-<meta name="description" content="생년월일시만 넣으면 만세력 사주 + 2027 정미년 토정비결 144괘 + 오늘의 운세 + 둘의 궁합까지 10초. 무료, 가입 없이, 입력값은 서버로 전송되지 않습니다.">
+<meta name="description" content="생년월일시만 넣으면 만세력 사주 + 2027 정미년 토정비결 144괘 + 오늘의 운세 + 둘의 궁합 + 오늘 미루는 선택 3장 질문 카드까지 10초. 무료, 가입 없이, 입력값은 서버로 전송되지 않습니다.">
 <title>MZ 사주 · 오늘의 운세 · 궁합 · 2027 토정비결</title>
 <link rel="canonical" href="https://everylab.kr/saju/">
 <meta name="apple-mobile-web-app-title" content="MZ 사주">
@@ -377,6 +377,56 @@
   .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);z-index:80;background:var(--navy);color:#FFF8EC;font-size:12.5px;font-weight:800;padding:12px 20px;border-radius:999px;box-shadow:0 20px 44px -18px rgba(19,34,56,.9);opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;max-width:calc(100% - 32px);text-align:center;letter-spacing:-.02em}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
+  /* ── ④ 오늘 미루는 선택 · 3장 질문 카드 ───── */
+  .tarot-q{display:flex;flex-direction:column;gap:9px}
+  .tq-btn{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:14px 15px;border-radius:18px;border:1.5px solid var(--line);background:#FFFCF4;font-size:14px;font-weight:800;letter-spacing:-.025em;line-height:1.45;color:var(--ink);transition:border-color .15s,background .15s,box-shadow .15s,transform .12s}
+  .tq-btn:hover{border-color:#FFC7AC;background:#FFF7EA}
+  .tq-btn:active{transform:translateY(1px)}
+  .tq-btn .q-ico{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:11px;font-weight:900;letter-spacing:.02em;color:#B93C08;background:var(--orange-soft);border:1px solid var(--orange-soft-2)}
+  .tq-btn[aria-pressed="true"]{border-color:var(--orange);background:linear-gradient(135deg,#FFF1D2,#FFE7D9);box-shadow:0 14px 26px -20px rgba(232,69,14,.9)}
+  .tq-btn[aria-pressed="true"] .q-ico{background:linear-gradient(135deg,#FF7A2F,#E8450E);color:#FFFDF7;border-color:transparent}
+  .tarot-picked{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:900;color:#B93C08;background:var(--orange-soft);border:1px solid var(--orange-soft-2);border-radius:14px;padding:6px 12px;margin-bottom:12px;line-height:1.5}
+  .tarot-cards{display:flex;flex-direction:column;gap:10px}
+  .tcard{position:relative;overflow:hidden;border-radius:22px;border:1.5px solid var(--line);background:linear-gradient(135deg,#FFFDF7 0%,#FDF3E5 100%);padding:15px 16px 16px;box-shadow:0 16px 34px -30px rgba(19,34,56,.55);animation:tcardIn .5s cubic-bezier(.2,.7,.2,1) both}
+  .tcard:nth-child(2){animation-delay:.12s}
+  .tcard:nth-child(3){animation-delay:.24s}
+  @keyframes tcardIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+  .tcard .tdeco{position:absolute;right:14px;top:10px;font-size:44px;line-height:1;opacity:.18;pointer-events:none}
+  .tcard .tlab{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:900;letter-spacing:.01em;border-radius:999px;padding:3px 10px;position:relative}
+  .tcard.t-now .tlab{background:var(--orange-soft);color:#B93C08}
+  .tcard.t-block .tlab{background:#EDF0F6;color:#44546C}
+  .tcard.t-step .tlab{background:var(--mint-l);color:var(--mint)}
+  .tcard .tname{font-size:19px;font-weight:900;letter-spacing:-.04em;line-height:1.3;margin-top:9px;color:var(--ink);position:relative;padding-right:40px}
+  .tcard .tline{font-size:13px;line-height:1.72;color:var(--muted);font-weight:600;margin-top:4px;position:relative}
+  .tcard.t-step{border-color:#BFE7D5;background:linear-gradient(135deg,#FFFDF7 0%,#EDFAF3 100%)}
+  .tarot-disc{margin-top:13px;font-size:11.5px;line-height:1.7;color:var(--muted-2);font-weight:600;background:#FBF4E8;border:1px dashed var(--line);border-radius:14px;padding:10px 13px}
+  .tinytodo-list{display:flex;flex-direction:column;gap:8px}
+  .tiny-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;border:1.5px solid var(--line);background:#FFFCF4;font-size:13.5px;font-weight:800;letter-spacing:-.02em;line-height:1.45;color:var(--ink-2);transition:background .15s,border-color .15s,color .15s}
+  .tiny-btn:hover{border-color:#FFC7AC}
+  .tiny-btn .tbox{width:22px;height:22px;border-radius:8px;border:1.5px solid #D9C9B2;background:#FFFDF7;display:grid;place-items:center;flex:none;font-size:12px;font-weight:900;color:transparent;transition:background .15s,border-color .15s,color .15s}
+  .tiny-btn[aria-pressed="true"]{background:var(--mint-l);border-color:#9AD9BF;color:var(--mint)}
+  .tiny-btn[aria-pressed="true"] .tbox{background:var(--mint);border-color:var(--mint);color:#FFFDF7}
+  .share-stage{margin-top:12px;display:flex;justify-content:center;background:repeating-linear-gradient(135deg,#FDF3E5 0 10px,#FBEEDC 10px 20px);border:1px solid var(--line);border-radius:22px;padding:14px}
+  .share-stage canvas{display:block;width:100%;max-width:320px;height:auto;border-radius:18px;box-shadow:0 18px 40px -24px rgba(19,34,56,.55)}
+
+  /* ── 오행별 행운 컬러 · 실질 소품 ─────────── */
+  .goods-table{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .gg-row{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:11px;background:#FDF7EC;border:1.5px solid var(--line-2);border-radius:18px;padding:11px 12px}
+  .gg-row.on{background:linear-gradient(135deg,#FFF1D2,#FFE7D9);border-color:var(--orange);box-shadow:0 14px 26px -22px rgba(232,69,14,.85)}
+  .gg-badge{display:grid;place-items:center;color:#FFFDF7;border-radius:13px;padding:7px 4px;font-size:13px;font-weight:900;letter-spacing:-.02em;line-height:1.2}
+  .gg-badge small{display:block;font-size:9.5px;font-weight:800;opacity:.9;letter-spacing:0}
+  .gg-top{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+  .gg-color{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--ink-2);letter-spacing:-.02em}
+  .gg-items{font-size:13.5px;font-weight:900;color:var(--ink);letter-spacing:-.02em;margin-top:3px;line-height:1.45}
+  .gg-tag{display:none;font-size:10px;font-weight:900;color:#FFFDF7;background:linear-gradient(135deg,#FF7A2F,#E8450E);border-radius:999px;padding:3px 8px;white-space:nowrap}
+  .gg-row.on .gg-tag{display:inline-flex}
+  .goods-disc{margin-top:12px;font-size:10.5px;line-height:1.6;color:var(--muted-2);font-weight:600;text-align:center;background:#FBF4E8;border-radius:12px;padding:8px 10px}
+
+  /* ── 워크북 수요 버튼 ─────────────────────── */
+  .btn-wb{width:100%;margin-top:12px;background:#FFF4E2;border:1.5px solid var(--orange-soft-2);color:var(--orange-deep);font-size:14px;padding:15px 14px;line-height:1.4}
+  .btn-wb:hover{background:var(--orange-soft-2)}
+  .btn-wb[aria-pressed="true"]{background:var(--mint-l);border-color:#9AD9BF;color:var(--mint)}
+
   @media (max-width:520px){
     .wrap{padding:0 18px}
     .hero{padding:24px 0 14px}
@@ -406,6 +456,10 @@
     .cc-emoji{width:52px;height:52px;border-radius:17px;font-size:26px}
     .dom{grid-template-columns:68px 1fr;gap:10px}
     .card-head .side{max-width:52%;font-size:10px}
+    .tq-btn{font-size:13.5px;padding:13px 13px}
+    .tiny-btn{font-size:13px}
+    .share-stage{padding:10px}
+    .gg-items{font-size:13px}
   }
   @media (max-width:374px){
     .apptab{font-size:10.4px;padding:10px 2px}
@@ -439,9 +493,10 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
   </div>
   <div class="wrap">
     <div class="apptabs" role="tablist" aria-label="사주 앱 메뉴">
-      <button class="apptab" type="button" role="tab" id="navSaju" aria-selected="true" aria-controls="paneSaju" data-view="saju">사주 · 토정비결</button>
-      <button class="apptab" type="button" role="tab" id="navToday" aria-selected="false" aria-controls="paneToday" data-view="today">오늘의 운세</button>
-      <button class="apptab" type="button" role="tab" id="navCompat" aria-selected="false" aria-controls="paneCompat" data-view="compat">궁합 케미</button>
+      <button class="apptab" type="button" role="tab" id="navSaju" aria-selected="true" aria-controls="paneSaju" data-view="saju" aria-label="사주 · 2027 토정비결">사주·토정</button>
+      <button class="apptab" type="button" role="tab" id="navToday" aria-selected="false" aria-controls="paneToday" data-view="today" aria-label="오늘의 운세">오늘 운세</button>
+      <button class="apptab" type="button" role="tab" id="navCompat" aria-selected="false" aria-controls="paneCompat" data-view="compat" aria-label="궁합 케미">궁합</button>
+      <button class="apptab" type="button" role="tab" id="navTarot" aria-selected="false" aria-controls="paneTarot" data-view="tarot" aria-label="오늘 미루는 선택 · 3장 타로">미루는 선택</button>
     </div>
   </div>
 </header>
@@ -474,8 +529,15 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
       </div>
 
       <div class="card">
-        <div class="card-head"><h3>내 정보 넣기</h3><span class="side">1940 ~ 2026</span></div>
+        <div class="card-head"><h3>내 정보 넣기</h3><span class="side">1940 ~ 2027</span></div>
         <div id="birthSaju"></div>
+      </div>
+
+      <div class="card" id="goodsCardForm">
+        <div class="card-head"><h2>오행별 행운 컬러 · 실질 소품</h2><span class="side">참고표</span></div>
+        <p class="panel-body" style="margin-top:0">사주를 보기 전에 미리 훑어보는 참고표예요. 내 사주를 뽑으면 부족한 기운 줄에 표시해 드려요.</p>
+        <div class="goods-table" id="goodsForm"></div>
+        <p class="goods-disc">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
       </div>
 
       <details class="fine">
@@ -587,6 +649,20 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
         <div class="lucky" id="lucky"></div>
       </div>
 
+      <div class="card" id="goodsCardResult">
+        <div class="card-head"><h2>오행별 행운 컬러 · 실질 소품</h2><span class="side" id="goodsSide">부족한 기운에 맞춰</span></div>
+        <p class="panel-body" id="goodsLead" style="margin-top:0">—</p>
+        <div class="goods-table" id="goodsResult"></div>
+        <p class="goods-disc">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+      </div>
+
+      <div class="card" id="workbookCard">
+        <div class="card-head"><h2>2027 월별 정리 워크북</h2><span class="side">수요 조사</span></div>
+        <p class="panel-body" style="margin-top:0">2027년 열두 달을 한 장씩 정리하는 PDF 워크북을 준비 중이에요. 출시 예정 가격은 3,900원이고, 관심을 눌러 주시면 반응을 보고 제작을 정해요.</p>
+        <button class="btn btn-wb" id="wbInterestBtn" type="button" aria-pressed="false">2027 월별 정리 워크북 PDF 알림·관심 누르기 (3,900원 예정)</button>
+        <p class="hint">버튼은 이 브라우저에 관심 표시만 세어요. 이메일·전화번호 같은 개인정보는 받지 않아요.</p>
+      </div>
+
       <div class="actions">
         <button class="btn btn-gold" type="button" id="copyBtn">결과 복사하기 📋</button>
         <button class="btn btn-line" type="button" id="againBtn">다시 보기</button>
@@ -642,7 +718,7 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
       </div>
 
       <div class="card">
-        <div class="card-head"><h3 id="todayFormHead">내 생년월일시</h3><span class="side">1940 ~ 2026</span></div>
+        <div class="card-head"><h3 id="todayFormHead">내 생년월일시</h3><span class="side">1940 ~ 2027</span></div>
         <div id="birthToday"></div>
       </div>
 
@@ -857,6 +933,61 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
     </section>
   </section>
 
+  <!-- ══════════════════ ④ 오늘 미루는 선택 · 3장 타로 ══════════════════ -->
+  <section id="paneTarot" role="tabpanel" aria-labelledby="navTarot" hidden>
+    <div class="hero">
+      <span class="eyebrow">🔮 오늘 미루는 선택 · 3장 질문 카드</span>
+      <h2>오늘, 뭐가<br><em>발목을 잡고 있나?</em></h2>
+      <p class="lead">고민 하나를 고르면 ① 현재 · ② 걸림돌 · ③ 한 걸음 카드 세 장을 펼쳐 드려요. 예언이 아니라 내 마음을 비춰 보는 질문 카드예요.</p>
+      <ul class="hero-tags">
+        <li>🃏 3장 질문 카드</li>
+        <li>⏱️ 10초면 끝</li>
+        <li>🔒 입력 없음</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>오늘 미루고 있는 건 뭐예요?</h2><span class="side">질문 1개</span></div>
+      <div class="tarot-q" id="tarotQ" role="group" aria-label="질문 선택">
+        <button class="tq-btn" type="button" data-q="0" aria-pressed="false"><span class="q-ico" aria-hidden="true">Q1</span><span>답장 미루는 사람, 먼저 보낼까 기다릴까?</span></button>
+        <button class="tq-btn" type="button" data-q="1" aria-pressed="false"><span class="q-ico" aria-hidden="true">Q2</span><span>새해에 하려는 일, 지금 갈까 준비 더 할까?</span></button>
+        <button class="tq-btn" type="button" data-q="2" aria-pressed="false"><span class="q-ico" aria-hidden="true">Q3</span><span>장바구니에 담아 둔 것, 살까 비울까?</span></button>
+      </div>
+      <div id="tarotResult" hidden>
+        <div class="rule"></div>
+        <div class="tarot-picked" id="tarotPicked">—</div>
+        <div class="tarot-cards" id="tarotCards" role="list"></div>
+        <p class="tarot-disc">예언이 아니라 내 마음을 비춰 보는 질문 카드예요. 최종 선택은 언제나 나에게 있어요.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>오늘 할 작은 행동 1개</h2><span class="side">이 폰에만 저장</span></div>
+      <div class="tinytodo-list" id="tinyTodo" role="group" aria-label="오늘 할 작은 행동 1개"></div>
+      <p class="hint">고른 항목은 이 브라우저(localStorage)에만 저장돼요. 서버로 보내지 않아요.</p>
+    </div>
+
+    <div class="card" id="shareCardWrap" hidden>
+      <div class="card-head"><h2>공유 카드</h2><span class="side">생년월일 없음 · PNG 1080×1350</span></div>
+      <p class="panel-body" style="margin-top:0">질문 하나를 고르면 2027년 공유 카드가 완성돼요. 생년월일·출생시간 같은 개인 정보는 카드에 넣지 않아요.</p>
+      <div class="share-stage"><canvas id="shareCanvas" width="1080" height="1350" role="img" aria-label="2027년, 내가 계속 미루는 선택 하나는? 공유 카드 미리보기"></canvas></div>
+      <button class="btn btn-gold" type="button" id="shareSaveBtn" style="width:100%;margin-top:14px">공유 카드 PNG 저장 📸</button>
+      <p class="hint">아이폰에서는 공유·저장 화면이 열리고, PC에서는 PNG 파일로 내려받아요. 카드에는 질문과 카드 이름만 담겨요.</p>
+    </div>
+
+    <details class="fine">
+      <summary>이 3장 카드는 어떻게 읽나요?</summary>
+      <div class="fine-body">
+        <ul>
+          <li><b>① 현재</b> — 지금 내가 서 있는 자리를 한 장으로 비춰 봐요.</li>
+          <li><b>② 걸림돌</b> — 결정을 미루게 만드는 마음의 안경을 찾아봐요.</li>
+          <li><b>③ 한 걸음</b> — 오늘 바로 해 볼 수 있는 제일 작은 행동 하나예요.</li>
+          <li>카드는 점술이 아니라 스스로에게 묻는 질문이에요. 답은 이미 내 안에 있을 수 있어요. 최종 선택은 언제나 나에게 있어요.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
   <!-- ══════════════════ 읽을거리 · 사주 안내 ══════════════════ -->
   <div class="reading" id="reading">
 
@@ -883,7 +1014,7 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
       <ul>
         <li><b>이름·성별</b> — 이름은 선택입니다. 비워도 결과가 나오고, 적으면 결과 카드에 그 이름이 표시됩니다. 성별 항목은 고르지 않아도 계산 결과가 같습니다.</li>
         <li><b>양력·음력</b> — 신분증에 적힌 생일이 양력이면 그대로 넣으세요. 음력을 고르면 내장된 음양력표로 양력으로 바꿔 계산합니다. 윤달 출생이면 윤달 표시가 자동으로 붙습니다.</li>
-        <li><b>연·월·일</b> — 1940년부터 2026년까지 넣을 수 있습니다. 입춘(2월 4일 전후) 전에 태어났다면 해가 바뀌지 않은 것으로 계산합니다.</li>
+        <li><b>연·월·일</b> — 1940년부터 2027년까지 넣을 수 있습니다. 입춘(2월 4일 전후) 전에 태어났다면 해가 바뀌지 않은 것으로 계산합니다.</li>
         <li><b>태어난 시진</b> — 자시 23:00~00:59처럼 두 시간 단위로 고릅니다. 모르면 <b>‘시간 모름’</b>을 고르세요. 시주만 빠지고 나머지는 그대로 계산됩니다.</li>
       </ul>
       <div class="note"><b>알아 두세요</b> — 입력한 생년월일시는 어디로도 전송되지 않고 이 브라우저 안에서만 계산됩니다. ‘내 폰에 기억하기’를 직접 체크한 경우에만 이 기기에 저장되고, ‘저장 삭제’로 언제든 지울 수 있습니다.</div>
@@ -951,6 +1082,7 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
     <div class="flinks">
       <a href="#today" data-goto="today">오늘의 운세</a>
       <a href="#compat" data-goto="compat">둘이 보는 궁합</a>
+      <a href="#tarot" data-goto="tarot">미루는 선택 타로</a>
       <a href="#privacy" id="openPrivacy">개인정보처리방침</a>
       <a href="../privacy.html">방침 전문</a>
       <a href="../terms.html">이용약관</a>
@@ -979,6 +1111,18 @@ window.addEventListener("unhandledrejection", function (e) { window.__ERR.push("
       <li><b>문의</b> — <a href="mailto:econature7@gmail.com">econature7@gmail.com</a> · 운영: 에브리랩(everylab.kr)</li>
     </ul>
     <p style="margin-top:12px;font-size:11.5px">이 앱의 운세 콘텐츠는 오락 목적이며, 의학적·재정적 판단의 근거가 아닙니다.</p>
+    <button class="btn btn-ghost" type="button" data-close="1" style="width:100%;margin-top:6px">확인</button>
+  </div>
+</div>
+
+<div class="modal" id="wbModal" aria-hidden="true">
+  <div class="modal-bg" data-close="1"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="wbTitle">
+    <div class="sheet-head">
+      <h2 id="wbTitle">관심 표시 완료 ✓</h2>
+      <button class="sheet-close" type="button" data-close="1" aria-label="닫기">✕</button>
+    </div>
+    <p id="wbModalMsg">관심 눌러 주셔서 감사해요! 반응이 모이면 바로 제작해 공개할게요 🙌 (개인정보는 받지 않아요)</p>
     <button class="btn btn-ghost" type="button" data-close="1" style="width:100%;margin-top:6px">확인</button>
   </div>
 </div>
@@ -1159,10 +1303,11 @@ window.NORI_ADS = {
 })();
 </script>
 <script src="./saju-data.js?v=15"></script>
-<script src="./saju-core.js?v=15"></script>
+<script src="./saju-core.js?v=16"></script>
 <script src="./saju-content.js?v=15"></script>
 <script src="./saju-daily.js?v=15"></script>
 <script src="./saju-compat.js?v=15"></script>
-<script src="./app.js?v=15"></script>
+<script src="./app.js?v=16"></script>
+<script src="./saju-tarot.js?v=16"></script>
 </body>
 </html>

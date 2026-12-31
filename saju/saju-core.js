@@ -128,7 +128,7 @@
       lunar = solarToLunar(solar.y, solar.m, solar.d);
       if (!lunar) return { error: "음력 변환 범위(1940~2028년)를 벗어난 날짜입니다." };
     }
-    if (solar.y < 1940 || solar.y > 2026) return { error: "생년월일은 1940~2026년 사이로 입력해 주세요." };
+    if (solar.y < 1940 || solar.y > 2027) return { error: "생년월일은 1940~2027년 사이로 입력해 주세요." };
 
     var hasHour = input.h !== null && input.h !== undefined;
     var h = hasHour ? input.h : 12;

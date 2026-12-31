@@ -103,7 +103,7 @@
       nameEl = form.querySelector("#" + p + "Name"),
       saveEl = form.querySelector("#" + p + "Save");
 
-    for (var y = 2026; y >= 1940; y--) yr.add(new Option(y + "년", y));
+    for (var y = 2027; y >= 1940; y--) yr.add(new Option(y + "년", y));
     for (var m = 1; m <= 12; m++) mo.add(new Option(m + "월", m));
     HOURS.forEach(function (x) { tm.add(new Option(x[1], x[0])); });
 
@@ -331,7 +331,8 @@
   var VIEWS = {
     saju: { pane: "paneSaju", nav: "navSaju" },
     today: { pane: "paneToday", nav: "navToday" },
-    compat: { pane: "paneCompat", nav: "navCompat" }
+    compat: { pane: "paneCompat", nav: "navCompat" },
+    tarot: { pane: "paneTarot", nav: "navTarot" }
   };
   function setView(v, scroll) {
     if (!VIEWS[v]) v = "saju";
@@ -354,7 +355,7 @@
     $$(".apptab").forEach(function (b) {
       b.addEventListener("click", function () { navTo(b.getAttribute("data-view")); });
       b.addEventListener("keydown", function (e) {
-        var keys = ["saju", "today", "compat"], i = keys.indexOf(b.getAttribute("data-view")), n = null;
+        var keys = ["saju", "today", "compat", "tarot"], i = keys.indexOf(b.getAttribute("data-view")), n = null;
         if (e.key === "ArrowRight") n = (i + 1) % keys.length;
         if (e.key === "ArrowLeft") n = (i + keys.length - 1) % keys.length;
         if (n === null) return;
@@ -484,6 +485,13 @@
       + '<div class="d">' + esc(b.lucky.cautionNote) + "</div></div>";
 
     state.sajuCopy = buildSajuCopy(res, b);
+
+    /* 새 결과가 나오면 오행 소품 추천표에 부족한 기운 줄을 표시하도록 알립니다 */
+    try {
+      document.dispatchEvent(new CustomEvent("saju:result", {
+        detail: { weakest: res.weakest, counts: res.counts, total: res.total, missing: res.missing, hasHour: res.hasHour }
+      }));
+    } catch (e) { }
   }
 
   function fieldHtml(label, arr) {
