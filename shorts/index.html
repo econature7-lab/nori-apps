@@ -383,22 +383,6 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#8f79ff;box-sh
 .checklist li span{flex:0 0 auto;width:18px;height:18px;border-radius:6px;background:var(--brand-soft);color:#b4164a;font-size:11px;font-weight:900;display:grid;place-items:center;margin-top:1px}
 .checklist p{font-size:11.8px;color:var(--muted);margin-top:8px;line-height:1.6}
 
-/* ad slot */
-/* 광고 — 쿠팡 파트너스 다이나믹 배너 */
-.ad-wrap{margin:28px 0 0}
-.ad-slot{display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;padding:12px;border:1px dashed #dfe3ee;border-radius:14px;background:#fbfbfe;text-align:center}
-.ad-slot .lbl{font-size:10.5px;letter-spacing:.14em;color:#9aa2b6;font-weight:800;flex:none}
-.ad-slot .fallback{font-size:12px;color:#9aa2b6;padding:10px 0}
-.ad-slot[data-state="live"],.ad-slot[data-state="loading"]{display:block;background:transparent;border-color:transparent;padding:0;min-height:0;overflow:hidden}
-.ad-slot[data-state="off"],.ad-wrap[hidden]{display:none!important}
-.ad-slot .cp-ad{width:100%;max-width:680px;margin:0 auto}
-.ad-slot .cp-ad ins{display:block;margin:0 auto;max-width:100%;overflow:hidden}
-.ad-slot .cp-ad iframe{max-width:100%;border:0}
-.cp-note{margin:8px 0 0;font-size:11px;line-height:1.6;color:var(--muted);text-align:center;word-break:keep-all}
-.ad-slot[data-state="fallback"]{display:block;background:transparent;border-color:transparent;padding:0;min-height:0}
-.cp-fallback{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;max-width:680px;margin:0 auto;padding:9px 12px;font-size:12.5px;font-weight:700;color:var(--muted);text-align:center}
-.cp-fallback-link{font-weight:800;color:#b4164a;text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:1px}
-
 /* 3단계 · 워터마크(내 채널명) */
 .wm-block{margin-top:14px;border-top:1px solid var(--line2);padding-top:12px}
 .wm-block > label{display:block;font-size:12px;font-weight:800;color:#4a5266;margin-bottom:6px}
@@ -611,6 +595,9 @@ footer a{color:#4a5266;font-weight:600}
   *{animation-duration:.01ms !important;transition-duration:.01ms !important}
 }
 </style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"쇼츠픽 SHORTS PICK — 사진·키워드로 9:16 쇼츠 만들기","url":"https://everylab.kr/shorts/","description":"사진만 올리거나 키워드 한 줄만 넣어도 장면별 자막·대본이 자동으로 나옵니다. 쿠팡·네이버쇼핑 상품 후기로 쇼핑 쇼츠를, 가족 사진으로 추억 영상을 만들 수 있습니다. 배경 음악 16종, 목소리 6종과 속도 조절까지 붙은 9:16 세로 쇼츠를 회원가입 없이 브라우저에서 무료로 만드세요. 영상은 내 폰에만 저장됩니다.","applicationCategory":"MultimediaApplication","operatingSystem":"Web","browserRequirements":"Chrome, Safari, Edge 최신 버전","inLanguage":"ko","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"isPartOf":{"@type":"WebSite","name":"에브리랩 EveryLab","url":"https://everylab.kr/"}}
+</script>
 </head>
 <body>
 
@@ -1145,13 +1132,6 @@ footer a{color:#4a5266;font-weight:600}
     </div>
   </section>
 
-  <!-- 광고 · 쿠팡 파트너스 다이나믹 배너 (ID 1061761 · AF2392399) -->
-  <div class="ad-wrap">
-    <div class="ad-slot" data-ad-slot="bottom" aria-label="광고">
-      <span class="lbl">광고</span>
-      <div class="fallback">광고가 표시되는 자리입니다 · 쇼츠픽은 광고로 무료로 운영됩니다</div>
-    </div>
-  </div>
 
   <section class="info" id="how">
     <h2>쇼츠픽은 이렇게 만들어집니다</h2>
@@ -1205,8 +1185,7 @@ footer a{color:#4a5266;font-weight:600}
     <p>· 회원가입·로그인 없이 동작하며, 글과 사진은 서버로 전송되지 않습니다.</p>
     <p>· 자동으로 글을 읽어 오는 기능은 공개된 주소만 대상으로 하며, 실패하면 직접 입력으로 안내합니다.</p>
     <p>· 배경 음악 16종과 화면은 모두 브라우저에서 직접 만들며, 외부 음원·폰트를 불러오지 않습니다. 내가 올린 음악 파일은 브라우저에서만 읽고 서버로 보내지 않습니다.</p>
-    <p>· 화면의 광고는 Google AdSense와 쿠팡 파트너스로 제공되며, 광고 자리는 항상 ‘광고’로 표시합니다.</p>
-    <p>· 이 페이지는 쿠팡 파트너스 활동의 일환으로, 배너를 통해 구매가 이뤄지면 운영자가 일정액의 수수료를 받습니다. 상품 가격은 구매자에게 동일합니다.</p>
+    <p>· 화면의 광고는 Google AdSense로 제공되며, 광고 자리는 항상 ‘광고’로 표시합니다.</p>
     <p>· 장면 고르기, 자막 길이, 얼굴 가리기 같은 제작 원칙은 <a href="../guides/shorts-from-blog/">블로그 사진으로 AI 쇼츠 영상 만드는 법</a> 가이드에 정리해 두었습니다.</p>
   </div>
 
@@ -1220,6 +1199,7 @@ footer a{color:#4a5266;font-weight:600}
       <a href="./privacy.html">개인정보처리방침</a>
       <a href="./terms.html">이용약관</a>
       <a href="../guides/shorts-from-blog/">쇼츠 만들기 가이드</a>
+      <a href="../guides/gemini-api-key-guide/">Gemini 키 가이드</a>
       <a href="mailto:econature7@gmail.com">문의</a>
     </nav>
   </div>
@@ -1282,156 +1262,6 @@ footer a{color:#4a5266;font-weight:600}
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
-
-<script>
-/* ══════════ 광고 설정 ══════════
-   1순위: 쿠팡 파트너스 다이나믹 배너(AF2392399) — 심사 없이 바로 노출
-   2순위: 카카오 애드핏(승인되면 slots 에 광고단위 ID 입력 + mode "live")
-   둘 다 없으면 광고 자리는 화면에서 완전히 숨겨집니다. */
-window.NORI_ADS = {
-  mode: "off",
-  slots: { top: "", bottom: "" },
-  coupang: {
-    enabled: true,
-    id: "1061761",              // 쿠팡 파트너스 다이나믹 배너 ID
-    template: "carousel",
-    trackingCode: "AF2392399",
-    width: "680",
-    height: "140",
-    notice: "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
-  },
-  fallback: {
-    label: "다른 무료 앱 둘러보기",
-    href: "../"
-  }
-};
-(function () {
-  "use strict";
-  var CP_SRC = "https://ads-partners.coupang.com/g.js";
-  var cpPromise = null;
-
-  /* g.js 는 광고차단·에러 페이지에서도 onload 가 뜹니다.
-     그래서 "로드됨"이 아니라 "PartnersCoupang.G 가 실제로 생겼는지"로 성공을 판정합니다. */
-  function loadCoupangScript() {
-    return new Promise(function (resolve, reject) {
-      var s = document.createElement("script");
-      s.src = CP_SRC;
-      s.async = true;
-      s.onload = function () {
-        if (window.PartnersCoupang && window.PartnersCoupang.G) resolve();
-        else reject(new Error("PartnersCoupang missing"));
-      };
-      s.onerror = function () { reject(new Error("coupang g.js network error")); };
-      document.head.appendChild(s);
-    });
-  }
-  function ensureCoupang() {
-    if (window.PartnersCoupang && window.PartnersCoupang.G) return Promise.resolve();
-    if (cpPromise) return cpPromise;
-    cpPromise = loadCoupangScript().catch(function () {
-      return new Promise(function (r) { setTimeout(r, 900); }).then(loadCoupangScript);
-    }).catch(function (e) { cpPromise = null; throw e; });
-    return cpPromise;
-  }
-  function isVisible(el) { return !!(el.getClientRects().length && el.offsetParent !== null); }
-  function hideWrap(el) {
-    el.setAttribute("data-state", "off");
-    var wrap = el.closest(".ad-wrap");
-    if (wrap) wrap.hidden = true;
-  }
-  function showFallback(el) {
-    var fb = (window.NORI_ADS && window.NORI_ADS.fallback) || {};
-    el.innerHTML = "";
-    el.setAttribute("data-state", "fallback");
-    var box = document.createElement("div");
-    box.className = "cp-fallback";
-    var txt = document.createElement("span");
-    txt.textContent = "🍀 이 앱 말고 다른 무료 앱도 있어요";
-    box.appendChild(txt);
-    if (fb.href && fb.label) {
-      var a = document.createElement("a");
-      a.className = "cp-fallback-link";
-      a.href = fb.href;
-      a.textContent = fb.label + " →";
-      box.appendChild(a);
-    }
-    el.appendChild(box);
-  }
-  function mountCoupang(el, cp) {
-    if (el.getAttribute("data-mounted") === "1") return;
-    el.setAttribute("data-mounted", "1");
-    el.setAttribute("data-state", "loading");
-
-    var box = document.createElement("div");
-    box.className = "cp-ad";
-    var host = document.createElement("div");
-    host.className = "cp-host";
-    box.appendChild(host);
-    var note = document.createElement("p");
-    note.className = "cp-note";
-    note.textContent = cp.notice;
-    box.appendChild(note);
-    el.innerHTML = "";
-    el.appendChild(box);
-
-    ensureCoupang().then(function () {
-      var base = parseInt(cp.width, 10) || 680;
-      var wide = Math.max(280, Math.min(base, el.clientWidth || base));
-      try {
-        new window.PartnersCoupang.G({
-          id: cp.id,
-          template: cp.template || "carousel",
-          trackingCode: cp.trackingCode || "AF2392399",
-          width: String(wide),
-          height: String(parseInt(cp.height, 10) || 140),
-          container: host,
-          onLoaded: function (hasAd) { if (hasAd === false) showFallback(el); }
-        });
-      } catch (e) { showFallback(el); return; }
-      watchRender(el, host);
-    }).catch(function () { showFallback(el); });
-  }
-  /* 위젯은 iframe 이 자기 크기를 알려오면 ins 를 inline 으로 바꿉니다.
-     8초 안에 그 신호가 없으면 빈 자리를 남기지 않고 대체 카드로 바꿉니다. */
-  function watchRender(el, host) {
-    var t0 = Date.now();
-    (function tick() {
-      var ins = host.querySelector("ins");
-      var ifr = host.querySelector("iframe");
-      var sized = !!(ifr && (parseInt(ifr.getAttribute("width"), 10) > 0 || ifr.clientWidth > 0));
-      var shown = !!(ins && ins.style && ins.style.display && ins.style.display !== "none");
-      if (sized || shown) { el.setAttribute("data-state", "live"); return; }
-      if (Date.now() - t0 > 8000) { showFallback(el); return; }
-      setTimeout(tick, 250);
-    })();
-  }
-  function mountWhenVisible(el, cp) {
-    if (isVisible(el)) { mountCoupang(el, cp); return; }
-    if (!("IntersectionObserver" in window)) {
-      setTimeout(function () { mountWhenVisible(el, cp); }, 1000);
-      return;
-    }
-    var io = new IntersectionObserver(function (entries) {
-      for (var i = 0; i < entries.length; i++) {
-        if (entries[i].isIntersecting) { io.disconnect(); mountCoupang(el, cp); return; }
-      }
-    });
-    io.observe(el);
-  }
-  function mountAds() {
-    var cfg = window.NORI_ADS || {};
-    var cp = cfg.coupang || {};
-    var useCp = !!(cp.enabled && cp.id);
-    var slots = document.querySelectorAll("[data-ad-slot]");
-    Array.prototype.forEach.call(slots, function (el) {
-      if (!useCp) { hideWrap(el); return; }
-      mountWhenVisible(el, cp);
-    });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountAds);
-  else mountAds();
-})();
-</script>
 
 <script src="./app.js?v=20261212v10" defer></script>
 </body>

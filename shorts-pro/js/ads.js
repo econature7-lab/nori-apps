@@ -1,8 +1,6 @@
-// 쇼츠픽 Pro — 광고 (AdSense / 쿠팡 파트너스). 실패하면 조용히 숨김, 앱 기능과 완전히 분리.
+// 쇼츠픽 Pro — 광고 (Google AdSense). 실패하면 조용히 숨김, 앱 기능과 완전히 분리.
 // ▶ 광고 교체 지점: 아래 상수만 바꾸면 됩니다.
 export const ADSENSE_CLIENT = 'ca-pub-4573835949367886';
-export const COUPANG_SRC = 'https://ads-partners.coupang.com/widgets.html?id=1061761&template=carousel&trackingCode=AF2392399&subId=shortspickpro&width=680&height=140';
-const COUPANG_W = 680, COUPANG_H = 140;
 
 function hide(el) { const box = el.closest('[data-ad-box]') || el; box.hidden = true; box.classList.add('ad-hidden'); }
 
@@ -39,36 +37,9 @@ export function initAds() {
     if (!ok) { slots.forEach(hide); return; }
     slots.forEach(fillSlot);
   }).catch(() => slots.forEach(hide));
-  initCoupang();
 }
 /** 에디터가 열린 뒤(데스크톱 레일 노출 시) 다시 호출 */
 export function refreshAds() {
   if (!(window.adsbygoogle && window.adsbygoogle.loaded)) return;
   document.querySelectorAll('ins.adsbygoogle').forEach(fillSlot);
-}
-
-function initCoupang() {
-  const box = document.querySelector('[data-coupang]');
-  if (!box) return;
-  const frame = document.createElement('iframe');
-  frame.src = COUPANG_SRC;
-  frame.width = COUPANG_W; frame.height = COUPANG_H;
-  frame.setAttribute('frameborder', '0');
-  frame.setAttribute('scrolling', 'no');
-  frame.setAttribute('referrerpolicy', 'unsafe-url');
-  frame.setAttribute('loading', 'lazy');
-  frame.title = '쿠팡 파트너스 추천 상품 (광고)';
-  let loaded = false;
-  frame.addEventListener('load', () => { loaded = true; });
-  frame.addEventListener('error', () => hide(box));
-  box.appendChild(frame);
-  const fit = () => {
-    const w = box.clientWidth || COUPANG_W;
-    const k = Math.min(1, w / COUPANG_W);
-    frame.style.transform = `scale(${k})`;
-    box.style.height = `${Math.ceil(COUPANG_H * k)}px`;
-  };
-  fit();
-  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(box); else window.addEventListener('resize', fit);
-  setTimeout(() => { if (!loaded) hide(box); }, 12000);
 }

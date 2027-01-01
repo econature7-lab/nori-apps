@@ -94,7 +94,7 @@ section { scroll-margin-top: 80px; }
 .sec-head h2 { font-size: clamp(26px, 3.6vw, 38px); font-weight: 900; letter-spacing: -0.04em; margin: 6px 0 8px; line-height: 1.2; }
 .sec-head p { color: var(--ink2); margin: 0; }
 .kicker { font-size: 12.5px; font-weight: 800; letter-spacing: .14em; color: var(--mint); }
-#features, #layouts, #free, #faq, .picks, .projects { margin-bottom: 80px; }
+#features, #layouts, #free, #faq, .projects { margin-bottom: 80px; }
 .feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .feat { background: #fff; border-radius: var(--r); padding: 26px; box-shadow: var(--shadow); }
 .feat h3 { margin: 14px 0 6px; font-size: 18.5px; font-weight: 800; letter-spacing: -0.03em; }
@@ -115,8 +115,6 @@ section { scroll-margin-top: 80px; }
 .cmp thead .me { background: var(--ink); color: var(--lime); }
 .cmp tr:last-child td, .cmp tr:last-child th { border-bottom: 0; }
 .fine { font-size: 12.5px; color: #8A9099; margin-top: 10px; }
-.coupang { width: 100%; max-width: 680px; overflow: hidden; border-radius: 16px; background: #fff; box-shadow: var(--shadow); height: 140px; }
-.coupang iframe { transform-origin: 0 0; display: block; border: 0; }
 .faq details { background: #fff; border-radius: 16px; box-shadow: var(--shadow); margin-bottom: 10px; padding: 0 20px; }
 .faq summary { padding: 18px 0; font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
 .faq summary::-webkit-details-marker { display: none; }

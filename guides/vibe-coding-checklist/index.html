@@ -18,13 +18,19 @@
 <meta property="og:locale" content="ko_KR">
 <meta property="og:image" content="https://everylab.kr/icon-512.png">
 <meta property="article:published_time" content="2026-12-22T09:00:00+09:00">
-<meta property="article:modified_time" content="2026-12-22T09:00:00+09:00">
+<meta property="article:modified_time" content="2027-01-01T09:00:00+09:00">
 <meta name="apple-mobile-web-app-title" content="EveryLab">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261222">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20261222">
-<link rel="stylesheet" href="/guides/style.css?v=20261222">
+<link rel="stylesheet" href="/guides/style.css?v=20270101">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Article","headline":"코딩 몰라도 웹앱 만들어 배포하는 5단계 체크리스트","description":"기획→프로토타입→모바일 검수→아이콘→배포. 코딩을 몰라도 웹앱을 만들어 남에게 보낼 수 있을 때까지 확인할 5단계 체크리스트를 정리했습니다.","inLanguage":"ko","datePublished":"2026-12-22","dateModified":"2026-12-22","image":"https://everylab.kr/icon-512.png","author":{"@type":"Organization","name":"에브리랩 EveryLab","url":"https://everylab.kr/"},"publisher":{"@type":"Organization","name":"에브리랩 EveryLab","url":"https://everylab.kr/"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://everylab.kr/guides/vibe-coding-checklist/"}}
+{"@context":"https://schema.org","@type":"Article","headline":"코딩 몰라도 웹앱 만들어 배포하는 5단계 체크리스트","description":"기획→프로토타입→모바일 검수→아이콘→배포. 코딩을 몰라도 웹앱을 만들어 남에게 보낼 수 있을 때까지 확인할 5단계 체크리스트를 정리했습니다.","inLanguage":"ko","datePublished":"2026-12-22","dateModified":"2027-01-01","image":"https://everylab.kr/icon-512.png","author":{"@type":"Organization","name":"에브리랩 EveryLab","url":"https://everylab.kr/"},"publisher":{"@type":"Organization","name":"에브리랩 EveryLab","url":"https://everylab.kr/"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://everylab.kr/guides/vibe-coding-checklist/"}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://everylab.kr/"},{"@type":"ListItem","position":2,"name":"가이드","item":"https://everylab.kr/guides/"},{"@type":"ListItem","position":3,"name":"코딩 몰라도 웹앱 만들어 배포하는 5단계 체크리스트","item":"https://everylab.kr/guides/vibe-coding-checklist/"}]}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"코딩을 정말 하나도 몰라도 되나요?","acceptedAnswer":{"@type":"Answer","text":"시작은 됩니다. AI에게 말로 지시하면 화면과 코드를 만들어 줍니다. 다만 파일이 어디에 있는지, 주소가 어떻게 되는지, 오류 문구가 무엇을 뜻하는지 정도는 알수록 훨씬 빨리 고칩니다. 이 글의 다섯 단계 순서를 따라가며 하나씩 손에 익히면 됩니다."}},{"@type":"Question","name":"만드는 데 얼마나 걸리나요?","acceptedAnswer":{"@type":"Answer","text":"입력 하나·결과 하나짜리 작은 도구는 하루 안에 첫 버전을 만들 수 있습니다. 다만 휴대폰 검수와 아이콘, 배포 전 확인까지 더하면 보통 주말 하루에서 며칠이 걸립니다. 처음에는 기능을 늘리기보다 두 번째 앱을 하나 더 만들어 보는 편이 빨리 늡니다."}},{"@type":"Question","name":"개인정보를 받는 앱인데 어떻게 하면 되나요?","acceptedAnswer":{"@type":"Answer","text":"처음에는 개인정보를 받지 않는 앱부터 만드세요. 이름·전화번호·주소·생년월일을 받는 순간 개인정보처리방침, 보관·파기, 유출 대비가 필요해집니다. 굳이 필요하면 서버를 두지 말고 브라우저에만 저장하는 방식부터 검토하고, 개인정보처리방침에 무엇을 왜 얼마나 보관하는지 적으세요."}},{"@type":"Question","name":"돈을 들이지 않고 배포할 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 서버가 필요 없는 정적 웹앱은 무료 호스팅에 올릴 수 있고, 도메인도 없이 기본 주소로 시작할 수 있습니다. 돈이 드는 부분은 내 도메인(보통 1년 단위) 정도이고, 사용자가 늘어 광고를 붙일 때는 광고 서비스의 약관과 안내를 먼저 확인하세요."}}]}
 </script>
 </head>
 <body>
@@ -49,7 +55,7 @@
     <span class="cat">웹앱 만들기</span>
     <h1>코딩 몰라도 웹앱 만들어 배포하는 5단계 체크리스트</h1>
     <p class="lead">요즘은 코딩을 몰라도 AI에게 말로 지시해 웹앱 하나쯤 만들 수 있습니다. 그런데 <strong>"내 화면에서 되는 것 같다"</strong>와 <strong>"남에게 보내도 된다"</strong>는 다릅니다. 기획부터 배포까지, 순서대로 확인하면 빠뜨리지 않는 다섯 단계로 정리했습니다.</p>
-    <p class="meta">에브리랩 가이드 · 2026.12.22 · 읽는 데 약 8분</p>
+    <p class="meta">에브리랩 가이드 · 2027.01.01 · 읽는 데 약 8분</p>
 
     <div class="toc">
       <b>다섯 단계</b>
@@ -61,6 +67,7 @@
         <li><a href="#step5">5단계 배포 — 세상에 꺼내기</a></li>
         <li><a href="#after">배포 후 점검</a></li>
         <li><a href="#list">한눈에 보는 체크리스트</a></li>
+        <li><a href="#pass">단계별 통과 기준 한눈에</a></li>
         <li><a href="#faq">자주 묻는 질문</a></li>
       </ol>
     </div>
@@ -160,6 +167,22 @@
       <li>배포 후: 지인에게 링크 보내 막힌 곳 듣기, 오류 창구·수정일 적기</li>
     </ul>
 
+    <h2 class="sec" id="pass">단계별 통과 기준 한눈에</h2>
+    <p>각 단계는 “다 했다”보다 <strong>“이것을 확인했으면 다음으로 넘어가도 된다”</strong>는 통과 기준으로 잡는 것이 좋습니다. 아래 표의 오른쪽 열은 초보자가 가장 자주 걸리는 미달 사례입니다.</p>
+    <div class="tbl-wrap">
+      <table class="tbl-stack">
+        <thead><tr><th>단계</th><th>통과 기준</th><th>흔한 미달 사례</th></tr></thead>
+        <tbody>
+          <tr><td data-h="단계">1단계 기획</td><td data-h="통과 기준">한 문장 주제, 입력 1개·결과 1개, 안 만들 것 목록이 적혀 있다</td><td data-h="흔한 미달 사례">만들다 보니 기능을 자꾸 더하고 싶어진다</td></tr>
+          <tr><td data-h="단계">2단계 프로토타입</td><td data-h="통과 기준">지시서에 대상·입력·결과·저장 방식·화면 규칙이 들어 있고, 실제 숫자로 끝까지 써 봤다</td><td data-h="흔한 미달 사례">첫 화면은 보이는데 결과 화면이 빈 화면으로 남는다</td></tr>
+          <tr><td data-h="단계">3단계 모바일 검수</td><td data-h="통과 기준">390px·360px에서 가로 넘침 0, 새로고침 유지·시크릿 창·사파리·크롬에서 같은 결과</td><td data-h="흔한 미달 사례">PC 화면에서만 확인하고 넘어간다</td></tr>
+          <tr><td data-h="단계">4단계 아이콘</td><td data-h="통과 기준">apple-touch-icon·icon-192·icon-512·favicon·manifest가 있고, 홈 화면에 추가해 봤다</td><td data-h="흔한 미달 사례">홈 화면에 추가했더니 회색 기본 아이콘이 뜬다</td></tr>
+          <tr><td data-h="단계">5단계 배포</td><td data-h="통과 기준">title·description·canonical·OG·robots·sitemap·약관·문의가 있고, 깨진 링크 0개, 실제 폰에서 열었다</td><td data-h="흔한 미달 사례">내 브라우저에 캐시된 화면만 보고 “잘 뜬다”고 여긴다</td></tr>
+          <tr><td data-h="단계">배포 후 점검</td><td data-h="통과 기준">지인에게 링크를 보내 막힌 곳을 들었고, 오류 창구와 최종 수정일이 화면에 있다</td><td data-h="흔한 미달 사례">아무에게도 보내 보지 않고 혼자 만족한다</td></tr>
+        </tbody>
+      </table>
+    </div>
+
     <h2 class="sec" id="faq">자주 묻는 질문</h2>
     <details class="faq"><summary>코딩을 정말 하나도 몰라도 되나요?</summary><p>시작은 됩니다. AI에게 말로 지시하면 화면과 코드를 만들어 줍니다. 다만 파일이 어디에 있는지, 주소가 어떻게 되는지, 오류 문구가 무엇을 뜻하는지 정도는 알수록 훨씬 빨리 고칩니다. 이 글의 다섯 단계 순서를 따라가며 하나씩 손에 익히면 됩니다.</p></details>
     <details class="faq"><summary>만드는 데 얼마나 걸리나요?</summary><p>입력 하나·결과 하나짜리 작은 도구는 하루 안에 첫 버전을 만들 수 있습니다. 다만 휴대폰 검수와 아이콘, 배포 전 확인까지 더하면 보통 주말 하루에서 며칠이 걸립니다. 처음에는 기능을 늘리기보다 두 번째 앱을 하나 더 만들어 보는 편이 빨리 늡니다.</p></details>
@@ -193,7 +216,7 @@
   </div>
   <div class="fr">
     <span>© 2026 에브리랩 everylab.kr</span>
-    <span>가이드 최종 수정 2026-12-22</span>
+    <span>가이드 최종 수정 2027-01-01</span>
   </div>
 </footer>
 </body>
