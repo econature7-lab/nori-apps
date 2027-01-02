@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>블록픽 — 클래식 블록 게임 | 에브리랩</title>
+<meta name="description" content="블록픽 — 떨어지는 블록을 쌓아 가로 줄을 완성하는 클래식 블록 게임. PC 키보드와 아이폰 터치를 모두 지원하고 점수·레벨·다음 블록·홀드 기능을 갖췄습니다. 무료·설치 없음·로그인 없음·서버 없음.">
+<link rel="canonical" href="https://everylab.kr/game/blocks/">
+<meta name="google-adsense-account" content="ca-pub-4573835949367886">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4573835949367886" crossorigin="anonymous"></script>
+<meta name="theme-color" content="#0f0f23">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="블록픽">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="에브리랩 EveryLab">
+<meta property="og:title" content="블록픽 — 클래식 블록 게임 | 에브리랩">
+<meta property="og:description" content="블록을 쌓아 가로 줄을 완성하는 클래식 블록 게임. PC 키보드·아이폰 터치 지원, 점수·레벨·다음 블록·홀드 기능. 무료·설치 없음.">
+<meta property="og:url" content="https://everylab.kr/game/blocks/">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20270102">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=20270102">
+<link rel="manifest" href="./manifest.json?v=20270102">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"블록픽 — 클래식 블록 게임","url":"https://everylab.kr/game/blocks/","description":"떨어지는 블록을 쌓아 가로 줄을 완성하는 클래식 블록 게임. PC 키보드와 아이폰 터치 지원, 점수·레벨·다음 블록·홀드 기능. 무료·설치 없음·로그인 없음.","applicationCategory":"GameApplication","operatingSystem":"Web","browserRequirements":"Chrome, Safari, Edge 최신 버전","inLanguage":"ko","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"isPartOf":{"@type":"WebSite","name":"에브리랩 EveryLab","url":"https://everylab.kr/"}}
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;overflow:hidden;background:#0f0f23;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',Arial,sans-serif;color:#fff;overscroll-behavior:none;}
+body{position:fixed;inset:0;}
+#app{display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:4px 4px 4px;padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:calc(4px + env(safe-area-inset-bottom));overflow:hidden;touch-action:none;}
+#topbar{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:400px;padding:0 4px;flex-shrink:0;}
+#topbar h1{font-size:20px;font-weight:900;letter-spacing:4px;color:#fff;text-shadow:0 0 15px #7c3aed;display:flex;align-items:baseline;gap:8px;}
+#topbar h1 .brand-ko{font-size:11px;font-weight:700;letter-spacing:1px;color:#a78bfa;text-shadow:none;opacity:.9;}
+#topbar .pause-btn{background:#1e1e3f;border:2px solid #7c3aed;border-radius:8px;color:#fff;font-size:16px;padding:3px 10px;cursor:pointer;}
+.game-row{display:flex;gap:6px;align-items:center;justify-content:center;flex:1;min-height:0;width:100%;padding:4px 0;}
+#board-wrap{position:relative;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+#board{display:block;border:2px solid #7c3aed;border-radius:4px;box-shadow:0 0 20px rgba(124,58,237,0.4);touch-action:none;}
+.side-panel{display:flex;flex-direction:column;gap:6px;width:72px;flex-shrink:0;}
+.card{background:#1a1a3e;border:1px solid #2d2d5e;border-radius:10px;padding:6px;text-align:center;}
+.card-label{font-size:9px;color:#8888bb;letter-spacing:1px;margin-bottom:2px;}
+.card-val{font-size:16px;font-weight:bold;color:#a78bfa;}
+#next-wrap{background:#1a1a3e;border:1px solid #2d2d5e;border-radius:10px;padding:6px;text-align:center;}
+#next-label{font-size:9px;color:#8888bb;letter-spacing:1px;margin-bottom:2px;}
+#hold-wrap{background:#1a1a3e;border:1px solid #2d2d5e;border-radius:10px;padding:6px;text-align:center;}
+#hold-label{font-size:9px;color:#8888bb;letter-spacing:1px;margin-bottom:2px;}
+
+/* 컨트롤 */
+#controls{width:100%;max-width:400px;flex-shrink:0;padding:2px 4px 4px;}
+.ctrl-row{display:flex;justify-content:center;gap:8px;margin-bottom:6px;}
+.ctrl-row:last-child{margin-bottom:0;}
+.btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#1e1e3f,#16163a);
+  border:2px solid #7c3aed;border-radius:14px;
+  color:#fff;cursor:pointer;user-select:none;
+  box-shadow:0 3px 0 #4c1d95;
+  transition:transform 0.08s,box-shadow 0.08s;
+  -webkit-user-select:none;
+}
+.btn:active,.btn.pressed{transform:translateY(2px);box-shadow:0 1px 0 #4c1d95;}
+.btn .icon{font-size:22px;line-height:1;}
+.btn .lbl{font-size:8px;color:#a78bfa;margin-top:2px;}
+/* 버튼 크기는 JS로 동적 설정 */
+.btn-drop{background:linear-gradient(145deg,#2d1b6e,#1e0f4e);border-color:#a78bfa;}
+.btn-hold{background:linear-gradient(145deg,#1e3a1e,#0f2a0f);border-color:#4ade80;}
+.btn-hold .lbl{color:#4ade80;}
+
+/* 하단 홈 링크 — 조용하고 작게, 오버레이 위에서도 보이도록 */
+#home-foot{position:relative;z-index:150;flex-shrink:0;width:100%;max-width:400px;text-align:center;padding:1px 0 0;line-height:16px;}
+#home-foot a{font-size:11px;color:#8f8fd0;text-decoration:none;letter-spacing:.3px;padding:2px 8px;}
+#home-foot a:hover,#home-foot a:active{color:#c4b5fd;text-decoration:underline;}
+
+/* 오버레이 */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.88);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px);padding:16px;}
+.overlay h2{font-size:40px;font-weight:900;letter-spacing:6px;margin-bottom:12px;}
+.overlay .sub{font-size:15px;color:#aaa;margin-bottom:8px;}
+.overlay .score-big{font-size:32px;color:#a78bfa;font-weight:bold;margin-bottom:24px;}
+.play-btn{background:linear-gradient(135deg,#7c3aed,#4f46e5);border:none;border-radius:30px;color:#fff;font-size:20px;font-weight:bold;padding:16px 50px;cursor:pointer;letter-spacing:2px;box-shadow:0 4px 20px rgba(124,58,237,0.5);}
+.play-btn:active{transform:scale(0.96);}
+.tip{font-size:12px;color:#555;margin-top:20px;text-align:center;line-height:1.8;}
+
+/* 라인클리어 플래시 */
+@keyframes flash{0%,100%{opacity:1}50%{opacity:0.3}}
+.flash-row{animation:flash 0.15s 3;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <h1>BLOCKS<span class="brand-ko">블록픽</span></h1>
+    <button class="pause-btn" id="pause-btn" aria-label="일시정지">⏸</button>
+  </div>
+  <div class="game-row">
+    <div class="side-panel">
+      <div id="hold-wrap">
+        <div id="hold-label">HOLD</div>
+        <canvas id="hold-canvas" width="72" height="60"></canvas>
+      </div>
+      <div class="card"><div class="card-label">SCORE</div><div class="card-val" id="score">0</div></div>
+      <div class="card"><div class="card-label">LEVEL</div><div class="card-val" id="level">1</div></div>
+      <div class="card"><div class="card-label">LINES</div><div class="card-val" id="lines">0</div></div>
+    </div>
+    <div id="board-wrap">
+      <canvas id="board"></canvas>
+    </div>
+    <div class="side-panel">
+      <div id="next-wrap">
+        <div id="next-label">NEXT</div>
+        <canvas id="next-canvas" width="72" height="60"></canvas>
+      </div>
+    </div>
+  </div>
+  <div id="controls">
+    <div class="ctrl-row">
+      <div class="btn btn-hold" id="btn-hold" role="button" aria-label="홀드"><div class="icon">📦</div><div class="lbl">HOLD</div></div>
+      <div class="btn btn-wide btn-drop" id="btn-drop" role="button" aria-label="즉시 낙하"><div class="icon">⚡</div><div class="lbl">즉시 낙하</div></div>
+    </div>
+    <div class="ctrl-row">
+      <div class="btn btn-lg" id="btn-left" role="button" aria-label="왼쪽"><div class="icon">◀</div><div class="lbl">왼쪽</div></div>
+      <div class="btn btn-lg" id="btn-rotL" role="button" aria-label="반시계 회전"><div class="icon">↺</div><div class="lbl">반시계</div></div>
+      <div class="btn btn-lg" id="btn-rotR" role="button" aria-label="시계 방향 회전"><div class="icon">↻</div><div class="lbl">회전</div></div>
+      <div class="btn btn-lg" id="btn-right" role="button" aria-label="오른쪽"><div class="icon">▶</div><div class="lbl">오른쪽</div></div>
+    </div>
+    <div class="ctrl-row">
+      <div class="btn btn-wide" id="btn-down" role="button" aria-label="빠른 하강"><div class="icon">▼</div><div class="lbl">빠른 하강</div></div>
+    </div>
+  </div>
+  <footer id="home-foot"><a href="https://everylab.kr/">← 에브리랩</a></footer>
+</div>
+
+<!-- 시작 오버레이 -->
+<div class="overlay" id="start-screen">
+  <h2 style="color:#a78bfa;letter-spacing:2px;">🎮 블록픽</h2>
+  <div class="sub">블록을 쌓아 라인을 완성하세요!</div>
+  <div style="font-size:13px;color:#777;margin:10px 0 20px;line-height:1.9;text-align:left;">
+    ◀ ▶ 좌우 이동<br>
+    ↻ 시계방향 회전 &nbsp; ↺ 반시계방향<br>
+    ▼ 빠른 하강<br>
+    ⚡ 즉시 낙하<br>
+    📦 HOLD (블록 보관)
+  </div>
+  <button class="play-btn" onclick="startGame()">시작하기</button>
+  <div class="tip" style="color:#555;">PC 키보드: ← → 이동 · ↑ 회전 · ↓ 하강 · Space 즉시 낙하 · C 홀드</div>
+</div>
+
+<!-- 게임오버 오버레이 -->
+<div class="overlay" id="gameover-screen" style="display:none;">
+  <h2 style="color:#e94560;">GAME OVER</h2>
+  <div class="sub">최종 점수</div>
+  <div class="score-big" id="final-score">0</div>
+  <button class="play-btn" onclick="startGame()">다시 시작</button>
+</div>
+
+<!-- 일시정지 오버레이 -->
+<div class="overlay" id="pause-screen" style="display:none;">
+  <h2 style="color:#a78bfa;">⏸ PAUSE</h2>
+  <button class="play-btn" onclick="resumeGame()" style="margin-top:20px;">계속하기</button>
+</div>
+
+<script>
+// ── 상수 ──
+const COLS=10, ROWS=20;
+let CELL=20;
+const canvas=document.getElementById('board');
+const ctx=canvas.getContext('2d');
+const nextCvs=document.getElementById('next-canvas');
+const nctx=nextCvs.getContext('2d');
+const holdCvs=document.getElementById('hold-canvas');
+const hctx=holdCvs.getContext('2d');
+const topbarEl=document.getElementById('topbar');
+const controlsEl=document.getElementById('controls');
+const footEl=document.getElementById('home-foot');
+const appEl=document.getElementById('app');
+
+// 반응형 레이아웃 - 화면 크기에 맞게 모든 요소 자동 조정
+function resizeAll(){
+  const vh = window.innerHeight;
+  const vw = window.innerWidth;
+
+  // 버튼 크기 동적 계산 (화면 너비 기준)
+  const btnSize = Math.max(44, Math.min(68, Math.floor(vw * 0.16)));
+  const wideW   = Math.max(100, Math.min(160, Math.floor(vw * 0.38)));
+
+  // 버튼 크기 적용
+  document.querySelectorAll('.btn-lg').forEach(el=>{
+    el.style.width=btnSize+'px'; el.style.height=btnSize+'px';
+  });
+  document.querySelectorAll('.btn-wide').forEach(el=>{
+    el.style.width=wideW+'px'; el.style.height=Math.floor(btnSize*0.78)+'px';
+  });
+  document.querySelectorAll('.btn-hold').forEach(el=>{
+    el.style.width=Math.floor(btnSize*0.85)+'px';
+    el.style.height=Math.floor(btnSize*0.78)+'px';
+  });
+  document.querySelectorAll('.btn .icon').forEach(el=>{
+    el.style.fontSize=Math.max(16,Math.floor(btnSize*0.36))+'px';
+  });
+
+  // 사이드 패널 너비
+  const sideW = Math.max(60, Math.min(80, Math.floor(vw * 0.17)));
+  document.querySelectorAll('.side-panel').forEach(el=>el.style.width=sideW+'px');
+
+  // 실제 차지하는 높이를 측정 (상단바 + 컨트롤 + 하단 링크 + 여백)
+  const appCs = getComputedStyle(appEl);
+  const padV = (parseFloat(appCs.paddingTop)||0) + (parseFloat(appCs.paddingBottom)||0);
+  const chromeH = topbarEl.offsetHeight + controlsEl.offsetHeight + footEl.offsetHeight + padV + 8 /* .game-row 상하 패딩 */ + 6 /* 보드 테두리·여유 */;
+
+  // 보드에 쓸 수 있는 공간
+  const boardAvailH = vh - chromeH;
+  const boardAvailW = vw - sideW*2 - 12 /* 좌우 gap */ - 8 /* #app 좌우 패딩 */ - 6 /* 테두리·여유 */;
+
+  // 셀 크기: 높이/너비 모두 만족하는 최솟값
+  let cell = Math.floor(Math.min(boardAvailH/ROWS, boardAvailW/COLS));
+  cell = Math.max(14, Math.min(28, cell));
+  CELL = cell;
+
+  canvas.width  = CELL*COLS;
+  canvas.height = CELL*ROWS;
+
+  // 미니 캔버스 크기
+  const miniSize = Math.max(50, sideW-10);
+  nextCvs.width=miniSize; nextCvs.height=Math.floor(miniSize*0.8);
+  holdCvs.width=miniSize; holdCvs.height=Math.floor(miniSize*0.8);
+}
+resizeAll();
+window.addEventListener('resize', ()=>{
+  resizeAll();
+  if(board)drawBoard();
+  if(nextId)drawMini(nctx,PIECES[nextId],nextId);
+  if(holdId)drawMini(hctx,PIECES[holdId],holdId);
+});
+
+const COLORS=[
+  null,
+  '#00d4ff','#ffd700','#bf5fff','#00e676','#ff1744','#2979ff','#ff6d00'
+];
+const GLOW=[
+  null,
+  'rgba(0,212,255,0.5)','rgba(255,215,0,0.5)','rgba(191,95,255,0.5)',
+  'rgba(0,230,118,0.5)','rgba(255,23,68,0.5)','rgba(41,121,255,0.5)','rgba(255,109,0,0.5)'
+];
+const PIECES=[
+  null,
+  [[1,1,1,1]],
+  [[2,2],[2,2]],
+  [[0,3,0],[3,3,3]],
+  [[0,4,4],[4,4,0]],
+  [[5,5,0],[0,5,5]],
+  [[6,0,0],[6,6,6]],
+  [[0,0,7],[7,7,7]],
+];
+
+// 7-bag 랜덤
+let bag=[];
+function nextBag(){
+  const arr=[1,2,3,4,5,6,7];
+  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
+  return arr;
+}
+function getNext(){if(!bag.length)bag=nextBag();return bag.shift();}
+
+let board,piece,pieceX,pieceY,nextId,holdId,holdUsed;
+let score,level,lines,dropTimer,gameRunning,paused;
+let animId;
+
+function makePiece(id){return{id,shape:PIECES[id].map(r=>[...r])};}
+
+function rotate(shape,dir=1){
+  const r=shape[0].length,c=shape.length;
+  const out=Array.from({length:r},()=>Array(c).fill(0));
+  if(dir===1) for(let y=0;y<c;y++)for(let x=0;x<r;x++)out[x][c-1-y]=shape[y][x];
+  else         for(let y=0;y<c;y++)for(let x=0;x<r;x++)out[r-1-x][y]=shape[y][x];
+  return out;
+}
+
+function collide(b,s,ox,oy){
+  for(let y=0;y<s.length;y++)
+    for(let x=0;x<s[y].length;x++)
+      if(s[y][x]&&(oy+y<0||oy+y>=ROWS||ox+x<0||ox+x>=COLS||b[oy+y][ox+x]))return true;
+  return false;
+}
+
+function merge(){piece.shape.forEach((row,y)=>row.forEach((v,x)=>{if(v)board[pieceY+y][pieceX+x]=v;}));}
+
+function clearLines(){
+  let cleared=0;
+  for(let y=ROWS-1;y>=0;y--){
+    if(board[y].every(c=>c)){board.splice(y,1);board.unshift(Array(COLS).fill(0));cleared++;y++;}
+  }
+  if(cleared){
+    const pts=[0,100,300,500,800];
+    score+=(pts[cleared]||800)*level;
+    lines+=cleared;
+    level=Math.floor(lines/10)+1;
+    document.getElementById('score').textContent=score;
+    document.getElementById('level').textContent=level;
+    document.getElementById('lines').textContent=lines;
+  }
+}
+
+function ghostY(){
+  let g=pieceY;
+  while(!collide(board,piece.shape,pieceX,g+1))g++;
+  return g;
+}
+
+function drawBoard(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // 배경
+  ctx.fillStyle='#09091a';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  // 격자
+  ctx.strokeStyle='rgba(255,255,255,0.03)';
+  ctx.lineWidth=0.5;
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)ctx.strokeRect(x*CELL,y*CELL,CELL,CELL);
+  // 고정 블록
+  board.forEach((row,y)=>row.forEach((v,x)=>{if(v)drawCellAt(ctx,v,x,y,1);}));
+  // 고스트
+  const gy=ghostY();
+  if(gy!==pieceY){
+    piece.shape.forEach((row,dy)=>row.forEach((v,dx)=>{
+      if(v){
+        ctx.fillStyle='rgba(255,255,255,0.08)';
+        ctx.fillRect((pieceX+dx)*CELL+1,(gy+dy)*CELL+1,CELL-2,CELL-2);
+        ctx.strokeStyle='rgba(255,255,255,0.15)';
+        ctx.lineWidth=1;
+        ctx.strokeRect((pieceX+dx)*CELL+1,(gy+dy)*CELL+1,CELL-2,CELL-2);
+      }
+    }));
+  }
+  // 현재 피스
+  piece.shape.forEach((row,dy)=>row.forEach((v,dx)=>{
+    if(v)drawCellAt(ctx,v,pieceX+dx,pieceY+dy,1);
+  }));
+}
+
+function drawCellAt(c,v,gx,gy,alpha,size=CELL){
+  const x=gx*size+1, y=gy*size+1, w=size-2, h=size-2;
+  const hi=Math.max(2,Math.round(size*0.16));
+  const sd=Math.max(2,Math.round(size*0.12));
+  c.globalAlpha=alpha;
+  // 메인 색상
+  c.fillStyle=COLORS[v];
+  c.fillRect(x,y,w,h);
+  // 하이라이트 (위)
+  c.fillStyle='rgba(255,255,255,0.35)';
+  c.fillRect(x,y,w,hi);
+  // 하이라이트 (왼쪽)
+  c.fillStyle='rgba(255,255,255,0.15)';
+  c.fillRect(x,y,sd,h);
+  // 그림자 (아래)
+  c.fillStyle='rgba(0,0,0,0.3)';
+  c.fillRect(x,y+h-sd,w,sd);
+  c.globalAlpha=1;
+}
+
+function drawMini(c,shape,id){
+  const w=c.canvas.width, h=c.canvas.height;
+  c.clearRect(0,0,w,h);
+  c.fillStyle='#09091a';
+  c.fillRect(0,0,w,h);
+  if(!shape)return;
+  const cs=Math.max(8,Math.floor(Math.min(w/4,h/4)));
+  const ox=Math.floor((w-shape[0].length*cs)/2);
+  const oy=Math.floor((h-shape.length*cs)/2);
+  shape.forEach((row,y)=>row.forEach((v,x)=>{
+    if(v)drawCellAt(c,id,ox/cs+x,oy/cs+y,1,cs);
+  }));
+}
+
+function spawnPiece(){
+  const id=nextId||getNext();
+  nextId=getNext();
+  piece=makePiece(id);
+  pieceX=Math.floor((COLS-piece.shape[0].length)/2);
+  pieceY=0;
+  holdUsed=false;
+  drawMini(nctx,PIECES[nextId],nextId);
+  if(collide(board,piece.shape,pieceX,pieceY)){endGame();return false;}
+  return true;
+}
+
+function drop(){
+  if(!gameRunning||paused)return;
+  if(!collide(board,piece.shape,pieceX,pieceY+1)){
+    pieceY++;
+  }else{
+    merge();clearLines();
+    if(!spawnPiece())return;
+  }
+  drawBoard();
+}
+
+function hardDrop(){
+  if(!gameRunning||paused)return;
+  const g=ghostY();
+  score+=2*(g-pieceY);
+  document.getElementById('score').textContent=score;
+  pieceY=g;
+  merge();clearLines();
+  spawnPiece();
+  drawBoard();
+}
+
+function moveLeft(){if(!gameRunning||paused)return;if(!collide(board,piece.shape,pieceX-1,pieceY)){pieceX--;drawBoard();}}
+function moveRight(){if(!gameRunning||paused)return;if(!collide(board,piece.shape,pieceX+1,pieceY)){pieceX++;drawBoard();}}
+function softDrop(){if(!gameRunning||paused)return;if(!collide(board,piece.shape,pieceX,pieceY+1)){pieceY++;score++;document.getElementById('score').textContent=score;}drawBoard();}
+
+function rotatePiece(dir=1){
+  if(!gameRunning||paused)return;
+  const r=rotate(piece.shape,dir);
+  const kicks=[0,-1,1,-2,2];
+  for(const k of kicks){
+    if(!collide(board,r,pieceX+k,pieceY)){piece.shape=r;pieceX+=k;drawBoard();return;}
+  }
+}
+
+function holdPiece(){
+  if(!gameRunning||paused||holdUsed)return;
+  holdUsed=true;
+  if(holdId){
+    const tmp=holdId;
+    holdId=piece.id;
+    piece=makePiece(tmp);
+    pieceX=Math.floor((COLS-piece.shape[0].length)/2);
+    pieceY=0;
+  }else{
+    holdId=piece.id;
+    spawnPiece();
+  }
+  drawMini(hctx,PIECES[holdId],holdId);
+  drawBoard();
+}
+
+function getSpeed(){return Math.max(80,600-(level-1)*55);}
+
+function gameLoop(){
+  if(!gameRunning||paused)return;
+  drop();
+  dropTimer=setTimeout(gameLoop,getSpeed());
+}
+
+function startGame(){
+  document.getElementById('start-screen').style.display='none';
+  document.getElementById('gameover-screen').style.display='none';
+  document.getElementById('pause-screen').style.display='none';
+  board=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+  score=0;level=1;lines=0;holdId=null;holdUsed=false;bag=[];
+  document.getElementById('score').textContent=0;
+  document.getElementById('level').textContent=1;
+  document.getElementById('lines').textContent=0;
+  hctx.clearRect(0,0,holdCvs.width,holdCvs.height);
+  nextId=getNext();
+  gameRunning=true;paused=false;
+  spawnPiece();
+  clearTimeout(dropTimer);
+  gameLoop();
+  drawBoard();
+}
+
+function endGame(){
+  gameRunning=false;clearTimeout(dropTimer);
+  document.getElementById('final-score').textContent=score.toLocaleString();
+  document.getElementById('gameover-screen').style.display='flex';
+}
+
+function resumeGame(){
+  paused=false;
+  document.getElementById('pause-screen').style.display='none';
+  clearTimeout(dropTimer);
+  gameLoop();
+}
+
+document.getElementById('pause-btn').addEventListener('click',()=>{
+  if(!gameRunning)return;
+  if(paused){resumeGame();}
+  else{paused=true;clearTimeout(dropTimer);document.getElementById('pause-screen').style.display='flex';}
+});
+
+// 버튼 이벤트 (터치 + 클릭)
+function bindBtn(id,fn){
+  const el=document.getElementById(id);
+  el.addEventListener('touchstart',e=>{e.preventDefault();fn();el.classList.add('pressed');},{passive:false});
+  el.addEventListener('touchend',e=>{e.preventDefault();el.classList.remove('pressed');},{passive:false});
+  el.addEventListener('mousedown',()=>{fn();el.classList.add('pressed');});
+  el.addEventListener('mouseup',()=>el.classList.remove('pressed'));
+}
+
+// 길게 누르기 지원 (좌우, 소프트드롭)
+function bindRepeat(id,fn){
+  const el=document.getElementById(id);
+  let timer=null,repeat=null;
+  const start=e=>{
+    e.preventDefault();
+    fn();
+    el.classList.add('pressed');
+    timer=setTimeout(()=>{repeat=setInterval(fn,60);},220);
+  };
+  const stop=e=>{
+    e.preventDefault();
+    el.classList.remove('pressed');
+    clearTimeout(timer);clearInterval(repeat);
+  };
+  el.addEventListener('touchstart',start,{passive:false});
+  el.addEventListener('touchend',stop,{passive:false});
+  el.addEventListener('mousedown',start);
+  el.addEventListener('mouseup',stop);
+  el.addEventListener('mouseleave',stop);
+}
+
+bindRepeat('btn-left',moveLeft);
+bindRepeat('btn-right',moveRight);
+bindRepeat('btn-down',softDrop);
+bindBtn('btn-rotR',()=>rotatePiece(1));
+bindBtn('btn-rotL',()=>rotatePiece(-1));
+bindBtn('btn-drop',hardDrop);
+bindBtn('btn-hold',holdPiece);
+
+// 키보드
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'){e.preventDefault();moveLeft();}
+  if(e.key==='ArrowRight'){e.preventDefault();moveRight();}
+  if(e.key==='ArrowDown'){e.preventDefault();softDrop();}
+  if(e.key==='ArrowUp'||e.key==='x'){e.preventDefault();rotatePiece(1);}
+  if(e.key==='z'){e.preventDefault();rotatePiece(-1);}
+  if(e.key===' '){e.preventDefault();hardDrop();}
+  if(e.key==='c'){e.preventDefault();holdPiece();}
+  if(e.key==='p'||e.key==='Escape'){document.getElementById('pause-btn').click();}
+});
+
+// 스와이프
+let sx,sy,st;
+canvas.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();},{passive:true});
+canvas.addEventListener('touchend',e=>{
+  if(!gameRunning||paused)return;
+  const dx=e.changedTouches[0].clientX-sx;
+  const dy=e.changedTouches[0].clientY-sy;
+  const dt=Date.now()-st;
+  if(Math.abs(dx)>Math.abs(dy)){
+    if(Math.abs(dx)>30){if(dx>0)moveRight();else moveLeft();}
+    else if(dt<200)rotatePiece(1);
+  }else{
+    if(dy>60)hardDrop();
+  }
+},{passive:true});
+</script>
+</body>
+</html>
