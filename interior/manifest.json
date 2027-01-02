@@ -1,0 +1,25 @@
+{
+  "name": "인테리어픽 — 셀프인테리어 견적·자재·공정 도우미",
+  "short_name": "인테리어픽",
+  "description": "평수만 넣으면 도배·장판·마루 자재량과 예상 비용이 바로. 실제 브랜드 자재 카탈로그, 컬러 조합 미리보기, 공정 순서 체크리스트, 견적 요청 문자.",
+  "start_url": "/interior/",
+  "scope": "/interior/",
+  "display": "standalone",
+  "background_color": "#FBF4E8",
+  "theme_color": "#C2603F",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

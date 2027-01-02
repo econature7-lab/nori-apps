@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>인테리어픽 — 셀프인테리어 견적·자재·공정 도우미 | 에브리랩</title>
+<meta name="description" content="평수만 넣으면 도배·장판·마루 자재량과 예상 비용이 바로 나와요. LX하우시스·신한·개나리·동화·구정 마루 등 실제 브랜드·라인 자재 카탈로그로 고르고, 컬러 조합 미리보기·공정 순서 체크리스트·견적 요청 문자 완성까지. 무료·가입 없이, 기록은 내 휴대폰에만 저장됩니다.">
+<meta name="robots" content="index,follow">
+<meta name="google-adsense-account" content="ca-pub-4573835949367886">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4573835949367886" crossorigin="anonymous"></script>
+<link rel="canonical" href="https://everylab.kr/interior/">
+<meta name="theme-color" content="#FBF4E8">
+<meta name="color-scheme" content="light">
+<meta name="application-name" content="인테리어픽">
+<meta name="apple-mobile-web-app-title" content="인테리어픽">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="에브리랩 EveryLab">
+<meta property="og:title" content="인테리어픽 — 셀프인테리어 견적·자재·공정 도우미">
+<meta property="og:description" content="평수만 넣으면 도배·장판·마루 자재량과 예상 비용이 바로. 컬러 조합 미리보기, 공정 순서 체크리스트, 견적 요청 문자까지 무료로.">
+<meta property="og:url" content="https://everylab.kr/interior/">
+<meta property="og:image" content="https://everylab.kr/interior/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20270102a">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=20270102a">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20270102a">
+<link rel="manifest" href="manifest.json?v=20270102a">
+<link rel="stylesheet" href="style.css?v=20270102a">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"인테리어픽 — 셀프인테리어 견적·자재·공정 도우미","url":"https://everylab.kr/interior/","description":"평수만 넣으면 도배·장판·마루 자재량과 예상 비용이 바로 나오는 셀프인테리어 계산기. 벽지·바닥재 컬러 조합 미리보기, 공정 순서 체크리스트, 견적 요청 문자 생성까지 무료로. 기록은 기기에만 저장됩니다.","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","browserRequirements":"Chrome, Safari, Edge 최신 버전","inLanguage":"ko","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"isPartOf":{"@type":"WebSite","name":"에브리랩 EveryLab","url":"https://everylab.kr/"}}
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="back" href="https://everylab.kr/"><span aria-hidden="true">←</span> 에브리랩</a>
+    <div class="brand"><span class="brand-ico" aria-hidden="true">🛠️</span> 인테리어픽</div>
+    <span class="free-pill">무료</span>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section class="hero">
+    <h1 class="hero-title">인테리어픽</h1>
+    <p class="hero-sub">셀프인테리어 견적 · 자재 · 공정 도우미</p>
+    <p class="hero-desc">평수만 넣으면 도배·바닥 비용이 바로 나와요.<br>실제 브랜드 자재 카탈로그 · 가입 없이 내 폰에만 저장</p>
+  </section>
+
+  <nav class="tabbar" id="tabbar" role="tablist" aria-label="인테리어픽 메뉴">
+    <button class="tab is-on" type="button" role="tab" id="tab-calc" aria-controls="panel-calc" aria-selected="true" data-tab="calc"><span class="tab-ico" aria-hidden="true">🧮</span><span class="tab-tx">계산기</span></button>
+    <button class="tab" type="button" role="tab" id="tab-color" aria-controls="panel-color" aria-selected="false" data-tab="color" tabindex="-1"><span class="tab-ico" aria-hidden="true">🎨</span><span class="tab-tx">컬러·자재</span></button>
+    <button class="tab" type="button" role="tab" id="tab-flow" aria-controls="panel-flow" aria-selected="false" data-tab="flow" tabindex="-1"><span class="tab-ico" aria-hidden="true">📋</span><span class="tab-tx">공정표</span></button>
+    <button class="tab" type="button" role="tab" id="tab-quote" aria-controls="panel-quote" aria-selected="false" data-tab="quote" tabindex="-1"><span class="tab-ico" aria-hidden="true">💬</span><span class="tab-tx">견적 문자</span></button>
+  </nav>
+
+  <!-- ================= 1. 계산기 ================= -->
+  <section id="panel-calc" class="panel is-on" role="tabpanel" aria-labelledby="tab-calc">
+    <div class="calc-grid">
+      <div class="calc-inputs">
+
+        <article class="card">
+          <h2 class="card-h"><span class="num" aria-hidden="true">1</span> 어떤 공간인가요?</h2>
+
+          <div class="field">
+            <div class="field-label" id="lbl-space">공간 종류</div>
+            <div class="chips cols-4" id="spaceChips" role="radiogroup" aria-labelledby="lbl-space"></div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="areaInput">전용면적</label>
+            <div class="area-row">
+              <div class="area-box">
+                <input id="areaInput" class="area-input" type="number" inputmode="decimal" min="1" max="300" step="0.5" value="24" aria-describedby="areaConv">
+                <div class="unit-toggle" role="group" aria-label="면적 단위">
+                  <button type="button" class="unit is-on" data-unit="pyeong" aria-pressed="true">평</button>
+                  <button type="button" class="unit" data-unit="m2" aria-pressed="false">㎡</button>
+                </div>
+              </div>
+              <div class="area-conv" id="areaConv" aria-live="polite">= 24평 · 79.3㎡</div>
+            </div>
+            <div class="quick-row" id="quickArea" aria-label="자주 찾는 평수">
+              <button type="button" class="quick" data-pyeong="12">12평</button>
+              <button type="button" class="quick" data-pyeong="18">18평</button>
+              <button type="button" class="quick" data-pyeong="24">24평</button>
+              <button type="button" class="quick" data-pyeong="30">30평</button>
+              <button type="button" class="quick" data-pyeong="34">34평</button>
+            </div>
+          </div>
+
+          <div class="field two-col">
+            <div>
+              <div class="field-label" id="lbl-rooms">방 개수</div>
+              <div class="stepper" role="group" aria-labelledby="lbl-rooms">
+                <button type="button" class="step-btn" data-step="rooms" data-delta="-1" aria-label="방 개수 줄이기">−</button>
+                <output class="step-val" id="roomsVal">3</output>
+                <button type="button" class="step-btn" data-step="rooms" data-delta="1" aria-label="방 개수 늘리기">+</button>
+              </div>
+            </div>
+            <div>
+              <div class="field-label" id="lbl-baths">화장실 수</div>
+              <div class="stepper" role="group" aria-labelledby="lbl-baths">
+                <button type="button" class="step-btn" data-step="baths" data-delta="-1" aria-label="화장실 수 줄이기">−</button>
+                <output class="step-val" id="bathsVal">1</output>
+                <button type="button" class="step-btn" data-step="baths" data-delta="1" aria-label="화장실 수 늘리기">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-label" id="lbl-expand">확장 여부</div>
+            <div class="chips cols-3" id="expandChips" role="radiogroup" aria-labelledby="lbl-expand"></div>
+            <p class="helper" id="expandHint">확장은 인허가·구조 검토가 필요한 별도 공사예요.</p>
+          </div>
+
+          <div class="field">
+            <div class="field-label" id="lbl-occ">지금 집 상태</div>
+            <div class="chips cols-2" id="occChips" role="radiogroup" aria-labelledby="lbl-occ"></div>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2 class="card-h"><span class="num" aria-hidden="true">2</span> 벽지(도배)</h2>
+          <div class="chips cols-3" id="wallChips" role="radiogroup" aria-label="벽지 종류"></div>
+          <div class="mini-result" id="wallOut" aria-live="polite"></div>
+        </article>
+
+        <article class="card">
+          <h2 class="card-h"><span class="num" aria-hidden="true">3</span> 바닥재(장판·마루)</h2>
+          <div class="sub-label">장판</div>
+          <div class="chips cols-4" id="floorChipsVinyl" role="radiogroup" aria-label="장판 종류"></div>
+          <div class="sub-label">마루 · 타일</div>
+          <div class="chips cols-4" id="floorChipsWood" role="radiogroup" aria-label="마루·타일 종류"></div>
+          <div class="mini-result" id="floorOut" aria-live="polite"></div>
+        </article>
+
+        <article class="card">
+          <h2 class="card-h"><span class="num" aria-hidden="true">4</span> 추가 공정 <small class="card-h-sub">여러 개 선택 가능</small></h2>
+          <div class="extra-list" id="extraList"></div>
+        </article>
+      </div>
+
+      <aside class="summary" id="summaryCard" aria-label="총 예상 비용 요약">
+        <article class="card summary-card">
+          <h2 class="card-h"><span class="num num-star" aria-hidden="true">✦</span> 총 예상 비용</h2>
+          <div class="total-hero">
+            <div class="total-label">자재 + 시공 포함</div>
+            <div class="total-range" id="totalRange" aria-live="polite">-</div>
+            <div class="total-exact" id="totalExact"></div>
+          </div>
+          <div class="picked" id="pickedBox" aria-live="polite"></div>
+          <div class="split-bars" id="splitBars"></div>
+          <div class="per-pyeong" id="perPyeong"></div>
+          <ul class="breakdown" id="breakdown"></ul>
+          <div class="notes" id="calcNotes"></div>
+          <p class="disclaimer">참고용 시세 범위 · 자재·지역·현장 조건에 따라 달라질 수 있음</p>
+          <div class="cmp-actions">
+            <button type="button" class="btn btn-slot" id="saveA">비교 1에 저장</button>
+            <button type="button" class="btn btn-slot" id="saveB">비교 2에 저장</button>
+          </div>
+          <div class="cmp" id="cmpBox" aria-live="polite"></div>
+        </article>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 2. 컬러 조합 ================= -->
+  <section id="panel-color" class="panel" role="tabpanel" aria-labelledby="tab-color" hidden>
+    <div class="color-grid">
+      <div class="color-main">
+        <article class="card preview-card">
+          <h2 class="card-h"><span class="num num-emoji" aria-hidden="true">🎨</span> 우리 집 분위기 미리보기</h2>
+          <div class="svg-wrap">
+            <svg id="roomSvg" viewBox="0 0 360 240" role="img" aria-label="선택한 벽지와 바닥재 조합의 거실 미리보기" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#BBD9EC"/>
+                  <stop offset="1" stop-color="#EAF4F7"/>
+                </linearGradient>
+                <linearGradient id="gFloorShade" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+                  <stop offset="1" stop-color="#000000" stop-opacity=".16"/>
+                </linearGradient>
+                <linearGradient id="gWallShade" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#FFFFFF" stop-opacity=".22"/>
+                  <stop offset=".55" stop-color="#000000" stop-opacity="0"/>
+                  <stop offset="1" stop-color="#000000" stop-opacity=".10"/>
+                </linearGradient>
+                <clipPath id="clipFloor"><rect x="0" y="152" width="360" height="88"/></clipPath>
+                <clipPath id="clipWall"><rect x="0" y="0" width="360" height="152"/></clipPath>
+              </defs>
+
+              <!-- 벽 -->
+              <rect id="svgWall" x="0" y="0" width="360" height="152" fill="#F6F2EA"/>
+              <g id="wallTexture" clip-path="url(#clipWall)"></g>
+              <rect x="0" y="0" width="360" height="152" fill="url(#gWallShade)"/>
+
+              <!-- 창문 -->
+              <g id="window">
+                <rect x="20" y="18" width="100" height="100" rx="3" fill="#FFFFFF"/>
+                <rect x="27" y="25" width="86" height="86" fill="url(#gSky)"/>
+                <rect x="68" y="25" width="4" height="86" fill="#FFFFFF"/>
+                <rect x="27" y="66" width="86" height="4" fill="#FFFFFF"/>
+                <rect x="15" y="113" width="110" height="8" rx="3" fill="#FFFFFF"/>
+                <rect x="15" y="119" width="110" height="2" fill="#000000" opacity=".08"/>
+              </g>
+
+              <!-- 액자 -->
+              <g id="art">
+                <rect x="152" y="26" width="66" height="52" rx="4" fill="#FFFFFF"/>
+                <rect id="svgArtFill" x="158" y="32" width="54" height="40" rx="2" fill="#C2603F"/>
+                <circle id="svgArtDot" cx="176" cy="46" r="7" fill="#FFFFFF" opacity=".55"/>
+              </g>
+
+              <!-- 펜던트 조명 -->
+              <g id="lamp">
+                <line x1="282" y1="0" x2="282" y2="42" stroke="#6B6157" stroke-width="2"/>
+                <path d="M260 58 Q282 34 304 58 Z" fill="#E8B04B"/>
+                <ellipse cx="282" cy="59" rx="21" ry="4" fill="#F8DA8C"/>
+              </g>
+
+              <!-- 바닥 -->
+              <rect id="svgFloor" x="0" y="152" width="360" height="88" fill="#C9A46B"/>
+              <g id="floorPattern" clip-path="url(#clipFloor)"></g>
+              <rect x="0" y="152" width="360" height="88" fill="url(#gFloorShade)"/>
+
+              <!-- 걸레받이 -->
+              <rect id="svgSkirt" x="0" y="146" width="360" height="7" fill="#FFFFFF" opacity=".92"/>
+
+              <!-- 러그 -->
+              <ellipse id="svgRug" cx="238" cy="210" rx="126" ry="22" fill="#E8DECD"/>
+
+              <!-- 화분 -->
+              <g id="plant">
+                <path d="M56 170 L104 170 L98 212 L62 212 Z" fill="#D9C7B0"/>
+                <rect x="52" y="164" width="56" height="9" rx="4" fill="#CDB89E"/>
+                <path d="M80 164 C70 132 55 118 46 110 C66 116 78 136 80 164 Z" fill="#5E8B62"/>
+                <path d="M80 164 C82 128 96 112 110 104 C98 118 88 138 80 164 Z" fill="#4D7A54"/>
+                <path d="M80 164 C80 138 80 124 84 104 C90 126 86 146 80 164 Z" fill="#6E9B6E"/>
+              </g>
+
+              <!-- 소파 -->
+              <g id="sofa">
+                <rect id="svgSofaBack" x="140" y="106" width="190" height="48" rx="14" fill="#DDD3C6"/>
+                <rect id="svgSofaSeat" x="130" y="138" width="210" height="42" rx="12" fill="#E7DFD3"/>
+                <rect id="svgSofaL" x="124" y="122" width="24" height="60" rx="11" fill="#DBD1C4"/>
+                <rect id="svgSofaR" x="322" y="122" width="24" height="60" rx="11" fill="#DBD1C4"/>
+                <rect id="svgCushion1" x="158" y="114" width="46" height="36" rx="9" fill="#C2603F"/>
+                <rect id="svgCushion2" x="266" y="114" width="42" height="36" rx="9" fill="#F0E9DD"/>
+                <rect x="138" y="180" width="10" height="8" rx="2" fill="#7A6A58"/>
+                <rect x="322" y="180" width="10" height="8" rx="2" fill="#7A6A58"/>
+              </g>
+              <ellipse cx="238" cy="190" rx="112" ry="9" fill="#000000" opacity=".10"/>
+
+              <!-- 소품 테이블 -->
+              <g id="table">
+                <rect x="168" y="196" width="54" height="6" rx="3" fill="#B58A5E"/>
+                <rect x="176" y="202" width="5" height="16" rx="2" fill="#9E774F"/>
+                <rect x="209" y="202" width="5" height="16" rx="2" fill="#9E774F"/>
+                <rect x="188" y="184" width="12" height="12" rx="2" fill="#FFFFFF"/>
+                <circle cx="194" cy="182" r="4" fill="#C2603F"/>
+              </g>
+            </svg>
+          </div>
+          <div class="combo-name" id="comboName">화이트 벽 + 내추럴오크 바닥</div>
+        </article>
+
+        <article class="card tips-card" id="comboTips" aria-live="polite"></article>
+      </div>
+
+      <div class="color-side">
+        <article class="card">
+          <h3 class="sub-h"><span aria-hidden="true">🧱</span> 벽지 톤</h3>
+          <div class="tone-grid" id="wallTones" role="radiogroup" aria-label="벽지 톤"></div>
+        </article>
+        <article class="card">
+          <h3 class="sub-h"><span aria-hidden="true">🪵</span> 바닥재 톤</h3>
+          <div class="tone-grid" id="floorTones" role="radiogroup" aria-label="바닥재 톤"></div>
+        </article>
+      </div>
+    </div>
+
+    <div class="picked-bar" id="pickedBar" aria-live="polite"></div>
+
+    <section class="cat-section" aria-labelledby="cat-wall-h">
+      <div class="cat-head">
+        <h2 class="cat-h" id="cat-wall-h"><span class="num num-emoji" aria-hidden="true">🧱</span> 벽지 브랜드·라인 카탈로그</h2>
+        <p class="cat-sub">지금 고른 벽지 톤 <b id="catWallToneName">화이트</b>으로 질감을 보여드려요. <b>[이 자재 담기]</b>를 누르면 1번 계산기와 견적 요청 문자에 브랜드·라인명이 자동으로 들어가요.</p>
+      </div>
+      <div class="cat-grid" id="catWallpaper"></div>
+    </section>
+
+    <section class="cat-section" aria-labelledby="cat-vinyl-h">
+      <div class="cat-head">
+        <h2 class="cat-h" id="cat-vinyl-h"><span class="num num-emoji" aria-hidden="true">🟫</span> 장판 브랜드·라인 카탈로그</h2>
+        <p class="cat-sub">지금 고른 바닥 톤 <b id="catFloorToneName">내추럴오크</b>으로 질감을 보여드려요. 두께별 쿠션감·어울리는 곳을 비교해 보세요.</p>
+      </div>
+      <div class="cat-grid" id="catVinyl"></div>
+    </section>
+
+    <section class="cat-section" aria-labelledby="cat-wood-h">
+      <div class="cat-head">
+        <h2 class="cat-h" id="cat-wood-h"><span class="num num-emoji" aria-hidden="true">🪵</span> 마루·타일 브랜드·라인 카탈로그</h2>
+        <p class="cat-sub">무늬(일반·광폭·헤링본·스톤)와 관리법을 비교해 보세요.</p>
+      </div>
+      <div class="cat-grid" id="catWood"></div>
+    </section>
+
+    <p class="disclaimer cat-disclaimer">참고용 대표 라인 · 최종 색상·단가·품번은 공식 샘플북/판매처에서 확인</p>
+  </section>
+
+  <!-- ================= 3. 공정표 ================= -->
+  <section id="panel-flow" class="panel" role="tabpanel" aria-labelledby="tab-flow" hidden>
+    <article class="card">
+      <h2 class="card-h"><span class="num num-emoji" aria-hidden="true">📋</span> 공정 순서표 · 체크리스트</h2>
+      <div class="warn-box"><b>⚠️ 도배 → 장판/마루 순서를 꼭 지켜요!</b><br>바닥을 먼저 깔면 도배하다 떨어진 물과 풀에 장판이 망가질 수 있어요. 순서가 바뀌면 재시공 비용이 생겨요.</div>
+
+      <div class="progress-wrap">
+        <div class="progress-top">
+          <span id="flowCount">0 / 9 완료</span>
+          <span id="flowDays">남은 예상 기간 약 11~17일</span>
+        </div>
+        <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="공정 진행률" id="flowBar"><div class="progress-fill" id="flowFill"></div></div>
+      </div>
+
+      <ol class="flow-list" id="flowList"></ol>
+
+      <div class="flow-foot">
+        <p class="hint">항목을 누르면 완료 체크돼요. 체크한 내용은 이 기기에 자동 저장돼요.</p>
+        <button type="button" class="btn btn-ghost" id="flowReset">체크 모두 지우기</button>
+      </div>
+    </article>
+  </section>
+
+  <!-- ================= 4. 견적 문자 ================= -->
+  <section id="panel-quote" class="panel" role="tabpanel" aria-labelledby="tab-quote" hidden>
+    <div class="quote-grid">
+      <article class="card">
+        <h2 class="card-h"><span class="num num-emoji" aria-hidden="true">💬</span> 반장님·업체에 보낼 견적 요청 문자</h2>
+        <p class="hint">1번 <b>계산기</b>에서 고른 조건이 자동으로 들어가요. 지역과 희망 입주일만 적으면 끝!</p>
+        <div class="quote-summary" id="quoteSummary"></div>
+
+        <div class="field two-col">
+          <div>
+            <label class="field-label" for="regionInput">희망 지역</label>
+            <input id="regionInput" class="text-input" type="text" maxlength="30" placeholder="예: 서울 마포구" autocomplete="off">
+          </div>
+          <div>
+            <label class="field-label" for="moveInInput">입주 예정일</label>
+            <input id="moveInInput" class="text-input" type="date">
+          </div>
+        </div>
+
+        <label class="field-label" for="msgOut">보낼 문자 내용 <small class="label-sub">직접 고쳐도 돼요</small></label>
+        <textarea id="msgOut" class="msg-out" rows="15" spellcheck="false"></textarea>
+
+        <div class="copy-row">
+          <button type="button" class="btn btn-primary btn-copy" id="copyBtn"><span aria-hidden="true">📋</span> <span id="copyBtnTx">원터치 복사</span></button>
+          <span class="copy-msg" id="copyMsg" role="status" aria-live="polite"></span>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3 class="sub-h"><span aria-hidden="true">🔎</span> 견적 비교는 여기서</h3>
+        <p class="hint">공식 홈페이지로 바로 가서 비교해 보세요. 제휴·광고 링크는 없어요.</p>
+        <div class="link-list">
+          <a class="link-item" href="https://soomgo.com" target="_blank" rel="noopener noreferrer">
+            <span class="link-ico" aria-hidden="true">🔎</span>
+            <span class="link-main"><b>숨고</b><small>여러 업체 견적을 한 번에 받아 비교</small></span>
+            <span class="link-go">바로가기 ↗</span>
+          </a>
+          <a class="link-item" href="https://ohou.se" target="_blank" rel="noopener noreferrer">
+            <span class="link-ico" aria-hidden="true">🏠</span>
+            <span class="link-main"><b>오늘의집</b><small>실제 시공 사례·후기를 보며 눈높이 맞추기</small></span>
+            <span class="link-go">바로가기 ↗</span>
+          </a>
+          <a class="link-item" href="https://www.daangn.com" target="_blank" rel="noopener noreferrer">
+            <span class="link-ico" aria-hidden="true">🥕</span>
+            <span class="link-main"><b>당근</b><small>동네 이웃의 실제 후기와 지역 업체 찾기</small></span>
+            <span class="link-go">바로가기 ↗</span>
+          </a>
+        </div>
+        <div class="tip-box">💡 <b>견적 팁</b> · 같은 조건으로 2~3곳에서 받아 비교하세요. “자재비·시공비 포함인지, 폐기물 처리비가 들어 있는지”를 꼭 확인!</div>
+        <p class="disclaimer">참고용 시세 범위 · 자재·지역·현장 조건에 따라 달라질 수 있음</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <a class="foot-home" href="https://everylab.kr/">← 에브리랩</a>
+  <span class="foot-dot" aria-hidden="true">·</span>
+  <span class="foot-name">🛠️ 인테리어픽 — 셀프인테리어 견적·자재·공정 도우미</span>
+  <p class="foot-note">입력한 내용과 체크 기록은 이 기기(브라우저)에만 저장되고 서버로 보내지 않아요. 모든 금액은 참고용 시세 범위예요.</p>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<noscript>
+  <div class="noscript-box">
+    <h2>🛠️ 인테리어픽 — 셀프인테리어 견적·자재·공정 도우미</h2>
+    <p>평수만 넣으면 도배·장판·마루 자재량과 예상 비용이 바로 나오는 셀프인테리어 계산기예요. 벽지·바닥재 컬러 조합 미리보기, 공정 순서 체크리스트, 견적 요청 문자 생성까지 무료로 쓸 수 있어요. 이 앱은 자바스크립트가 켜져 있어야 동작하며, 기록은 내 휴대폰에만 저장됩니다.</p>
+    <p><a href="https://everylab.kr/">에브리랩 홈으로 가기</a></p>
+  </div>
+</noscript>
+<script src="app.js?v=20270102a" defer></script>
+</body>
+</html>
