@@ -66,38 +66,45 @@
   .sec-title{font-size:13px;font-weight:800;letter-spacing:.06em;color:#8b9ab0;margin:0 0 12px;}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
   a.card{
+    --g1:#ffffff;--g2:#ffffff;--g3:#ffffff;
+    --ln:#e4eaf2;--ln-h:#cfdcf1;
+    --pt:#2f6bff;--numc:#8b9ab0;
+    --sh:rgba(22,32,46,.45);
+    --bd-bg:#eaf1ff;--bd-ln:#d6e3ff;--bd-tx:#1d4ed8;
     display:flex;flex-direction:column;gap:10px;
-    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    background:linear-gradient(155deg,var(--g1) 0%,var(--g2) 54%,var(--g3) 100%);
+    border:1px solid var(--ln);border-radius:16px;
     padding:22px 22px 18px;text-decoration:none;color:inherit;
-    box-shadow:0 1px 2px rgba(22,32,46,.04);
+    box-shadow:0 8px 20px -14px var(--sh);
     transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
   }
   a.card:hover{
     transform:translateY(-2px);
-    border-color:#cfdcf1;
-    box-shadow:0 10px 24px rgba(22,32,46,.08);
+    border-color:var(--ln-h);
+    box-shadow:0 12px 26px -14px var(--sh);
   }
+  /* 9종 카드 개별 파스텔 테마 — 4호(피치/골드)는 기존 디자인 그대로 유지 */
+  a.card.t1{--g1:#f6faff;--g2:#eef7ff;--g3:#e8f2ff;--ln:#cfe0fb;--ln-h:#93bdf7;--pt:#2563eb;--numc:#33568f;--sh:rgba(37,99,235,.45);--bd-bg:#dceaff;--bd-ln:#bcd4fb;--bd-tx:#1e40af;}
+  a.card.t2{--g1:#f4fdfa;--g2:#e9faf5;--g3:#dbf4ec;--ln:#c2e9dd;--ln-h:#7fd3bb;--pt:#0f766e;--numc:#2f6b63;--sh:rgba(15,118,110,.40);--bd-bg:#d4f1e8;--bd-ln:#b3e3d5;--bd-tx:#0f5f58;}
+  a.card.t3{--g1:#f9f6ff;--g2:#f2edff;--g3:#e7dfff;--ln:#d8cbf8;--ln-h:#b79cf2;--pt:#6d28d9;--numc:#5d4a8e;--sh:rgba(109,40,217,.40);--bd-bg:#e8ddff;--bd-ln:#d0bcf8;--bd-tx:#5b21b6;}
+  a.card.t4{--g1:#FFFDF7;--g2:#FFF4D2;--g3:#FFE7D9;--ln:#FFD2BC;--ln-h:#FF9A6B;--pt:#C2440C;--numc:#8A5A2B;--sh:rgba(232,69,14,.55);--bd-bg:#FFE7D9;--bd-ln:#FFD2BC;--bd-tx:#B93C08;}
+  a.card.t5{--g1:#fffdf5;--g2:#fff9ec;--g3:#fef2dd;--ln:#f2d9a8;--ln-h:#e3b45f;--pt:#b45309;--numc:#7c5a22;--sh:rgba(180,83,9,.42);--bd-bg:#fbe9c8;--bd-ln:#f0d19a;--bd-tx:#92400e;}
+  a.card.t6{--g1:#fff8f8;--g2:#fff1f2;--g3:#ffe7ea;--ln:#f9c9cf;--ln-h:#f2929c;--pt:#be123c;--numc:#8a3f50;--sh:rgba(225,29,72,.40);--bd-bg:#fbd9dd;--bd-ln:#f5b9c1;--bd-tx:#be123c;}
+  a.card.t7{--g1:#f5fcf6;--g2:#ebf8ee;--g3:#dcf1e0;--ln:#c4e2ca;--ln-h:#86c794;--pt:#166534;--numc:#2f6140;--sh:rgba(21,128,61,.40);--bd-bg:#d6ecd9;--bd-ln:#b9dcbf;--bd-tx:#166534;}
+  a.card.t8{--g1:#f6f7ff;--g2:#f0f2ff;--g3:#e9ecff;--ln:#cdd4fa;--ln-h:#98a5ef;--pt:#4338ca;--numc:#444e8c;--sh:rgba(67,56,202,.42);--bd-bg:#dfe3fd;--bd-ln:#c2c9f8;--bd-tx:#3730a3;}
+  a.card.t9{--g1:#fefaf6;--g2:#fcf5ef;--g3:#fdf0e8;--ln:#f0d3bb;--ln-h:#e0a67e;--pt:#c2410c;--numc:#87543a;--sh:rgba(194,65,12,.40);--bd-bg:#f8e0cd;--bd-ln:#eec7a8;--bd-tx:#9a3412;}
   .num{
     font-size:12px;font-weight:700;letter-spacing:.08em;
-    color:#8b9ab0;
+    color:var(--numc);
   }
   .num .new{
     font-style:normal;font-size:10px;font-weight:800;letter-spacing:0;
-    color:#B93C08;background:#FFE7D9;border:1px solid #FFD2BC;
+    color:var(--bd-tx);background:var(--bd-bg);border:1px solid var(--bd-ln);
     border-radius:999px;padding:2px 8px;margin-left:7px;vertical-align:1px;
   }
-  a.card.hot{
-    background:linear-gradient(155deg,#FFFDF7 0%,#FFF4D2 54%,#FFE7D9 100%);
-    border-color:#FFD2BC;
-    box-shadow:0 8px 20px -14px rgba(232,69,14,.55);
-  }
-  a.card.hot:hover{border-color:#FF9A6B;box-shadow:0 12px 26px -14px rgba(232,69,14,.6);}
-  a.card.hot .go{color:#C2440C;}
-  a.card.hot h2{color:#132238;}
-  a.card.hot .num{color:#8A5A2B;}
-  .card h2{font-size:18.5px;margin:0;letter-spacing:-.01em;}
-  .card p{margin:0;color:var(--sub);font-size:14px;}
-  .go{margin-top:auto;padding-top:6px;font-size:13.5px;font-weight:600;color:var(--accent);}
+  .card h2{font-size:18.5px;margin:0;letter-spacing:-.01em;color:#132238;}
+  .card p{margin:0;color:#4e5e75;font-size:14px;}
+  .go{margin-top:auto;padding-top:6px;font-size:13.5px;font-weight:600;color:var(--pt);}
   .go::after{content:" →";}
   .ad-slot{margin:26px 0 0;min-height:60px;}
   .adnote{font-size:10.5px;color:#9aa8bb;text-align:center;margin:6px 0 0;}
@@ -200,64 +207,64 @@
 
   <p class="sec-title">웹앱 9종</p>
   <div class="grid">
-    <a class="card" href="./vibe-coding/">
-      <span class="num">1호</span>
-      <h2>말로 만드는 AI 앱 도우미</h2>
+    <a class="card t1" href="./vibe-coding/">
+      <span class="num">1호 <em class="new">NEW 디자인</em></span>
+      <h2>💬 말로 만드는 AI 앱 도우미</h2>
       <p>한 줄이면 AI 지시서 완성 · 2·3단계는 필요할 때만</p>
       <span class="go">열기</span>
     </a>
 
-    <a class="card" href="https://trend.everylab.kr/">
-      <span class="num">2호</span>
-      <h2>트렌드픽 (TrendPick)</h2>
+    <a class="card t2" href="https://trend.everylab.kr/">
+      <span class="num">2호 <em class="new">NEW 디자인</em></span>
+      <h2>📈 트렌드픽 (TrendPick)</h2>
       <p>실시간 트렌드 TOP 10 · 커뮤니티·뉴스·유튜브·부동산·앱 순위를 하루 두 번</p>
       <span class="go">열기</span>
     </a>
 
-    <a class="card" href="./apptech/">
-      <span class="num">3호</span>
-      <h2>앱테크 · 체험단 · 기프티콘 수첩</h2>
+    <a class="card t3" href="./apptech/">
+      <span class="num">3호 <em class="new">NEW 디자인</em></span>
+      <h2>🎁 앱테크 · 체험단 · 기프티콘 수첩</h2>
       <p>앱테크·체험단·기프티콘을 한 곳에 모아 관리</p>
       <span class="go">열기</span>
     </a>
 
-    <a class="card hot" href="./saju/">
+    <a class="card t4" href="./saju/">
       <span class="num">4호 <em class="new">NEW 디자인</em></span>
       <h2>🔮 MZ 사주 · 2027 토정비결</h2>
       <p>만세력 사주 + 2027 정미년 144괘 · 오늘의 운세 · 둘이 보는 궁합</p>
       <span class="go">열기</span>
     </a>
 
-    <a class="card" href="./bid-calc/">
-      <span class="num">5호 <em class="new">NEW</em></span>
+    <a class="card t5" href="./bid-calc/">
+      <span class="num">5호 <em class="new">NEW 디자인</em></span>
       <h2>🔨 비드픽 — 나라장터 투찰가 계산기</h2>
       <p>기초금액 → 낙찰하한가·추천 투찰가 · 복수예비가격 1,000회 시뮬레이션 (공개용)</p>
       <span class="go">열기</span>
     </a>
 
-    <a class="card" href="./shorts/">
-      <span class="num">6호 <em class="new">NEW</em></span>
+    <a class="card t6" href="./shorts/">
+      <span class="num">6호 <em class="new">NEW 디자인</em></span>
       <h2>🎬 쇼츠픽 — 사진·키워드·쇼핑·가족으로 세로 쇼츠</h2>
       <p>사진만, 키워드 한 줄, 상품 후기, 가족 사진으로 대본이 자동으로. 음악 16종·목소리 6종·속도 조절·쇼핑 배지까지 붙은 9:16 쇼츠를 만들고 저장합니다 (무료·서버 없음)</p>
       <span class="go">열기</span>
     </a>
 
-    <a class="card" href="./legalize/">
-      <span class="num">7호 <em class="new">NEW</em></span>
+    <a class="card t7" href="./legalize/">
+      <span class="num">7호 <em class="new">NEW 디자인</em></span>
       <h2>🏠 양성화 셀프진단기 — 2026.12.17 시행</h2>
       <p>내 건물이 특정건축물 양성화 대상인지 1분 만에 셀프 확인 · 규모·제외구역·주차장·과태료 계산기·종합 판정 (무료·로그인 없음)</p>
       <span class="go">열기</span>
     </a>
 
-    <a class="card" href="./shorts-pro/">
-      <span class="num">8호 <em class="new">NEW</em></span>
+    <a class="card t8" href="./shorts-pro/">
+      <span class="num">8호 <em class="new">NEW 디자인</em></span>
       <h2>📱 쇼츠픽 Pro — 링크 하나로 3분 만에 쇼츠</h2>
       <p>블로그·카페 링크만 붙이면 본문과 사진을 가져와 대본·자막·음악까지 · 얼굴 가면 10종 · 1080×1920 저장 (무료·서버 없음)</p>
       <span class="go">열기</span>
     </a>
 
-    <a class="card" href="./suno/">
-      <span class="num">9호 <em class="new">NEW</em></span>
+    <a class="card t9" href="./suno/">
+      <span class="num">9호 <em class="new">NEW 디자인</em></span>
       <h2>🎵 수노 프롬프트 빌더 — Suno AI 작곡 프롬프트</h2>
       <p>Suno AI 작곡용 스타일·제외어(Exclude) 프롬프트를 영문으로 조립해 복사하는 비공식 프롬프트 생성기 · 한글 가사 리듬 점검 · 제작 흐름 가이드 (무료·로그인 없음 · 출처: @sangbeomhahn)</p>
       <span class="go">열기</span>
