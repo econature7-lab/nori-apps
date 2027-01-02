@@ -184,6 +184,36 @@
   var CAT_BY_ID = {};
   CAT_FLAT.forEach(function (it) { CAT_BY_ID[it.id] = it; });
 
+  /* ---------- 공식 실물 보기 링크 (2027-01-02 직접 열어 HTTP 200 확인 · 제휴 코드 0건) ----------
+     · LX하우시스  : LX Z:IN 공식 홈페이지(lxzin.com) 제품 검색 · 제품컬렉션
+     · 신한벽지    : KCC신한벽지 공식 홈페이지 브랜드 페이지
+     · 개나리벽지  : 공식 홈페이지(gniwallpaper.com)가 열리지 않아 공식 네이버 블로그
+     · KCC글라스   : 홈씨씨 공식 e-카달로그(숲그린 1.8/2.0)
+     · 동화자연마루 : 공식 홈페이지 ‘진’ 브랜드 페이지
+     · 구정마루    : 공식 홈페이지 제품 카테고리
+     · 이건마루    : 이건 공식 스토어 강마루 카테고리(세라)
+     모두 새 창(target="_blank" rel="noopener noreferrer")으로 열림 */
+  var LX_S = 'https://www.lxzin.com/search?currentTab=%EC%9D%B8%ED%85%8C%EB%A6%AC%EC%96%B4%EC%A0%9C%ED%92%88&searchKeyword=';
+  var OFFICIAL = {
+    'w-jiafabric': 'https://www.zincatalog.com/articleLoad?SEQ=60',
+    'w-bestie': LX_S + '%EB%B2%A0%EC%8A%A4%EB%9D%A0',
+    'w-therapy': LX_S + '%ED%85%8C%EB%9D%BC%ED%94%BC',
+    'w-living': 'https://www.shinhanwall.co.kr/brands/view.html?depth1=1&depth2=4',
+    'w-sketch': 'https://www.shinhanwall.co.kr/brands/view.html?depth1=1&depth2=5',
+    'w-lohas': 'https://m.blog.naver.com/gni_wallpaper',
+    'w-style': 'https://m.blog.naver.com/gni_wallpaper',
+    'v-jayeonae': LX_S + '%EC%A7%80%EC%95%84%EC%9E%90%EC%97%B0%EC%95%A0',
+    'v-sorijam': LX_S + '%EC%A7%80%EC%95%84%EC%86%8C%EB%A6%AC%EC%9E%A0',
+    'v-xcomfort': LX_S + '%EC%97%91%EC%8A%A4%EC%BB%B4%ED%8F%AC%ED%8A%B8',
+    'v-soopgreen': 'https://www.homecc.com/catalog/sheet/sup_green/hcc.do?/tjqvi/mtsg',
+    'f-natusjin': 'https://www.greendongwha.com/product/brand/jin',
+    'f-jingrande': 'https://www.greendongwha.com/product/brand/jin',
+    'f-marvelous': 'https://www.kujungmaru.com/product?category_id=70',
+    'f-praha': 'https://www.kujungmaru.com/product?category_id=81',
+    'f-sera': 'http://www.eagonstore.com/product/displayProductList.do?displayCateCode=002002&parentCateCode=002'
+  };
+  CAT_FLAT.forEach(function (it) { it.off = OFFICIAL[it.id] || ''; });
+
   /* ---------- 공정 순서 ---------- */
   var FLOW = [
     { id: 'demo',  ico: '🧨', name: '철거', dLo: 1, dHi: 2,
@@ -216,6 +246,7 @@
       calc: { space: 'apt', area: 24, unit: 'pyeong', rooms: 3, baths: 1, expand: 'none', occ: 'empty', wall: 'habji', floor: 'p22', extras: [] },
       color: { wall: 'white', floor: 'oak' },
       mat: { wall: null, floor: null },
+      custom: { wall: '', floor: '', memo: '' },
       flow: { done: [] },
       quote: { region: '', moveIn: '' },
       quotes: { A: null, B: null }
@@ -254,6 +285,11 @@
     var fPick = CAT_BY_ID[mt.floor];
     d.mat.wall = (wPick && wPick.group === 'wallpaper') ? mt.wall : null;
     d.mat.floor = (fPick && fPick.group !== 'wallpaper') ? mt.floor : null;
+
+    var cu = (raw.custom && typeof raw.custom === 'object') ? raw.custom : {};
+    d.custom.wall = typeof cu.wall === 'string' ? cu.wall.trim().slice(0, 60) : '';
+    d.custom.floor = typeof cu.floor === 'string' ? cu.floor.trim().slice(0, 60) : '';
+    d.custom.memo = typeof cu.memo === 'string' ? cu.memo.trim().slice(0, 120) : '';
 
     d.flow.done = Array.isArray(fl.done) ? fl.done.filter(function (id) { return FLOW.some(function (f) { return f.id === id; }); }) : [];
 
@@ -368,17 +404,20 @@
 
     /* --- 담은 자재(2번 탭) --- */
     var pw = pickedInfo('wall'), pf = pickedInfo('floor');
+    var cu = state.custom || { wall: '', floor: '', memo: '' };
+    var wallCodeTx = cu.wall ? '품번 ' + cu.wall + ' · ' : '';
+    var floorCodeTx = cu.floor ? '품번 ' + cu.floor + ' · ' : '';
 
     /* --- 줄 구성 --- */
     var lines = [];
     lines.push({
       key: 'wall', name: '도배 · ' + wall.name,
-      detail: (pw ? pw.full + ' · ' + pw.tone + ' 톤 · ' : '') + (isPoint ? '포인트벽 약 ' + fmtP(wallArea) + '평' : '약 ' + fmtP(wallArea) + '평') + ' · ' + rolls + '롤',
+      detail: (pw ? pw.full + ' · ' + pw.tone + ' 톤 · ' : '') + wallCodeTx + (isPoint ? '포인트벽 약 ' + fmtP(wallArea) + '평' : '약 ' + fmtP(wallArea) + '평') + ' · ' + rolls + '롤',
       mat: { lo: wallMat.lo, hi: wallMat.hi }, labor: { lo: wallLabor.lo, hi: wallLabor.hi }
     });
     lines.push({
       key: 'floor', name: '바닥 · ' + floor.name,
-      detail: (pf ? pf.full + ' · ' + pf.tone + ' 톤 · ' : '') + '약 ' + fmtP(floorArea) + '평 (로스율 10% 포함)',
+      detail: (pf ? pf.full + ' · ' + pf.tone + ' 톤 · ' : '') + floorCodeTx + '약 ' + fmtP(floorArea) + '평 (로스율 10% 포함)',
       mat: { lo: floorMat.lo, hi: floorMat.hi }, labor: { lo: floorLabor.lo, hi: floorLabor.hi }
     });
     extras.forEach(function (e) {
@@ -422,7 +461,8 @@
       'svgSofaBack', 'svgSofaSeat', 'svgSofaL', 'svgSofaR', 'svgCushion1', 'svgCushion2', 'svgRug', 'svgSkirt',
       'comboName', 'comboTips', 'wallTones', 'floorTones', 'flowCount', 'flowDays', 'flowBar', 'flowFill',
       'flowList', 'flowReset', 'quoteSummary', 'regionInput', 'moveInInput', 'msgOut', 'copyBtn', 'copyBtnTx', 'copyMsg',
-      'pickedBox', 'pickedBar', 'catWallpaper', 'catVinyl', 'catWood', 'catWallToneName', 'catFloorToneName', 'toast'
+      'pickedBox', 'pickedBar', 'catWallpaper', 'catVinyl', 'catWood', 'catWallToneName', 'catFloorToneName', 'toast',
+      'wallCode', 'floorCode', 'memoInput'
     ].forEach(function (id) { el[id] = document.getElementById(id); });
   }
 
@@ -506,8 +546,10 @@
   function renderPickedBox() {
     if (!el.pickedBox) return;
     var w = pickedInfo('wall'), f = pickedInfo('floor');
-    if (!w && !f) {
-      el.pickedBox.innerHTML = '<span class="picked-empty">🧱🪵 2번 <b>컬러·자재</b> 탭에서 브랜드·라인을 담으면 여기에 표시되고, 견적 문자에도 들어가요.</span>';
+    var cu = state.custom || { wall: '', floor: '', memo: '' };
+    var hasCu = !!(cu.wall || cu.floor || cu.memo);
+    if (!w && !f && !hasCu) {
+      el.pickedBox.innerHTML = '<span class="picked-empty">🧱🪵 2번 <b>컬러·자재</b> 탭에서 브랜드·라인을 담거나 품번을 적으면 여기에 표시되고, 견적 문자에도 들어가요.</span>';
       return;
     }
     function row(surface, ico, p) {
@@ -517,8 +559,18 @@
         '<button type="button" class="picked-x" data-unpick="' + surface + '" aria-label="담은 ' + (surface === 'wall' ? '벽지' : '바닥재') + ' 빼기">✕</button>' +
         '</div>';
     }
-    el.pickedBox.innerHTML = '<div class="picked-title">🧺 담은 자재</div>' +
-      (w ? row('wall', '🧱', w) : '') + (f ? row('floor', '🪵', f) : '');
+    function codeRow(ico, label, val) {
+      return '<div class="picked-code">' +
+        '<span class="picked-ico" aria-hidden="true">' + ico + '</span>' +
+        '<span class="picked-code-main"><b>' + esc(label) + '</b> ' + esc(val) + '</span>' +
+        '</div>';
+    }
+    var h = (w || f) ? '<div class="picked-title">🧺 담은 자재</div>' : '';
+    h += (w ? row('wall', '🧱', w) : '') + (f ? row('floor', '🪵', f) : '');
+    if (cu.wall) h += codeRow('🏷️', '벽지 품번', cu.wall);
+    if (cu.floor) h += codeRow('🏷️', '바닥재 품번', cu.floor);
+    if (cu.memo) h += codeRow('📝', '메모', cu.memo);
+    el.pickedBox.innerHTML = h;
   }
 
   function renderCalc() {
@@ -595,7 +647,7 @@
 
     el.breakdown.innerHTML = res.lines.map(function (l) {
       return '<li><span class="bd-name">' + esc(l.name) + '<small>' + esc(l.detail) + '</small></span><span class="bd-val' + (l.extra ? ' bd-extra' : '') + '">' + shortRange(l.total.lo, l.total.hi) + '</span></li>';
-    }).join('');
+    }).join('') + (state.custom.memo ? '<li class="bd-memo"><span class="bd-name">📝 메모<small>' + esc(state.custom.memo) + '</small></span></li>' : '');
 
     /* 참고 안내 */
     var notes = [];
@@ -623,8 +675,8 @@
       rooms: c.rooms, baths: c.baths,
       wall: WALLS[c.wall].name,
       floor: FLOORS[c.floor].name,
-      wallMat: pw ? pw.full + ' · ' + pw.tone : '',
-      floorMat: pf ? pf.full + ' · ' + pf.tone : '',
+      wallMat: (pw ? pw.full + ' · ' + pw.tone : '') + (state.custom.wall ? (pw ? ' / ' : '') + '품번 ' + state.custom.wall : ''),
+      floorMat: (pf ? pf.full + ' · ' + pf.tone : '') + (state.custom.floor ? (pf ? ' / ' : '') + '품번 ' + state.custom.floor : ''),
       extras: EXTRAS.filter(function (e) { return c.extras.indexOf(e.id) >= 0; }).map(function (e) { return e.name; }),
       expand: EXPANDS[c.expand].name,
       occ: OCCS[c.occ].name,
@@ -812,6 +864,9 @@
   /* ---------- 카탈로그 카드 ---------- */
   function catCard(it, hex, pickedId) {
     var picked = (pickedId === it.id);
+    var offBtn = it.off
+      ? '<a class="btn-mat btn-official" href="' + esc(it.off) + '" target="_blank" rel="noopener noreferrer" data-off="' + it.id + '" title="' + esc(it.brand + ' ' + it.title) + ' 공식 페이지 — 새 창에서 열림">공식 실물 보기 ↗</a>'
+      : '<span class="btn-mat btn-official is-none">브랜드가 정해지지 않은 품목 · 검색어로 찾아보세요</span>';
     return '<article class="mat-card' + (picked ? ' is-picked' : '') + '" data-mat="' + it.id + '">' +
       '<div class="mat-top">' +
         '<div class="mat-swatch tex-' + it.tex + '" style="background-color:' + hex + '" aria-hidden="true"></div>' +
@@ -828,6 +883,7 @@
         '<div><dt>관리 팁</dt><dd>' + esc(it.care) + '</dd></div>' +
       '</dl>' +
       '<div class="mat-actions">' +
+        offBtn +
         '<button type="button" class="btn-mat btn-pick' + (picked ? ' is-picked' : '') + '" data-pick="' + it.id + '" aria-pressed="' + (picked ? 'true' : 'false') + '">' + (picked ? '✓ 담음' : '이 자재 담기') + '</button>' +
         '<button type="button" class="btn-mat btn-kw" data-kw="' + it.id + '">🔍 검색어 복사</button>' +
       '</div>' +
@@ -1062,7 +1118,7 @@
 
   function quoteSig() {
     var c = state.calc;
-    return JSON.stringify([c.space, c.area, c.unit, c.rooms, c.baths, c.expand, c.occ, c.wall, c.floor, c.extras, state.quote.region, state.quote.moveIn, state.mat.wall, state.mat.floor, state.color.wall, state.color.floor]);
+    return JSON.stringify([c.space, c.area, c.unit, c.rooms, c.baths, c.expand, c.occ, c.wall, c.floor, c.extras, state.quote.region, state.quote.moveIn, state.mat.wall, state.mat.floor, state.color.wall, state.color.floor, state.custom.wall, state.custom.floor, state.custom.memo]);
   }
 
   function buildMsg() {
@@ -1080,9 +1136,14 @@
     L.push('[공간] ' + res.space.name + ' · 전용 ' + fmtP(res.pyeong) + '평(' + fmtM2(res.pyeong) + '㎡) · 방 ' + c.rooms + '개 · 화장실 ' + c.baths + '개');
     L.push('[확장] ' + expandTxt + ' / [집 상태] ' + res.occ.name);
     var pw = pickedInfo('wall'), pf = pickedInfo('floor');
-    L.push('[벽지] ' + (pw ? pw.full + ' (' + res.wall.name + ') · ' + pw.tone + ' 톤 · ' : res.wall.name + ' · ') + '약 ' + res.rolls + '롤');
-    L.push('[바닥] ' + (pf ? pf.full + ' (' + res.floor.name + ') · ' + pf.tone + ' 톤 · ' : res.floor.name + ' · ') + '약 ' + fmtP(res.floorArea) + '평(로스율 10% 포함)');
+    var cu = state.custom || { wall: '', floor: '', memo: '' };
+    /* 품번을 적었으면 톤 대신 품번을 넣어요 — 예: LX하우시스 지아패브릭 (실크) · 품번: 82463-01 · 약 13롤 */
+    var wallTail = cu.wall ? '품번: ' + cu.wall : (pw ? pw.tone + ' 톤' : '');
+    var floorTail = cu.floor ? '품번: ' + cu.floor : (pf ? pf.tone + ' 톤' : '');
+    L.push('[벽지] ' + (pw ? pw.full + ' (' + res.wall.name + ')' : res.wall.name) + (wallTail ? ' · ' + wallTail : '') + ' · 약 ' + res.rolls + '롤');
+    L.push('[바닥] ' + (pf ? pf.full + ' (' + res.floor.name + ')' : res.floor.name) + (floorTail ? ' · ' + floorTail : '') + ' · 약 ' + fmtP(res.floorArea) + '평(로스율 10% 포함)');
     L.push('[추가 공정] ' + extras);
+    if (cu.memo) L.push('[메모] ' + cu.memo);
     L.push('[지역] ' + (region || '(지역을 적어 주세요)'));
     L.push('[희망 입주일] ' + koDate(state.quote.moveIn));
     L.push('');
@@ -1105,8 +1166,12 @@
     var pw = pickedInfo('wall'), pf = pickedInfo('floor');
     html += '<span class="qs-chip">' + esc(res.wall.name) + '</span>';
     html += '<span class="qs-chip">' + esc(res.floor.name) + '</span>';
+    var cu = state.custom || { wall: '', floor: '', memo: '' };
     if (pw) html += '<span class="qs-chip qs-mat">🧱 ' + esc(pw.full) + ' · ' + esc(pw.tone) + ' 톤</span>';
     if (pf) html += '<span class="qs-chip qs-mat">🪵 ' + esc(pf.full) + ' · ' + esc(pf.tone) + ' 톤</span>';
+    if (cu.wall) html += '<span class="qs-chip qs-code">🏷️ 벽지 품번 ' + esc(cu.wall) + '</span>';
+    if (cu.floor) html += '<span class="qs-chip qs-code">🏷️ 바닥재 품번 ' + esc(cu.floor) + '</span>';
+    if (cu.memo) html += '<span class="qs-chip qs-code">📝 ' + esc(cu.memo) + '</span>';
     html += '<span class="qs-chip">' + (extrasN ? '추가 공정 ' + extrasN + '개' : '추가 공정 없음') + '</span>';
     if (c.expand !== 'none') html += '<span class="qs-chip qs-terra">' + esc(res.exp.name) + '</span>';
     if (c.occ === 'live') html += '<span class="qs-chip qs-terra">거주 중 공사</span>';
@@ -1353,6 +1418,28 @@
       renderFlow();
     });
 
+    /* 공식 사이트에서 고른 품번·제품명·메모 (2번 탭) — 바로 저장하고 1번 요약·4번 문자에 반영 */
+    function bindSpec(input, key, max) {
+      if (!input) return;
+      input.addEventListener('input', function () {
+        state.custom[key] = input.value.slice(0, max);
+        save();
+        renderCalc();
+        renderQuote(false);
+      });
+      input.addEventListener('blur', function () {
+        state.custom[key] = input.value.trim().slice(0, max);
+        input.value = state.custom[key];
+        save();
+        renderCalc();
+        renderQuote(false);
+      });
+      input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); } });
+    }
+    bindSpec(el.wallCode, 'wall', 60);
+    bindSpec(el.floorCode, 'floor', 60);
+    bindSpec(el.memoInput, 'memo', 120);
+
     /* 견적 문자 */
     el.regionInput.addEventListener('input', function () {
       state.quote.region = el.regionInput.value.slice(0, 30);
@@ -1440,6 +1527,9 @@
     el.msgOut.value = '';
     el.regionInput.value = state.quote.region;
     el.moveInInput.value = state.quote.moveIn;
+    if (el.wallCode) el.wallCode.value = state.custom.wall;
+    if (el.floorCode) el.floorCode.value = state.custom.floor;
+    if (el.memoInput) el.memoInput.value = state.custom.memo;
 
     bind();
     renderCalc();

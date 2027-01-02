@@ -630,3 +630,32 @@ label.field-label[for="msgOut"]{margin-top:14px}
   .pb-go{width:auto;margin-top:0}
   .pb-list{flex-direction:row;flex-wrap:wrap;gap:14px}
 }
+
+/* ============================================================
+   2027-01-02 v2 — 공식 실물 보기 버튼 · 품번 입력칸
+   ============================================================ */
+.real-guide{margin:0 2px 12px;background:var(--amber-soft);border:1px solid #F0DDAE;border-radius:16px;padding:11px 13px;display:flex;flex-direction:column;gap:4px;line-height:1.5}
+.real-guide b{font-size:13.5px;font-weight:900;color:var(--amber-tx);letter-spacing:-0.02em}
+.real-guide span{font-size:12.5px;font-weight:600;color:#6B5230}
+.real-guide span b{font-size:inherit;font-weight:800;color:var(--amber-tx)}
+
+.spec-card{border:1.5px solid #CFE0D3;background:linear-gradient(180deg,#F3F8F4 0%,#FFFFFF 58%)}
+.spec-card .hint{margin-bottom:4px}
+.spec-field{margin-top:12px}
+.spec-field .field-label{margin-bottom:6px}
+.spec-card .text-input{background:#fff}
+
+.picked-code{display:flex;align-items:flex-start;gap:8px;background:var(--amber-soft);border:1px solid #EFD9A8;border-radius:12px;padding:7px 10px}
+.picked-code-main{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:700;color:var(--ink);line-height:1.45;overflow-wrap:anywhere}
+.picked-code-main b{font-weight:900;color:var(--amber-tx);margin-right:3px}
+.qs-chip.qs-code{color:#7C5410;background:var(--amber-soft);border-color:#EFD9A8}
+
+.btn-official{grid-column:1 / -1;display:flex;align-items:center;justify-content:center;gap:4px;text-decoration:none;background:var(--green-soft);border:1.5px solid #CFE0D3;color:var(--green-tx)}
+.btn-official:active{transform:scale(.97)}
+.btn-official.is-none{background:var(--bg-2);border:1.5px dashed var(--line);color:var(--muted);font-size:12px;font-weight:700;white-space:normal;line-height:1.35;text-align:center}
+
+@media (min-width:860px){
+  .spec-card{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-items:end}
+  .spec-card .card-h,.spec-card .hint{grid-column:1 / -1}
+  .spec-field{margin-top:10px}
+}

@@ -29,7 +29,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=20270102a">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20270102a">
 <link rel="manifest" href="manifest.json?v=20270102a">
-<link rel="stylesheet" href="style.css?v=20270102a">
+<link rel="stylesheet" href="style.css?v=20270102b">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"인테리어픽 — 셀프인테리어 견적·자재·공정 도우미","url":"https://everylab.kr/interior/","description":"평수만 넣으면 도배·장판·마루 자재량과 예상 비용이 바로 나오는 셀프인테리어 계산기. 벽지·바닥재 컬러 조합 미리보기, 공정 순서 체크리스트, 견적 요청 문자 생성까지 무료로. 기록은 기기에만 저장됩니다.","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","browserRequirements":"Chrome, Safari, Edge 최신 버전","inLanguage":"ko","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"isPartOf":{"@type":"WebSite","name":"에브리랩 EveryLab","url":"https://everylab.kr/"}}
 </script>
@@ -169,6 +169,10 @@
 
   <!-- ================= 2. 컬러 조합 ================= -->
   <section id="panel-color" class="panel" role="tabpanel" aria-labelledby="tab-color" hidden>
+    <div class="real-guide" id="realGuide" role="note">
+      <b>👀 실물 색상·질감은 공식 사이트에서 확인한 뒤, 아래에 품번을 적어 두세요!</b>
+      <span>여기 스와치는 느낌만 보여주는 가짜 질감이에요. 각 카드의 <b>[공식 실물 보기 ↗]</b>를 누르면 브랜드 공식 페이지가 새 창으로 열려요.</span>
+    </div>
     <div class="color-grid">
       <div class="color-main">
         <article class="card preview-card">
@@ -285,10 +289,27 @@
 
     <div class="picked-bar" id="pickedBar" aria-live="polite"></div>
 
+    <article class="card spec-card" id="specCard" aria-labelledby="specH">
+      <h2 class="card-h" id="specH"><span class="num num-emoji" aria-hidden="true">✍️</span> 공식 사이트에서 고른 실물 품번·제품명</h2>
+      <p class="hint">공식 사이트에서 실물을 보고 고른 <b>품번</b>이나 <b>제품명</b>을 적어 두면 1번 요약 카드와 4번 견적 문자에 그대로 들어가요. 안 적어도 괜찮아요.</p>
+      <div class="spec-field">
+        <label class="field-label" for="wallCode">🧱 벽지 품번·제품명</label>
+        <input id="wallCode" class="text-input" type="text" maxlength="60" placeholder="예: LX 지아패브릭 82463-01" autocomplete="off" enterkeyhint="done">
+      </div>
+      <div class="spec-field">
+        <label class="field-label" for="floorCode">🪵 바닥재 품번·제품명</label>
+        <input id="floorCode" class="text-input" type="text" maxlength="60" placeholder="예: 구정 프라하 브러쉬 오크" autocomplete="off" enterkeyhint="done">
+      </div>
+      <div class="spec-field">
+        <label class="field-label" for="memoInput">📝 메모 <small class="label-sub">선택</small></label>
+        <input id="memoInput" class="text-input" type="text" maxlength="120" placeholder="예: 거실만 밝게, 아이방 포인트벽" autocomplete="off" enterkeyhint="done">
+      </div>
+    </article>
+
     <section class="cat-section" aria-labelledby="cat-wall-h">
       <div class="cat-head">
         <h2 class="cat-h" id="cat-wall-h"><span class="num num-emoji" aria-hidden="true">🧱</span> 벽지 브랜드·라인 카탈로그</h2>
-        <p class="cat-sub">지금 고른 벽지 톤 <b id="catWallToneName">화이트</b>으로 질감을 보여드려요. <b>[이 자재 담기]</b>를 누르면 1번 계산기와 견적 요청 문자에 브랜드·라인명이 자동으로 들어가요.</p>
+        <p class="cat-sub">아래 카드의 <b>[공식 실물 보기 ↗]</b>로 브랜드 공식 사이트의 실물을 먼저 확인하세요. <b>[이 자재 담기]</b>를 누르면 1번 계산기와 견적 요청 문자에 브랜드·라인명이 자동으로 들어가요. (지금 고른 벽지 톤 <b id="catWallToneName">화이트</b>은 스와치 느낌만 보여줘요.)</p>
       </div>
       <div class="cat-grid" id="catWallpaper"></div>
     </section>
@@ -296,7 +317,7 @@
     <section class="cat-section" aria-labelledby="cat-vinyl-h">
       <div class="cat-head">
         <h2 class="cat-h" id="cat-vinyl-h"><span class="num num-emoji" aria-hidden="true">🟫</span> 장판 브랜드·라인 카탈로그</h2>
-        <p class="cat-sub">지금 고른 바닥 톤 <b id="catFloorToneName">내추럴오크</b>으로 질감을 보여드려요. 두께별 쿠션감·어울리는 곳을 비교해 보세요.</p>
+        <p class="cat-sub">아래 카드의 <b>[공식 실물 보기 ↗]</b>로 공식 사이트에서 두께별 쿠션감·무늬를 확인하세요. (스와치는 지금 고른 바닥 톤 <b id="catFloorToneName">내추럴오크</b> 기준의 느낌이에요.)</p>
       </div>
       <div class="cat-grid" id="catVinyl"></div>
     </section>
@@ -304,7 +325,7 @@
     <section class="cat-section" aria-labelledby="cat-wood-h">
       <div class="cat-head">
         <h2 class="cat-h" id="cat-wood-h"><span class="num num-emoji" aria-hidden="true">🪵</span> 마루·타일 브랜드·라인 카탈로그</h2>
-        <p class="cat-sub">무늬(일반·광폭·헤링본·스톤)와 관리법을 비교해 보세요.</p>
+        <p class="cat-sub">아래 카드의 <b>[공식 실물 보기 ↗]</b>로 공식 사이트의 실물 무늬(일반·광폭·헤링본·스톤)를 확인하세요.</p>
       </div>
       <div class="cat-grid" id="catWood"></div>
     </section>
@@ -406,6 +427,6 @@
     <p><a href="https://everylab.kr/">에브리랩 홈으로 가기</a></p>
   </div>
 </noscript>
-<script src="app.js?v=20270102a" defer></script>
+<script src="app.js?v=20270102b" defer></script>
 </body>
 </html>
