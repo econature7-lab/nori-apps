@@ -46,43 +46,46 @@
     -webkit-font-smoothing:antialiased;
     word-break:keep-all;
   }
-  .wrap{max-width:1020px;margin:0 auto;padding:52px 22px 72px;}
-  header{margin-bottom:28px;}
+  .wrap{max-width:1020px;margin:0 auto;padding:44px 22px 72px;}
+  header.hero{margin-bottom:16px;}
   .badge{
     display:inline-block;
-    font-size:12.5px;letter-spacing:.02em;
+    font-size:11.5px;letter-spacing:.02em;line-height:1.4;
     color:var(--accent);background:#eaf1ff;border:1px solid #d6e3ff;
-    padding:5px 11px;border-radius:999px;margin-bottom:14px;
+    padding:3px 10px;border-radius:999px;margin-bottom:8px;
   }
-  h1{font-size:30px;line-height:1.28;margin:0 0 8px;letter-spacing:-.01em;}
-  header p{margin:0;color:var(--sub);font-size:15px;max-width:640px;}
+  header.hero h1{font-size:28px;line-height:1.2;margin:0 0 4px;letter-spacing:-.02em;}
+  header.hero p{margin:0;color:var(--sub);font-size:14px;}
   .intro{
     background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:16px;
-    padding:20px 22px;margin:0 0 26px;font-size:14px;color:#3d4c60;line-height:1.8;
+    padding:18px 20px;margin:0 0 26px;font-size:14px;color:#3d4c60;line-height:1.8;
   }
   .intro p{margin:0 0 8px;}
   .intro p:last-child{margin:0;}
   .intro b{color:var(--ink);}
-  .sec-title{font-size:13px;font-weight:800;letter-spacing:.06em;color:#8b9ab0;margin:0 0 12px;}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
+  .sec-title{font-size:12.5px;font-weight:800;letter-spacing:.06em;color:#8b9ab0;margin:0 0 8px;}
+  /* 3칸 앨범형 그리드 — 모바일 3칸(390px 기준), 태블릿 4칸, 데스크톱 5칸 */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
   a.card{
     --g1:#ffffff;--g2:#ffffff;--g3:#ffffff;
     --ln:#e4eaf2;--ln-h:#cfdcf1;
     --pt:#2f6bff;--numc:#8b9ab0;
     --sh:rgba(22,32,46,.45);
     --bd-bg:#eaf1ff;--bd-ln:#d6e3ff;--bd-tx:#1d4ed8;
-    display:flex;flex-direction:column;gap:10px;
+    display:flex;flex-direction:column;align-items:center;text-align:center;
     background:linear-gradient(155deg,var(--g1) 0%,var(--g2) 54%,var(--g3) 100%);
-    border:1px solid var(--ln);border-radius:16px;
-    padding:22px 22px 18px;text-decoration:none;color:inherit;
-    box-shadow:0 8px 20px -14px var(--sh);
+    border:1px solid var(--ln);border-radius:18px;
+    padding:14px 6px 11px;text-decoration:none;color:inherit;
+    box-shadow:0 6px 16px -12px var(--sh);
     transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+    -webkit-tap-highlight-color:rgba(47,107,255,.12);
   }
   a.card:hover{
     transform:translateY(-2px);
     border-color:var(--ln-h);
-    box-shadow:0 12px 26px -14px var(--sh);
+    box-shadow:0 10px 22px -12px var(--sh);
   }
+  a.card:active{transform:scale(.97);}
   /* 9종 카드 개별 파스텔 테마 — 4호(피치/골드)는 기존 디자인 그대로 유지 */
   a.card.t1{--g1:#f6faff;--g2:#eef7ff;--g3:#e8f2ff;--ln:#cfe0fb;--ln-h:#93bdf7;--pt:#2563eb;--numc:#33568f;--sh:rgba(37,99,235,.45);--bd-bg:#dceaff;--bd-ln:#bcd4fb;--bd-tx:#1e40af;}
   a.card.t2{--g1:#f4fdfa;--g2:#e9faf5;--g3:#dbf4ec;--ln:#c2e9dd;--ln-h:#7fd3bb;--pt:#0f766e;--numc:#2f6b63;--sh:rgba(15,118,110,.40);--bd-bg:#d4f1e8;--bd-ln:#b3e3d5;--bd-tx:#0f5f58;}
@@ -95,19 +98,33 @@
   a.card.t9{--g1:#fefaf6;--g2:#fcf5ef;--g3:#fdf0e8;--ln:#f0d3bb;--ln-h:#e0a67e;--pt:#c2410c;--numc:#87543a;--sh:rgba(194,65,12,.40);--bd-bg:#f8e0cd;--bd-ln:#eec7a8;--bd-tx:#9a3412;}
   /* 10호 블록픽 — 소프트 라벤더 → 아이스 시안 그라데이션 (기존 9종과 겹치지 않는 새 파스텔) */
   a.card.t10{--g1:#fdf6ff;--g2:#f3f0ff;--g3:#e3f8fb;--ln:#d7c9f0;--ln-h:#9fc9ef;--pt:#a21caf;--numc:#5f4b8f;--sh:rgba(162,28,175,.38);--bd-bg:#f3e2fb;--bd-ln:#e2c4f3;--bd-tx:#86198f;}
-  .num{
-    font-size:12px;font-weight:700;letter-spacing:.08em;
-    color:var(--numc);
+  a.card .ico{
+    display:block;width:54px;height:54px;border-radius:14px;flex:none;
+    box-shadow:0 5px 12px -5px rgba(22,32,46,.50);
   }
-  .num .new{
-    font-style:normal;font-size:10px;font-weight:800;letter-spacing:0;
-    color:var(--bd-tx);background:var(--bd-bg);border:1px solid var(--bd-ln);
-    border-radius:999px;padding:2px 8px;margin-left:7px;vertical-align:1px;
+  a.card .nm{
+    display:block;margin-top:9px;font-size:13px;font-weight:800;line-height:1.3;
+    letter-spacing:-.01em;color:#132238;word-break:keep-all;
   }
-  .card h2{font-size:18.5px;margin:0;letter-spacing:-.01em;color:#132238;}
-  .card p{margin:0;color:#4e5e75;font-size:14px;}
-  .go{margin-top:auto;padding-top:6px;font-size:13.5px;font-weight:600;color:var(--pt);}
-  .go::after{content:" →";}
+  a.card .tg{
+    display:inline-block;margin-top:5px;font-size:10.5px;font-weight:800;line-height:1.5;
+    letter-spacing:.01em;color:var(--pt);background:var(--bd-bg);border:1px solid var(--bd-ln);
+    border-radius:999px;padding:1px 7px;white-space:nowrap;
+  }
+  @media (min-width:600px){
+    .grid{grid-template-columns:repeat(4,1fr);gap:12px;}
+    a.card{padding:18px 8px 15px;border-radius:20px;}
+    a.card .ico{width:60px;height:60px;border-radius:15px;}
+    a.card .nm{font-size:14.5px;margin-top:11px;}
+    a.card .tg{font-size:11px;margin-top:6px;padding:2px 8px;}
+  }
+  @media (min-width:900px){
+    .grid{grid-template-columns:repeat(5,1fr);gap:14px;}
+    a.card{padding:22px 10px 18px;}
+    a.card .ico{width:66px;height:66px;border-radius:16px;}
+    a.card .nm{font-size:15.5px;margin-top:12px;}
+    a.card .tg{font-size:11.5px;}
+  }
   .ad-slot{margin:26px 0 0;min-height:60px;}
   .adnote{font-size:10.5px;color:#9aa8bb;text-align:center;margin:6px 0 0;}
   footer{
@@ -160,8 +177,9 @@
   details.faq summary::before{content:"Q";color:var(--accent);font-weight:900;flex:none;}
   details.faq p{margin:0 0 15px;font-size:13.4px;color:#3d4c60;line-height:1.85;padding-left:20px;}
   @media (max-width:520px){
-    .wrap{padding:40px 18px 56px;}
-    h1{font-size:25px;}
+    .wrap{padding:20px 14px 52px;}
+    header.hero h1{font-size:25px;}
+    .intro{padding:16px 16px;}
     .reading h2{font-size:19px;}
     .guide{padding:18px 16px;}
     .reading > section{margin-bottom:34px;}
@@ -169,7 +187,7 @@
 
   a.guideband{
     display:block;background:linear-gradient(135deg,#0B1550 0%,#1c3d8f 58%,#2f6bff 100%);
-    color:#fff;border-radius:16px;padding:18px 20px 16px;margin:0 0 26px;text-decoration:none;
+    color:#fff;border-radius:16px;padding:14px 18px 12px;margin:16px 0 14px;text-decoration:none;
     box-shadow:0 10px 24px -16px rgba(11,21,80,.65);
   }
   a.guideband:hover{text-decoration:none;box-shadow:0 14px 28px -16px rgba(11,21,80,.7);}
@@ -177,11 +195,11 @@
     display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#0B1550;
     background:#E0C284;border-radius:999px;padding:2px 9px;margin-bottom:7px;
   }
-  a.guideband strong{display:block;font-size:17.5px;line-height:1.4;letter-spacing:-.01em;color:#fff;}
-  a.guideband .gb-desc{display:block;font-size:12.8px;line-height:1.7;color:#cfdcff;margin-top:4px;}
-  a.guideband .gb-go{display:inline-block;font-size:13.2px;font-weight:800;color:#E0C284;margin-top:8px;}
+  a.guideband strong{display:block;font-size:16px;line-height:1.4;letter-spacing:-.01em;color:#fff;}
+  a.guideband .gb-desc{display:block;font-size:12.2px;line-height:1.65;color:#cfdcff;margin-top:3px;}
+  a.guideband .gb-go{display:inline-block;font-size:12.8px;font-weight:800;color:#E0C284;margin-top:4px;}
   a.guideband .gb-go::after{content:" →";}
-  @media (max-width:520px){a.guideband{padding:16px 16px 14px;}a.guideband strong{font-size:16px;}}
+  @media (max-width:520px){a.guideband{padding:13px 15px 11px;}a.guideband strong{font-size:15.5px;}}
 </style>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebSite","name":"에브리랩 EveryLab","alternateName":"everylab.kr","url":"https://everylab.kr/","description":"투찰가 계산기, 사주 풀이, 앱테크 수첩, AI 지시서 도우미, 양성화 셀프진단기, 사진으로 만드는 쇼츠까지. 설치·회원가입 없이 브라우저에서 바로 쓰는 무료 웹앱 모음입니다. 도구별 사용법과 자주 묻는 질문도 함께 정리했습니다.","inLanguage":"ko","publisher":{"@type":"Organization","name":"에브리랩 EveryLab","url":"https://everylab.kr/","logo":"https://everylab.kr/icon-512.png"},"hasPart":[{"@type":"WebApplication","name":"말로 만드는 AI 앱 도우미","url":"https://everylab.kr/vibe-coding/"},{"@type":"WebApplication","name":"앱테크 수첩","url":"https://everylab.kr/apptech/"},{"@type":"WebApplication","name":"MZ 사주","url":"https://everylab.kr/saju/"},{"@type":"WebApplication","name":"비드픽 BID PICK","url":"https://everylab.kr/bid-calc/"},{"@type":"WebApplication","name":"쇼츠픽 SHORTS PICK","url":"https://everylab.kr/shorts/"},{"@type":"WebApplication","name":"쇼츠픽 Pro","url":"https://everylab.kr/shorts-pro/"},{"@type":"WebApplication","name":"양성화 셀프진단기","url":"https://everylab.kr/legalize/"},{"@type":"WebApplication","name":"뮤직픽","url":"https://everylab.kr/music/"},{"@type":"WebApplication","name":"블록픽","url":"https://everylab.kr/game/blocks/"}]}
@@ -189,15 +207,73 @@
 </head>
 <body>
 <div class="wrap">
-  <header>
+  <header class="hero">
     <span class="badge">에브리랩 · 무료 생활 웹앱 모음</span>
-    <h1>매일 쓰는 생활 도구를<br>설치 없이, 브라우저에서</h1>
-    <p>카드를 누르면 바로 열립니다. 회원가입·로그인은 없고, 입력한 값은 내 폰 브라우저에만 남습니다. 아래에 도구별 사용법과 자주 묻는 질문을 함께 정리했습니다.</p>
+    <h1>에브리랩</h1>
+    <p>설치·가입 없이 바로 쓰는 무료 도구</p>
   </header>
 
-  <div class="intro">
-    <p><b>에브리랩(everylab.kr)은</b> 반복되는 계산·기록·정리를 한 번에 끝내려고 만든 무료 웹앱 모음입니다. 엑셀을 새로 열거나 앱을 깔 필요 없이, 주소만 열면 바로 쓰도록 만들었습니다.</p>
-    <p>모든 앱은 <b>서버 없이 브라우저에서 동작</b>하고 개인정보를 서버로 보내지 않습니다. 화면의 광고(Google AdSense)로 운영하며, 광고 자리는 늘 ‘광고’로 표시합니다. 자세한 내용은 <a href="./about.html">사이트 소개</a>에 적었습니다.</p>
+  <p class="sec-title">웹앱 10종</p>
+  <div class="grid">
+    <a class="card t1" href="./vibe-coding/">
+      <img class="ico" src="./vibe-coding/apple-touch-icon.png" width="180" height="180" alt="" decoding="async">
+      <span class="nm">AI 앱 도우미</span>
+      <span class="tg">프롬프트</span>
+    </a>
+
+    <a class="card t2" href="https://trend.everylab.kr/">
+      <img class="ico" src="https://trend.everylab.kr/apple-touch-icon.png" width="180" height="180" alt="" decoding="async">
+      <span class="nm">트렌드픽</span>
+      <span class="tg">실시간</span>
+    </a>
+
+    <a class="card t3" href="./apptech/">
+      <img class="ico" src="./apptech/apple-touch-icon.png" width="180" height="180" alt="" decoding="async">
+      <span class="nm">앱테크 수첩</span>
+      <span class="tg">수첩</span>
+    </a>
+
+    <a class="card t4" href="./saju/">
+      <img class="ico" src="./saju/apple-touch-icon.png" width="180" height="180" alt="" decoding="async">
+      <span class="nm">MZ 사주</span>
+      <span class="tg">2027</span>
+    </a>
+
+    <a class="card t5" href="./bid-calc/">
+      <img class="ico" src="./bid-calc/apple-touch-icon.png" width="180" height="180" alt="" decoding="async">
+      <span class="nm">비드픽</span>
+      <span class="tg">투찰가</span>
+    </a>
+
+    <a class="card t6" href="./shorts/">
+      <img class="ico" src="./shorts/apple-touch-icon.png" width="180" height="180" alt="" decoding="async">
+      <span class="nm">쇼츠픽</span>
+      <span class="tg">쇼츠</span>
+    </a>
+
+    <a class="card t7" href="./legalize/">
+      <img class="ico" src="./legalize/apple-touch-icon.png" width="180" height="180" alt="" decoding="async">
+      <span class="nm">양성화 진단</span>
+      <span class="tg">법규</span>
+    </a>
+
+    <a class="card t8" href="./shorts-pro/">
+      <img class="ico" src="./shorts-pro/apple-touch-icon.png" width="180" height="180" alt="" decoding="async">
+      <span class="nm">쇼츠픽 Pro</span>
+      <span class="tg">링크쇼츠</span>
+    </a>
+
+    <a class="card t9" href="./music/">
+      <img class="ico" src="./music/apple-touch-icon.png" width="180" height="180" alt="" decoding="async">
+      <span class="nm">뮤직픽</span>
+      <span class="tg">AI음악</span>
+    </a>
+
+    <a class="card t10" href="./game/blocks/">
+      <img class="ico" src="./game/blocks/apple-touch-icon.png" width="180" height="180" alt="" decoding="async">
+      <span class="nm">블록픽</span>
+      <span class="tg">게임</span>
+    </a>
   </div>
 
   <a class="guideband" href="./guides/">
@@ -207,77 +283,9 @@
     <span class="gb-go">가이드 보기</span>
   </a>
 
-  <p class="sec-title">웹앱 9종</p>
-  <div class="grid">
-    <a class="card t1" href="./vibe-coding/">
-      <span class="num">1호 <em class="new">NEW 디자인</em></span>
-      <h2>💬 말로 만드는 AI 앱 도우미</h2>
-      <p>한 줄이면 AI 지시서 완성 · 2·3단계는 필요할 때만</p>
-      <span class="go">열기</span>
-    </a>
-
-    <a class="card t2" href="https://trend.everylab.kr/">
-      <span class="num">2호 <em class="new">NEW 디자인</em></span>
-      <h2>📈 트렌드픽 (TrendPick)</h2>
-      <p>실시간 트렌드 TOP 10 · 커뮤니티·뉴스·유튜브·부동산·앱 순위를 하루 두 번</p>
-      <span class="go">열기</span>
-    </a>
-
-    <a class="card t3" href="./apptech/">
-      <span class="num">3호 <em class="new">NEW 디자인</em></span>
-      <h2>🎁 앱테크 · 체험단 · 기프티콘 수첩</h2>
-      <p>앱테크·체험단·기프티콘을 한 곳에 모아 관리</p>
-      <span class="go">열기</span>
-    </a>
-
-    <a class="card t4" href="./saju/">
-      <span class="num">4호 <em class="new">NEW 디자인</em></span>
-      <h2>🔮 MZ 사주 · 2027 토정비결</h2>
-      <p>만세력 사주 + 2027 정미년 144괘 · 오늘의 운세 · 둘이 보는 궁합</p>
-      <span class="go">열기</span>
-    </a>
-
-    <a class="card t5" href="./bid-calc/">
-      <span class="num">5호 <em class="new">NEW 디자인</em></span>
-      <h2>🔨 비드픽 — 나라장터 투찰가 계산기</h2>
-      <p>기초금액 → 낙찰하한가·추천 투찰가 · 복수예비가격 1,000회 시뮬레이션 (공개용)</p>
-      <span class="go">열기</span>
-    </a>
-
-    <a class="card t6" href="./shorts/">
-      <span class="num">6호 <em class="new">NEW 디자인</em></span>
-      <h2>🎬 쇼츠픽 — 사진·키워드·쇼핑·가족으로 세로 쇼츠</h2>
-      <p>사진만, 키워드 한 줄, 상품 후기, 가족 사진으로 대본이 자동으로. 음악 16종·목소리 6종·속도 조절·쇼핑 배지까지 붙은 9:16 쇼츠를 만들고 저장합니다 (무료·서버 없음)</p>
-      <span class="go">열기</span>
-    </a>
-
-    <a class="card t7" href="./legalize/">
-      <span class="num">7호 <em class="new">NEW 디자인</em></span>
-      <h2>🏠 양성화 셀프진단기 — 2026.12.17 시행</h2>
-      <p>내 건물이 특정건축물 양성화 대상인지 1분 만에 셀프 확인 · 규모·제외구역·주차장·과태료 계산기·종합 판정 (무료·로그인 없음)</p>
-      <span class="go">열기</span>
-    </a>
-
-    <a class="card t8" href="./shorts-pro/">
-      <span class="num">8호 <em class="new">NEW 디자인</em></span>
-      <h2>📱 쇼츠픽 Pro — 링크 하나로 3분 만에 쇼츠</h2>
-      <p>블로그·카페 링크만 붙이면 본문과 사진을 가져와 대본·자막·음악까지 · 얼굴 가면 10종 · 1080×1920 저장 (무료·서버 없음)</p>
-      <span class="go">열기</span>
-    </a>
-
-    <a class="card t9" href="./music/">
-      <span class="num">9호 <em class="new">NEW 디자인</em></span>
-      <h2>🎵 뮤직픽 — AI 음악 프롬프트 빌더</h2>
-      <p>Suno·ACE Music·ElevenLabs·Gemini 등 AI 음악용 스타일·제외어(Exclude) 프롬프트를 영문으로 조립해 복사하는 비공식 생성기 · 한글 가사 리듬 점검 · 제작 흐름 가이드 (무료·로그인 없음)</p>
-      <span class="go">열기</span>
-    </a>
-
-    <a class="card t10" href="./game/blocks/">
-      <span class="num">10호 <em class="new">NEW 디자인</em></span>
-      <h2>🕹️ 블록픽 — 클래식 블록 게임</h2>
-      <p>블록을 쌓아 줄을 완성하는 미니게임 · PC 키보드·아이폰 터치 지원 · 점수·레벨·홀드 기능 (무료·설치 없음)</p>
-      <span class="go">열기</span>
-    </a>
+  <div class="intro">
+    <p><b>에브리랩(everylab.kr)은</b> 반복되는 계산·기록·정리를 한 번에 끝내려고 만든 무료 웹앱 모음입니다. 엑셀을 새로 열거나 앱을 깔 필요 없이, 주소만 열면 바로 쓰도록 만들었습니다.</p>
+    <p>모든 앱은 <b>서버 없이 브라우저에서 동작</b>하고 개인정보를 서버로 보내지 않습니다. 화면의 광고(Google AdSense)로 운영하며, 광고 자리는 늘 ‘광고’로 표시합니다. 자세한 내용은 <a href="./about.html">사이트 소개</a>에 적었습니다.</p>
   </div>
 
   <!-- ══════════════ 읽을거리 · 본문 콘텐츠 ══════════════ -->
