@@ -1596,9 +1596,13 @@
     } else {
       updateVoiceNote();
     }
-    // 해시로 들어온 탭
+    // 해시로 들어온 탭 (주소의 #coach 등으로 바로 열기)
     var h = (location.hash || '').replace(/^#/, '');
     showTab(TABS.indexOf(h) >= 0 ? h : 'train', { scroll:false });
+    window.addEventListener('hashchange', function(){
+      var nh = (location.hash || '').replace(/^#/, '');
+      if(TABS.indexOf(nh) >= 0) showTab(nh);
+    });
   }
 
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
