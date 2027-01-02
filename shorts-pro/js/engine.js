@@ -361,7 +361,7 @@ export function chunkLine(s) {
       }
     }
   }
-  return out.map((x) => x.replace(/[,，.]+$/, ''));
+  return out.map((x) => x.replace(/[,，.·]+$/, ''));
 }
 export function chunkScene(text) { return splitSentences(text).flatMap(chunkLine).filter(Boolean); }
 export const cueDur = (text) => clamp(charLen(text) * CUE_SEC_PER_CHAR, CUE_MIN_SEC, CUE_MAX_SEC);
@@ -1232,7 +1232,8 @@ function layoutMint(ctx, fr) {
 }
 function layoutInfo(ctx, fr) {
   ctx.fillStyle = '#F7F2E8'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#111418'; ctx.fillRect(470, 120, 140, 6);
+  // 제목 위 짧은 먹선 — 쇼핑 모드에서는 상단 상품 배지가 그 자리에 오므로 그리지 않는다
+  if (!fr.shop) { ctx.fillStyle = '#111418'; ctx.fillRect(470, 120, 140, 6); }
   ctx.save(); ctx.shadowColor = 'rgba(17,20,24,.14)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16;
   ctx.fillStyle = '#fff'; rr(ctx, 60, 470, 960, 960, 28); ctx.fill(); ctx.restore();
   drawPhotoArea(ctx, fr, 60, 470, 960, 960, 28);
@@ -1429,8 +1430,85 @@ function drawSubtitle(ctx, P, cue, local, th) {
   ctx.restore();
 }
 
+/* ───────────────────────── 쇼핑 배지 (쇼핑 모드) ─────────────────────────
+   쇼츠픽(/shorts/)의 쇼핑 쇼츠 배지를 Pro 렌더러에 맞춰 옮겼다.
+   상단: 흰 알약 배지(배지 이름 + 상품명) — 제목(180~420) 위, y 96.
+   하단: 금색 가격·혜택 리본 — 자막(1560) 아래, y 1596.
+   자막보다 먼저 그려서 자막이 항상 위에 오게 한다(자막을 아래로 끌어도 글자가 이긴다). */
+const shopFont = (px, w = 800) => `${w} ${Math.round(px)}px ${FONTS[0].family}${FALLBACK}`;
+function shopOf(P) {
+  return P && P.source && P.source.mode === 'shop' && P.classic && P.classic.shop ? P.classic.shop : null;
+}
+function drawShopTop(ctx, s) {
+  const name = String(s.name || '').trim();
+  const brand = String(s.brand || '').trim();
+  if (!name && !brand) return;
+  const label = brand || 'SHOP';
+  const x = 40, y = 96, h = 58, pad = 18;
+  ctx.save();
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.font = shopFont(26, 800);
+  const lw = ctx.measureText(label).width;
+  let size = 34, tw = 0;
+  if (name) {
+    ctx.font = shopFont(size, 900);
+    tw = ctx.measureText(name).width;
+    while (pad * 2 + lw + 14 + tw > W - 80 && size > 20) { size -= 2; ctx.font = shopFont(size, 900); tw = ctx.measureText(name).width; }
+  }
+  const w = Math.min(W - 80, pad * 2 + lw + (name ? 14 + tw : 0));
+  ctx.shadowColor = 'rgba(0,0,0,.22)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5;
+  ctx.fillStyle = 'rgba(255,255,255,.95)';
+  rr(ctx, x, y, w, h, 16); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.fillStyle = '#ff3d6e';
+  ctx.font = shopFont(26, 800);
+  ctx.fillText(label, x + pad, y + h / 2 + 1);
+  if (name) {
+    ctx.fillStyle = '#141826';
+    ctx.font = shopFont(size, 900);
+    ctx.fillText(name, x + pad + lw + 14, y + h / 2 + 1);
+  }
+  ctx.restore();
+}
+function drawShopBottom(ctx, s) {
+  const price = String(s.price || '').trim(), deal = String(s.deal || '').trim();
+  if (!price && !deal) return;
+  const x = 40, y = 1596, w = W - 80, h = 88;
+  const g = ctx.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, 'rgba(255,213,112,.97)'); g.addColorStop(1, 'rgba(255,178,40,.97)');
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  ctx.fillStyle = g; rr(ctx, x, y, w, h, 20); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const px = 24, py = y + h / 2 + 2;
+  let priceW = 0;
+  if (price) {
+    let ps = 48;
+    ctx.font = shopFont(ps, 900);
+    while (ctx.measureText(price).width > w * 0.55 && ps > 28) { ps -= 2; ctx.font = shopFont(ps, 900); }
+    ctx.fillStyle = '#201508'; ctx.fillText(price, x + px, py);
+    priceW = ctx.measureText(price).width;
+  }
+  if (deal) {
+    let ds = 28;
+    ctx.font = shopFont(ds, 800);
+    const sx = x + px + priceW + (priceW ? 18 : 0);
+    while (sx + ctx.measureText(deal).width > x + w - 18 && ds > 18) { ds -= 2; ctx.font = shopFont(ds, 800); }
+    ctx.fillStyle = '#3a2708'; ctx.fillText(deal, sx, py);
+  }
+  ctx.restore();
+}
+/** 쇼핑 모드일 때만 배지를 그린다 (다른 모드에서는 아무것도 하지 않음) */
+export function drawShopBadges(ctx, P) {
+  const s = shopOf(P);
+  if (!s) return;
+  if (s.topOn !== false) drawShopTop(ctx, s);
+  if (s.bottomOn !== false) drawShopBottom(ctx, s);
+}
+
 /* ───────────────────────── 인트로 / 프레임 ───────────────────────── */
-function drawIntro(ctx, P, tl, t, A) {
+function drawIntro(ctx, P, tl, t, A, withBadges = true) {
   const d = P.design;
   ctx.fillStyle = '#0B0E13'; ctx.fillRect(0, 0, W, H);
   const first = tl.scenes[0];
@@ -1467,6 +1545,7 @@ function drawIntro(ctx, P, tl, t, A) {
     ctx.shadowColor = 'transparent';
   }
   ctx.restore();
+  if (withBadges) drawShopBadges(ctx, P);
 }
 function drawMain(ctx, P, tl, t, A) {
   const idx = sceneIndexAt(tl, t);
@@ -1478,10 +1557,12 @@ function drawMain(ctx, P, tl, t, A) {
   }
   A.deferCovers = true;
   const fr = frameAt(tl, idx, t - tl.scenes[idx].start, A);
+  fr.shop = !!shopOf(P);
   const th = L(ctx, fr);
   flushCovers(ctx, A);          // 사진·그라데이션 위에 스티커를 제 색으로 다시 그린다
   A.deferCovers = false;
   drawTitle(ctx, P, th);
+  drawShopBadges(ctx, P);        // 쇼핑 모드 배지 — 자막보다 먼저 그려 자막이 위에 온다
   const local = t - tl.scenes[idx].start; // 자막 큐는 장면 기준 시간
   const cue = fr.sc.cues.find((c) => local >= c.start && local < c.end);
   if (cue) drawSubtitle(ctx, P, cue, local, th);
@@ -1542,8 +1623,8 @@ export function renderFrame(ctx, P, tl, t, A) {
   const I = tl.intro;
   if (I > 0 && t < I) {
     if (t > I - 0.25 && tl.scenes.length) {
-      th = drawMain(ctx, P, tl, I, A);
-      ctx.save(); ctx.globalAlpha = clamp((I - t) / 0.25, 0, 1); drawIntro(ctx, P, tl, t, A); ctx.restore();
+      th = drawMain(ctx, P, tl, I, A);          // 여기서 쇼핑 배지도 함께 그려진다
+      ctx.save(); ctx.globalAlpha = clamp((I - t) / 0.25, 0, 1); drawIntro(ctx, P, tl, t, A, false); ctx.restore();
     } else drawIntro(ctx, P, tl, t, A);
   } else th = drawMain(ctx, P, tl, t, A);
   if (P.design.watermark) drawWatermark(ctx, th, P.design.watermarkText);

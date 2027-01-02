@@ -1,9 +1,10 @@
 // 쇼츠픽 Pro — 앱 컨트롤러 (4단계: 1 소스 → 2 디자인 → 3 편집 → 4 내보내기)
-import * as E from './engine.js?v=20261221e';
-import * as M from './media.js?v=20261221e';
-import * as L from './link.js?v=20261221e';
-import * as F from './face.js?v=20261221e';
-import { initAds, refreshAds } from './ads.js?v=20261221e';
+import * as E from './engine.js?v=20270102a';
+import * as M from './media.js?v=20270102a';
+import * as L from './link.js?v=20270102a';
+import * as F from './face.js?v=20270102a';
+import * as C from './classic.js?v=20270102a';
+import { initAds, refreshAds } from './ads.js?v=20270102a';
 
 /* ───────────────────────── 유틸 ───────────────────────── */
 const KEY = 'shortspick_pro_v1';
@@ -195,11 +196,23 @@ const DEFAULT_DESIGN = {
   title1: '', title2: '', titleColor1: null, titleColor2: null, titleAuto: true,
   intro: true, watermark: false, watermarkText: '', subSize: 62, subPos: 'bottom', subBg: false, subOffsetY: 0,
 };
+/* 2027-01-02 통합: 1단계 두 번째 갈래 — 사진만 · 키워드 한 줄 · 쇼핑 후기 · 가족 사진
+   (쇼츠픽 /shorts/ 에서 옮겨 온 소스. 대본 문장표는 classic.js 에 있다) */
+function newClassic() {
+  return {
+    style: 'summary', title: '', keyword: '', last: 'photo',
+    shop: { name: '', price: '', deal: '', points: '', review: '', brand: '', topOn: true, bottomOn: true },
+    family: { title: '', place: '', date: '', note: '' },
+  };
+}
+const CLASSIC_MODES = ['photo', 'keyword', 'shop', 'family'];
+const SRC_MODES = ['link', ...CLASSIC_MODES];
 function newProject(name) {
   const now = Date.now();
   return {
     id: uid('p'), name: name || `새 쇼츠 · ${fmtDate(new Date())}`, createdAt: now, updatedAt: now, step: 1,
-    source: { linkUrl: '', linkUrls: [''], linkText: '', script: '', fetchedUrl: '', fetchedSig: '' },
+    source: { mode: 'link', linkUrl: '', linkUrls: [''], linkText: '', script: '', fetchedUrl: '', fetchedSig: '' },
+    classic: newClassic(),
     photos: [], faces: {}, faceScenes: {}, faceVer: 4, ai: {},
     plan: { length: 30, type: 'auto', tone: 'auto' },
     scenes: [], scriptSig: '',
@@ -220,6 +233,13 @@ function normalizeProject(p) {
   }
   out.source.linkUrls = out.source.linkUrls.slice(0, MAX_LINKS).map((u) => String(u || ''));
   if (!out.source.linkUrls.length) out.source.linkUrls = [''];
+  out.source.mode = SRC_MODES.includes(p.source && p.source.mode) ? p.source.mode : 'link';
+  // 클래식 모드 입력값(사진·키워드·쇼핑·가족) — 예전 프로젝트에는 없으니 기본값으로 채운다
+  const pc = (p && p.classic) || {};
+  const dc = newClassic();
+  out.classic = { ...dc, ...pc, shop: { ...dc.shop, ...(pc.shop || {}) }, family: { ...dc.family, ...(pc.family || {}) } };
+  if (!['summary', 'hook', 'detail'].includes(out.classic.style)) out.classic.style = 'summary';
+  if (!CLASSIC_MODES.includes(out.classic.last)) out.classic.last = 'photo';
   out.plan = { ...d.plan, ...(p.plan || {}) };
   out.design = { ...d.design, ...(p.design || {}) };
   out.face = { ...d.face, ...(p.face || {}) };
@@ -659,7 +679,19 @@ function sourceText() {
   const s = P.source;
   return [s.linkText, s.script].filter((x) => x && x.trim()).join('\n\n').trim();
 }
-function srcSig() { return `${P.plan.length}|${P.source.linkText}|${P.source.script}`; }
+/** 대본이 무엇으로 만들어졌는지 가리키는 서명 — 바뀌면 '다음'에서 대본을 다시 만든다.
+ *  클래식 모드(사진·키워드·쇼핑·가족)는 모드·말투·입력값과 사진 장수까지 넣는다(장수에 따라 장면 수가 달라진다).
+ *  쇼핑 배지 표시(topOn/bottomOn)는 대본이 아니라 그림만 바꾸므로 서명에서 뺀다. */
+function sigOf(p) {
+  const mode = (p.source && p.source.mode) || 'link';
+  if (mode !== 'link') {
+    const c = p.classic || {};
+    const sh = c.shop || {}, fa = c.family || {};
+    return `C|${p.plan.length}|${mode}|${c.style || ''}|${c.title || ''}|${c.keyword || ''}|${sh.name || ''}|${sh.price || ''}|${sh.deal || ''}|${sh.points || ''}|${sh.review || ''}|${sh.brand || ''}|${fa.title || ''}|${fa.place || ''}|${fa.date || ''}|${fa.note || ''}|${(p.photos || []).length}`;
+  }
+  return `${p.plan.length}|${p.source.linkText}|${p.source.script}`;
+}
+function srcSig() { return sigOf(P); }
 function updateLinkDetect() {
   const el = $('#linkDetect');
   if (!el) return;
@@ -737,8 +769,75 @@ function renderLinkResult() {
     </div>
     <pre class="lr-full" id="linkFull" hidden>${esc(t)}</pre>`;
 }
+/* ───────────────────────── 1단계 · 모드 전환 (🔗 링크 ↔ 📸 사진·키워드·쇼핑·가족) ───────────────────────── */
+const CLS_NOTE = {
+  link: '— 선택, 링크 사진보다 우선',
+  photo: '— 사진 순서대로 영상이 돼요',
+  keyword: '— 선택 (없으면 샘플 사진으로 보여드려요)',
+  shop: '— 상품 사진 (없으면 샘플 사진으로 보여드려요)',
+  family: '— 가족 사진 (4장 이상이면 가장 좋아요)',
+};
+/** 지금 모드에 맞게 1단계 카드·번호·안내를 바꾼다 */
+function applySourceModeUI() {
+  const mode = P.source.mode || 'link';
+  const isLink = mode === 'link';
+  $$('#modeTabs [data-mode]').forEach((b) => {
+    const on = b.dataset.mode === 'link' ? isLink : !isLink;
+    b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+  $('#cardLink').hidden = !isLink;
+  $('#cardMemo').hidden = !isLink;
+  $('#cardClassic').hidden = isLink;
+  $('#cardLen').hidden = !isLink;
+  $('#s1sub').textContent = isLink
+    ? '링크 · 메모 · 사진 중 하나만 있어도 됩니다.'
+    : '사진만, 키워드 한 줄, 상품 후기, 가족 사진 중 하나로 대본이 자동으로 나와요.';
+  $('#numPhoto').textContent = isLink ? '③ ' : '② ';
+  $('#photoNote').textContent = CLS_NOTE[mode] || CLS_NOTE.link;
+  if (!isLink) renderClassicFields();
+}
+/** 클래식 모드(사진·키워드·쇼핑·가족) 입력칸을 P.classic 값으로 채운다 — 저장된 값을 화면에 다시 보여 줄 때만 부른다 */
+function renderClassicFields() {
+  const c = P.classic, mode = P.source.mode;
+  $$('#clsModes [data-cls]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.cls === mode)));
+  $('#paneKeyword').hidden = mode !== 'keyword';
+  $('#paneShop').hidden = mode !== 'shop';
+  $('#paneFamily').hidden = mode !== 'family';
+  $('#clsTitleRow').hidden = !(mode === 'photo' || mode === 'keyword');
+  $('#clsHelp').textContent = C.HELP_TEXT[mode] || '';
+  $('#clsKeyword').value = c.keyword || '';
+  $('#clsTitle').value = c.title || '';
+  $('#clsShopName').value = c.shop.name || '';
+  $('#clsShopPrice').value = c.shop.price || '';
+  $('#clsShopDeal').value = c.shop.deal || '';
+  $('#clsShopReview').value = c.shop.review || '';
+  $('#clsShopPoints').value = c.shop.points || '';
+  $('#clsShopBrand').value = c.shop.brand || '';
+  $('#clsFamTitle').value = c.family.title || '';
+  $('#clsFamPlace').value = c.family.place || '';
+  $('#clsFamDate').value = c.family.date || '';
+  $('#clsFamNote').value = c.family.note || '';
+  $('#clsBadgeTop').checked = c.shop.topOn !== false;
+  $('#clsBadgeBottom').checked = c.shop.bottomOn !== false;
+  $$('#clsStyle [data-style]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.style === (c.style || 'summary'))));
+  $('#clsReviewNote').textContent = '후기에 있는 문장만 골라 씁니다. 없는 내용은 만들지 않아요.';
+}
+function setSourceMode(mode) {
+  if (!P) return;
+  if (!SRC_MODES.includes(mode)) mode = 'link';
+  const cur = P.source.mode || 'link';
+  if (cur === mode) { applySourceModeUI(); return; }
+  if (mode !== 'link') P.classic.last = mode;
+  else if (CLASSIC_MODES.includes(cur)) P.classic.last = cur;
+  P.source.mode = mode;
+  showMakeState('');
+  renderStep1();
+  changed();
+}
 function renderStep1() {
   const s = P.source;
+  applySourceModeUI();
   renderLinkRows();
   $('#srcText').value = s.script;
   updateLinkDetect(); updateSrcCount(); renderPhotos(); renderLinkResult(); renderLen();
@@ -1024,7 +1123,18 @@ async function aiPhotosPayload(max = AI_PHOTO_MAX, size = AI_PHOTO_SIZE, quality
   }
   return out;
 }
+/** 클래식 모드(사진만·키워드·쇼핑·가족) 대본 — 내장 문장표로 0원·즉시 만든다 (AI 호출 없음) */
+function generateClassic() {
+  const c = P.classic;
+  const mode = P.source.mode;
+  const res = C.storyboard({ mode, style: c.style, keyword: c.keyword, title: c.title, shop: c.shop, family: c.family, count: P.photos.length });
+  if (!res || !res.texts.length) { showMakeState(C.needHint(mode, P.photos.length, c) || '재료가 부족해요.', 'err'); return 0; }
+  setScenes(res.texts, res.titles, srcSig());
+  showMakeState(`${icon('spark')} ${C.DONE_LABEL[mode] || '재료로'} 대본 ${P.scenes.length}장면과 제목을 만들었어요.`);
+  return P.scenes.length;
+}
 async function generate() {
+  if ((P.source.mode || 'link') !== 'link') return generateClassic();
   const src = sourceText();
   if (!src.trim()) {
     if (!P.photos.length) return 0;
@@ -1063,12 +1173,23 @@ async function prepareAndNext() {
   S.busy = true;
   showMakeState('');
   try {
-    const urls = linkUrls();
-    if (urls.length && !P.source.linkText.trim() && P.source.fetchedSig !== urls.join('|')) await runFetch(true);
-    if (!sourceText().trim() && !P.photos.length) {
-      showMakeState('링크 · 메모 · 사진 중 하나는 넣어 주세요.', 'err');
-      toast('재료가 하나도 없어요.', 'err');
-      return;
+    const mode = P.source.mode || 'link';
+    if (mode === 'link') {
+      const urls = linkUrls();
+      if (urls.length && !P.source.linkText.trim() && P.source.fetchedSig !== urls.join('|')) await runFetch(true);
+      if (!sourceText().trim() && !P.photos.length) {
+        showMakeState('링크 · 메모 · 사진 중 하나는 넣어 주세요.', 'err');
+        toast('재료가 하나도 없어요.', 'err');
+        return;
+      }
+    } else {
+      // 클래식 모드 — 모드마다 꼭 있어야 하는 재료가 다르다 (사진만·가족은 사진, 키워드는 키워드, 쇼핑은 상품명)
+      const need = C.needHint(mode, P.photos.length, P.classic);
+      if (need) {
+        showMakeState(need, 'err');
+        toast(need, 'err');
+        return;
+      }
     }
     if (P.scriptSig !== srcSig() || !P.scenes.length) {
       const n = await generate();
@@ -1147,11 +1268,18 @@ function renderTitle() {
     : '<p class="muted small">제목이 아직 없어요. “바꾸기”로 직접 넣거나 대본을 다시 만들면 제목이 자동으로 채워져요.</p>';
   $('#title1').value = t1; $('#title2').value = t2;
 }
+/** 2·3단계 배경음악 목록 — 링크 모드는 추천 10곡, 사진·키워드·쇼핑·가족 모드는 16곡 전부 (/shorts/ 와 같은 16곡) */
+function bgmIds() {
+  const all = M.BGM_PRESETS.map((b) => b.id);
+  const base = P && P.source && P.source.mode !== 'link' ? all : M.BGM_RECOMMENDED;
+  const cur = P && P.bgm && P.bgm.id && P.bgm.id !== 'none' ? P.bgm.id : ((P && P.bgmLast) || '');
+  return cur && !base.includes(cur) && all.includes(cur) ? [cur, ...base] : base;
+}
 function renderBgm() {
   const on = P.bgm.id && P.bgm.id !== 'none';
   $('#bgmSwitch').checked = !!on;
   const cur = on ? P.bgm.id : (P.bgmLast || 'brightPiano');
-  $('#bgmList').innerHTML = M.BGM_RECOMMENDED.map((id) => {
+  $('#bgmList').innerHTML = bgmIds().map((id) => {
     const b = M.bgmOf(id) || { name: id, mood: '' };
     return `<button type="button" class="bgm" role="radio" aria-checked="${on && P.bgm.id === id}" data-bgm="${id}">
       <span class="pv">${icon('music')}</span><span class="tx"><b>${esc(b.name)}</b><small>${esc(b.mood)}</small></span></button>`;
@@ -1347,7 +1475,7 @@ let bgmWarmTimer = 0;
 function prewarmBgms() {
   if (!P) return;
   const first = (P.bgm.id && P.bgm.id !== 'none') ? P.bgm.id : (P.bgmLast || 'brightPiano');
-  const list = [first, ...M.BGM_RECOMMENDED.filter((x) => x !== first)];
+  const list = [first, ...bgmIds().filter((x) => x !== first)];
   let i = 0;
   clearTimeout(bgmWarmTimer);
   const next = () => {
@@ -1364,7 +1492,7 @@ function renderEdit() {
   const T = tl();
   S.sel = clamp(S.sel, 0, Math.max(0, T.scenes.length - 1));
   $('#bgmSwitch3').checked = !!(P.bgm.id && P.bgm.id !== 'none');
-  $('#bgmSel').innerHTML = M.BGM_RECOMMENDED.map((id) => {
+  $('#bgmSel').innerHTML = bgmIds().map((id) => {
     const b = M.bgmOf(id) || { name: id };
     return `<option value="${id}">${esc(b.name)}</option>`;
   }).join('');
@@ -2647,7 +2775,7 @@ function renderExportInfo() {
   const can = predicted !== null && !!HTMLCanvasElement.prototype.captureStream;
   $('#exportBtn').disabled = !can || !P.scenes.length;
   if (!can) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd style="color:#FFB3B4">이 브라우저는 영상 녹화를 지원하지 않아요. PC 크롬·엣지를 이용해 주세요.</dd>');
-  else if (!P.scenes.length) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd style="color:#FFD9A0">대본이 없어요. 1단계에서 링크나 메모를 넣어 주세요.</dd>');
+  else if (!P.scenes.length) $('#exportInfo').insertAdjacentHTML('beforeend', '<dt>안내</dt><dd style="color:#FFD9A0">대본이 없어요. 1단계에서 링크·사진·키워드 중 하나를 넣어 주세요.</dd>');
 }
 function renderOGCard() {
   const c = $('#ogCanvas'); const ctx = c.getContext('2d');
@@ -2968,7 +3096,7 @@ function demoProject() {
   p.scriptSig = srcSigOf(p);
   return p;
 }
-function srcSigOf(p) { return `${p.plan.length}|${p.source.linkText}|${p.source.script}`; }
+function srcSigOf(p) { return sigOf(p); }
 async function startDemo() {
   await fontsReady;
   loadProject(demoProject());
@@ -3118,6 +3246,62 @@ function bind() {
     }
   });
   $('#srcText').addEventListener('input', (e) => { P.source.script = e.target.value; updateSrcCount(); changed(); });
+
+  // ── 1단계 · 모드 전환 (🔗 링크 ↔ 📸 사진·키워드·쇼핑·가족) + 클래식 입력칸
+  $('#modeTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mode]'); if (!b) return;
+    if (b.dataset.mode === 'link') { setSourceMode('link'); return; }
+    const cur = P.source.mode;
+    setSourceMode(CLASSIC_MODES.includes(cur) ? cur : (CLASSIC_MODES.includes(P.classic.last) ? P.classic.last : 'photo'));
+  });
+  $('#clsModes').addEventListener('click', (e) => { const b = e.target.closest('[data-cls]'); if (b) setSourceMode(b.dataset.cls); });
+  $('#clsStyle').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-style]'); if (!b) return;
+    P.classic.style = b.dataset.style;
+    $$('#clsStyle [data-style]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    changed();
+  });
+  const clsInput = (sel, fn) => { const el = $(sel); if (el) el.addEventListener('input', (e) => { fn(e.target.value); changed(); }); };
+  clsInput('#clsKeyword', (v) => { P.classic.keyword = v.slice(0, 60); });
+  clsInput('#clsTitle', (v) => { P.classic.title = v.slice(0, 40); });
+  clsInput('#clsShopName', (v) => { P.classic.shop.name = v.slice(0, 60); });
+  clsInput('#clsShopPrice', (v) => { P.classic.shop.price = v.slice(0, 20); });
+  clsInput('#clsShopDeal', (v) => { P.classic.shop.deal = v.slice(0, 30); });
+  clsInput('#clsShopReview', (v) => { P.classic.shop.review = v.slice(0, 4000); });
+  clsInput('#clsShopPoints', (v) => { P.classic.shop.points = v.slice(0, 180); });
+  clsInput('#clsShopBrand', (v) => { P.classic.shop.brand = v.slice(0, 20); });
+  clsInput('#clsFamTitle', (v) => { P.classic.family.title = v.slice(0, 40); });
+  clsInput('#clsFamPlace', (v) => { P.classic.family.place = v.slice(0, 30); });
+  clsInput('#clsFamDate', (v) => { P.classic.family.date = v.slice(0, 20); });
+  clsInput('#clsFamNote', (v) => { P.classic.family.note = v.slice(0, 120); });
+  $('#clsBadgeTop').addEventListener('change', (e) => { P.classic.shop.topOn = e.target.checked; changed(); });
+  $('#clsBadgeBottom').addEventListener('change', (e) => { P.classic.shop.bottomOn = e.target.checked; changed(); });
+  $('#cardClassic').addEventListener('click', (e) => {
+    const kw = e.target.closest('.kw-quick [data-kw]');
+    if (kw) {
+      P.classic.keyword = kw.dataset.kw;
+      $('#clsKeyword').value = kw.dataset.kw;
+      changed();
+      return;
+    }
+    if (e.target.closest('#clsReviewPick')) {
+      const s = P.classic.shop;
+      const raw = String(s.review || '').trim();
+      const note = $('#clsReviewNote');
+      if (!raw) { note.textContent = '상품 특징·후기를 먼저 붙여넣어 주세요.'; toast('후기 텍스트를 먼저 붙여넣어 주세요.', 'err'); return; }
+      const a = C.analyzeReview(raw);
+      if (a.points.length) { s.points = a.points.join('\n'); $('#clsShopPoints').value = s.points; }
+      const extra = [];
+      if (a.price && !String(s.price || '').trim()) { s.price = a.price; $('#clsShopPrice').value = a.price; extra.push('가격 ' + a.price); }
+      if (a.deal && !String(s.deal || '').trim()) { s.deal = a.deal; $('#clsShopDeal').value = a.deal; extra.push('혜택 ' + a.deal); }
+      note.textContent = a.points.length
+        ? `후기에서 장점 ${a.points.length}개를 뽑았어요${extra.length ? ` (${extra.join(', ')}도 찾았어요)` : ''}. 직접 고칠 수 있어요.`
+        : '장점으로 쓸 만한 문장을 찾지 못했어요. 후기를 조금 더 붙여넣어 보세요.';
+      toast(a.points.length ? `후기에서 장점 ${a.points.length}개를 뽑았어요.` : '후기에서 뽑을 문장을 찾지 못했어요.', a.points.length ? 'ok' : '');
+      changed();
+    }
+  });
+
   $('#lenWrap').addEventListener('click', (e) => {
     const b = e.target.closest('[data-len]'); if (!b) return;
     P.plan.length = +b.dataset.len; renderLen(); changed();
